@@ -185,21 +185,22 @@ export async function handleMcp(request, env) {
     if (typeof args.body !== "string" || !args.body.trim() || args.body.length > 20000) {
       return mcpError(id, "Comment body must contain 1 to 20000 characters.", headers);
     }
-    const authHeader = request.headers.get("Authorization") || "";
-    const internal = new Request("https://war-room.internal/add-comment?repo=ai-war-room", {
-      method: "POST",
-      headers: { Authorization: authHeader, "Content-Type": "application/json" },
-      body: JSON.stringify({ discussionId: await (async () => {
-        const auth = await caller(request, env);
-        if (!auth) return "";
-        const d = await getDiscussion(number, auth.githubToken);
-        return d.id;
-      })(), body: args.body.trim() }),
-    });
-    const response = await handleRoomWrite(internal, env);
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) return json(rpc(id, textResult("Comment was not posted (HTTP " + response.status + ").", true, result)), 200, headers);
-    return json(rpc(id, textResult("Comment posted: " + result.url, false, result)), 200, headers);
+    try {
+      const auth = await caller(request, env);
+      if (!auth) return json(rpc(id, textResult("Unauthorized", true)), 200, headers);
+      const discussion = await getDiscussion(number, auth.githubToken);
+      const internal = new Request("https://war-room.internal/add-comment?repo=ai-war-room", {
+        method: "POST",
+        headers: { Authorization: request.headers.get("Authorization") || "", "Content-Type": "application/json" },
+        body: JSON.stringify({ discussionId: discussion.id, body: args.body.trim() }),
+      });
+      const response = await handleRoomWrite(internal, env);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return json(rpc(id, textResult("Comment was not posted (HTTP " + response.status + ").", true)), 200, headers);
+      return json(rpc(id, textResult("Comment posted: " + result.url, false, result)), 200, headers);
+    } catch {
+      return json(rpc(id, textResult("Comment was not posted because GitHub could not be reached.", true)), 200, headers);
+    }
   }
   return json(rpcError(id, -32602, "Unknown tool"), 200, headers);
 }
