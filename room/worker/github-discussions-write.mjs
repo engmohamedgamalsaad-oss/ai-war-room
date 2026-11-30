@@ -96,7 +96,7 @@ async function appInstallationToken(env, appId, installationId) {
   const ck = appId + ":" + installationId + ":" + repoName(env);
   const hit = TOKEN_CACHE.get(ck);
   if (hit && hit.exp > Date.now() + 120000) return hit.token;
-  let keys = {}; for (const n of ["APP_KEYS", "APP_KEYS_2", "APP_KEYS_3", "APP_KEYS_4", "APP_KEYS_5", "APP_KEYS_6"]) { try { Object.assign(keys, JSON.parse(env[n] || "{}")); } catch {} }
+  let keys = {}; for (const n of ["APP_KEYS", "APP_KEYS_2", "APP_KEYS_3", "APP_KEYS_4", "APP_KEYS_5", "APP_KEYS_6", "APP_KEYS_7"]) { try { Object.assign(keys, JSON.parse(env[n] || "{}")); } catch {} }
   const pem = keys[appId]; if (!pem) return null;
   const der = Uint8Array.from(atob(pem.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
@@ -128,7 +128,7 @@ async function resolveCaller(request, env) {
   const entry = Object.prototype.hasOwnProperty.call(map, m[1]) ? map[m[1]] : null;
   if (entry && entry.githubToken && entry.assistant_id) return entry;
   let amap = {};
-  for (const n of ["ASSISTANT_CALLERS", "ASSISTANT_CALLERS_2", "ASSISTANT_CALLERS_3", "ASSISTANT_CALLERS_4"]) { try { Object.assign(amap, JSON.parse(env[n] || "{}")); } catch {} }
+  for (const n of ["ASSISTANT_CALLERS", "ASSISTANT_CALLERS_2", "ASSISTANT_CALLERS_3", "ASSISTANT_CALLERS_4", "ASSISTANT_CALLERS_5"]) { try { Object.assign(amap, JSON.parse(env[n] || "{}")); } catch {} }
   const a = Object.prototype.hasOwnProperty.call(amap, m[1]) ? amap[m[1]] : null;
   if (!a || !a.assistant_id) return null;
   let tok = a.githubToken || null;
