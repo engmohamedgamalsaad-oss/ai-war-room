@@ -143,12 +143,16 @@ export async function handleMcp(request, env) {
   if (request.method === "GET") return new Response("Method not allowed", { status: 405, headers: { ...headers, Allow: "POST, OPTIONS" } });
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { ...headers, Allow: "POST, OPTIONS" } });
 
+  const accept = (request.headers.get("Accept") || "").toLowerCase();
+  if (!accept.includes("application/json") || !accept.includes("text/event-stream")) return new Response("Invalid Accept header", { status: 406, headers });
+  let raw;
+  try { raw = await request.text(); } catch { return new Response("Invalid request body", { status: 400, headers }); }
+  if (raw.length > 65536) return new Response("Payload too large", { status: 413, headers });
   let message;
-  try {
-    if (Number(request.headers.get("Content-Length") || 0) > 65536) return new Response("Payload too large", { status: 413, headers });
-    message = await request.json();
-  } catch { return new Response("Invalid JSON", { status: 400, headers }); }
+  try { message = JSON.parse(raw); } catch { return new Response("Invalid JSON", { status: 400, headers }); }
   if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") return json(rpcError(message?.id ?? null, -32600, "Invalid JSON-RPC request"), 400, headers);
+  const protocol = request.headers.get("MCP-Protocol-Version");
+  if (protocol && !SUPPORTED_VERSIONS.has(protocol)) return new Response("Unsupported MCP protocol version", { status: 400, headers });
   const id = message.id;
   if (id === undefined) return new Response(null, { status: 202, headers });
   if (message.method === "initialize") {
