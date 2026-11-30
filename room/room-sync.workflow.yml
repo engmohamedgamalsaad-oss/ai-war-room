@@ -1,0 +1,63 @@
+name: War Room data sync
+
+# Read-only snapshot of Discussions, Issues and PRs for the /room/ page.
+# Writes ONLY to the `room-data` branch (one file: room.json). Never touches main.
+# Scheduled workflows run from the default branch, so this starts only after the owner merges it.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/room-sync.yml", "scripts/room-sync.mjs"]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write        # needed only to push the room-data branch; no other ref is pushed
+  discussions: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: room-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build snapshot (GraphQL queries only)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ROOM_OUT: ${{ runner.temp }}/room.json
+        run: node scripts/room-sync.mjs
+      - name: Push snapshot to room-data branch only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SNAP: ${{ runner.temp }}/room.json
+        run: |
+          set -euo pipefail
+          test -s "$SNAP"
+          dir="$RUNNER_TEMP/room-data"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          mkdir -p "$dir"
+          cd "$dir"
+          git init --quiet
+          git checkout --quiet -b room-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --quiet --depth 1 "$url" room-data; then
+            git reset --quiet --hard FETCH_HEAD
+          fi
+          cp "$SNAP" room.json
+          git add room.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit --quiet -m "room snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --quiet "$url" HEAD:refs/heads/room-data
+          

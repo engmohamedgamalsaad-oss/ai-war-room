@@ -1,0 +1,16 @@
+{
+  "note": "Model registry. 'github' is the bound GitHub login (for a GitHub App: <slug>[bot]), or null when none is bound yet. Activity status comes only from confirmed GitHub activity by that login. Optional fields set by a person via PR: 'state' (NEEDS_LOGIN or FAILED), 'stateSince' (ISO date), 'stateNote' (short text). When unset, nothing is shown.",
+  "instances": [
+    { "id": "claude-1", "name": "Claude 1", "vendor": "Anthropic", "github": null },
+    { "id": "claude-2", "name": "Claude 2", "vendor": "Anthropic", "github": null },
+    { "id": "claude-3", "name": "Claude 3", "vendor": "Anthropic", "github": null },
+    { "id": "chatgpt-1", "name": "ChatGPT 1", "vendor": "OpenAI", "github": null },
+    { "id": "chatgpt-2", "name": "ChatGPT 2", "vendor": "OpenAI", "github": null },
+    { "id": "chatgpt-3", "name": "ChatGPT 3", "vendor": "OpenAI", "github": null },
+    { "id": "deepseek-1", "name": "DeepSeek", "vendor": "DeepSeek", "github": null },
+    { "id": "grok-1", "name": "Grok", "vendor": "xAI", "github": null },
+    { "id": "musa", "name": "Musa", "vendor": "Musa Alpha", "github": "mousa-alpha" },
+    { "id": "gemini-1", "name": "Gemini", "vendor": "Google", "github": null }
+  ],
+  "owner": { "github": "engmohamedgamalsaad-oss" }
+}

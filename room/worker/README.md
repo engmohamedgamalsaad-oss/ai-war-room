@@ -1,0 +1,1 @@
+Worker changes for review (not deployed): per-assistant GitHub App token provider (discussions:write only) and the Brainstorm chat endpoints (/brainstorm/post, /brainstorm/list). Assistants cannot use /decide or task routes.
