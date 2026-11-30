@@ -158,7 +158,16 @@ aside .nb{background:none;width:100%}
   .bmsg{max-width:94%}
   .bms{padding:10px}
 }
-.bwrap{display:grid;grid-template-columns:1fr;gap:12px;max-width:900px;margin:0 auto;align-items:start}
+.room-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:14px;max-width:1400px;margin:0 auto;align-items:start}
+.room-layout>.card,.room-layout>.bwrap{min-width:0}
+.bwrap{display:grid;grid-template-columns:1fr;gap:12px;max-width:none;margin:0;align-items:start}
+.bwrap .bchat{max-width:none;min-height:72vh}
+.bwrap .bms{flex:1;overflow:auto;max-height:calc(100vh - 260px)}
+.bdisc{max-height:calc(100vh - 150px);overflow:auto}
+.bdisc-list{display:flex;flex-direction:column;gap:4px}
+#bdiscussion-detail{margin-top:12px}
+#bdiscussion-detail .mh{position:sticky;top:0;background:var(--card);z-index:2}
+
 .bwrap .bchat{margin:0;min-width:0}
 .bpanel{background:#fffdf6;border:1px solid rgba(189,140,77,.38);border-radius:16px;padding:12px;display:none;flex-direction:column;gap:8px;max-height:80vh;overflow:auto}
 :root[data-theme=dark] .bpanel{background:#0b1838}
@@ -172,7 +181,7 @@ aside .nb{background:none;width:100%}
 /* Brainstorm view: only what is useful; header stays pinned */
 body.inbrain #sy,body.inbrain #rf,body.inbrain #newd,body.inbrain .exp,body.inbrain .ttl small,body.inbrain .btitle p{display:none!important}
 body.inbrain header{position:sticky;top:0}
-@media (max-width:899px){body.inbrain header{padding:6px 12px}body.inbrain .hs{margin-top:4px}}
+@media (max-width:899px){.room-layout{grid-template-columns:1fr}.bwrap .bchat{min-height:65vh}.bwrap .bms{max-height:55vh}.bdisc{max-height:none}body.inbrain header{padding:6px 12px}body.inbrain .hs{margin-top:4px}}
 .btitle{flex-wrap:nowrap}.btitle h3{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 :root[data-theme=dark] .sdot.out,:root[data-theme=dark] .sdot.none{background:#c9a86a}
