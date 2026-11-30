@@ -138,6 +138,7 @@ function mcpError(id, message, headers) { return json(rpcError(id, -32602, messa
 
 export async function handleMcp(request, env) {
   const headers = cors(request);
+  if (new URL(request.url).searchParams.get("repo") !== REPO) return new Response("repo=ai-war-room is required", { status: 400, headers });
   if (!allowedOrigin(request.headers.get("Origin"))) return new Response("Forbidden origin", { status: 403 });
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (request.method === "GET") return new Response("Method not allowed", { status: 405, headers: { ...headers, Allow: "POST, OPTIONS" } });
@@ -198,6 +199,7 @@ export async function handleMcp(request, env) {
     try {
       const auth = await caller(request, env);
       if (!auth) return json(rpc(id, textResult("Unauthorized", true)), 200, headers);
+      if (auth.id !== "codex") return json(rpc(id, textResult("This MCP endpoint only accepts the dedicated Codex identity.", true)), 200, headers);
       const discussion = await getDiscussion(number, auth.githubToken);
       const internal = new Request("https://war-room.internal/add-comment?repo=ai-war-room", {
         method: "POST",
