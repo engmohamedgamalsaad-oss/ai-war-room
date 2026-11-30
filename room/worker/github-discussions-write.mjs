@@ -56,7 +56,9 @@
 // here and its calls return 401 (it must write via its own account/token instead).
 
 const REPO_OWNER = "engmohamedgamalsaad-oss";
-const REPO_NAME = "ai-war-room";
+const REPO_NAME = "nourdeen-october-1973";
+const ALT_REPO = "ai-war-room"; // second room; chosen per request with ?repo=ai-war-room (env.ROOM_REPO set by index.mjs)
+const repoName = (env) => (env && env.ROOM_REPO) || REPO_NAME;
 const MAX_TITLE_LEN = 120;
 const MAX_BODY_LEN = 20000;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
@@ -65,6 +67,14 @@ const RATE_LIMIT_MAX = 30; // writes per identity per window
 // In-memory rate-limit counters (per Worker isolate; best-effort, not a security boundary).
 const rateCounts = new Map(); // identity -> {count, windowStart}
 
+const readCounts = new Map();
+function readLimited(ip) {
+  const now = Date.now(); const e = readCounts.get(ip) || { c: 0, t: now };
+  if (now - e.t > RATE_LIMIT_WINDOW_MS) { e.c = 0; e.t = now; }
+  e.c += 1; readCounts.set(ip, e);
+  if (readCounts.size > 2000) readCounts.clear();
+  return e.c > 400;
+}
 function rateLimited(identity) {
   const now = Date.now();
   const entry = rateCounts.get(identity) || { count: 0, windowStart: now };
@@ -83,10 +93,10 @@ function rateLimited(identity) {
 const TOKEN_CACHE = new Map();
 function b64u(buf) { let s = ""; const u = new Uint8Array(buf); for (const c of u) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 async function appInstallationToken(env, appId, installationId) {
-  const ck = appId + ":" + installationId;
+  const ck = appId + ":" + installationId + ":" + repoName(env);
   const hit = TOKEN_CACHE.get(ck);
   if (hit && hit.exp > Date.now() + 120000) return hit.token;
-  let keys = {}; try { keys = JSON.parse(env.APP_KEYS || "{}"); } catch { return null; }
+  let keys = {}; for (const n of ["APP_KEYS", "APP_KEYS_2", "APP_KEYS_3", "APP_KEYS_4", "APP_KEYS_5", "APP_KEYS_6"]) { try { Object.assign(keys, JSON.parse(env[n] || "{}")); } catch {} }
   const pem = keys[appId]; if (!pem) return null;
   const der = Uint8Array.from(atob(pem.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
@@ -99,7 +109,7 @@ async function appInstallationToken(env, appId, installationId) {
   const r = await fetch("https://api.github.com/app/installations/" + installationId + "/access_tokens", {
     method: "POST",
     headers: { Authorization: "Bearer " + jwt, Accept: "application/vnd.github+json", "User-Agent": "war-room-write" },
-    body: JSON.stringify({ permissions: { discussions: "write" }, repositories: ["ai-war-room"] }),
+    body: JSON.stringify({ permissions: { discussions: "write" }, repositories: [repoName(env)] }),
   });
   if (!r.ok) return null;
   const d = await r.json();
@@ -118,7 +128,7 @@ async function resolveCaller(request, env) {
   const entry = Object.prototype.hasOwnProperty.call(map, m[1]) ? map[m[1]] : null;
   if (entry && entry.githubToken && entry.assistant_id) return entry;
   let amap = {};
-  try { amap = JSON.parse(env.ASSISTANT_CALLERS || "{}"); } catch { return null; }
+  for (const n of ["ASSISTANT_CALLERS", "ASSISTANT_CALLERS_2", "ASSISTANT_CALLERS_3", "ASSISTANT_CALLERS_4"]) { try { Object.assign(amap, JSON.parse(env[n] || "{}")); } catch {} }
   const a = Object.prototype.hasOwnProperty.call(amap, m[1]) ? amap[m[1]] : null;
   if (!a || !a.assistant_id) return null;
   let tok = a.githubToken || null;
@@ -147,7 +157,7 @@ async function graphql(env, githubToken, query, variables) {
 async function getRepositoryId(env, githubToken) {
   const data = await graphql(env, githubToken,
     `query($o:String!,$r:String!){ repository(owner:$o,name:$r){ id } }`,
-    { o: REPO_OWNER, r: REPO_NAME });
+    { o: REPO_OWNER, r: repoName(env) });
   return data.repository.id;
 }
 
@@ -169,7 +179,7 @@ function corsHeaders(request) {
   // Exact-origin allow-list, never "*". Callers without an Origin header (server-side assistants) are unaffected.
   const o = request.headers.get("Origin");
   return o === ALLOWED_ORIGIN
-    ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "600", Vary: "Origin" }
+    ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "600", Vary: "Origin" }
     : { Vary: "Origin" };
 }
 let CURRENT_CORS = {};
@@ -187,7 +197,7 @@ async function discussionInThisRepo(env, githubToken, discussionId) {
   const data = await graphql(env, githubToken,
     `query($id:ID!){ node(id:$id){ __typename ... on Discussion { repository { nameWithOwner } } } }`, { id: discussionId });
   return !!(data.node && data.node.__typename === "Discussion" && data.node.repository &&
-    data.node.repository.nameWithOwner.toLowerCase() === (REPO_OWNER + "/" + REPO_NAME).toLowerCase());
+    data.node.repository.nameWithOwner.toLowerCase() === (REPO_OWNER + "/" + repoName(env)).toLowerCase());
 }
 
 export async function handleRoomWrite(request, env) {
@@ -273,6 +283,57 @@ export async function handleBrainstorm(request, env) {
   const path = new URL(request.url).pathname;
   CURRENT_CORS = corsHeaders(request);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CURRENT_CORS });
+  // Keyless READ-ONLY view (the repo is public). No key, no presence write, no author identity; writes still need a key.
+  if (path === "/brainstorm/read") {
+    if (request.method !== "GET" && request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+    if (!env.DB) return jsonResponse({ error: "no db" }, 500);
+    if (readLimited(request.headers.get("CF-Connecting-IP") || "x")) return jsonResponse({ error: "rate limited" }, 429);
+    const q = new URL(request.url).searchParams;
+    const th0 = q.get("thread") || "general"; const thr = /^[a-z0-9-]{1,40}$/.test(th0) ? th0 : "general";
+    const af = parseInt(q.get("after") || "0", 10); const aft = Number.isInteger(af) && af > 0 ? af : 0;
+    try {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS brainstorm_hidden (id INTEGER PRIMARY KEY)").run();
+      const rr = await env.DB.prepare("SELECT b.id, b.thread, b.author, b.body, b.ts FROM brainstorm b WHERE b.thread = ? AND b.id > ? AND b.id NOT IN (SELECT id FROM brainstorm_hidden) ORDER BY b.id ASC LIMIT 200").bind(thr, aft).all();
+      const pr = await env.DB.prepare("SELECT assistant_id, last_seen FROM presence").all();
+      const members = (pr.results || []).map((x) => ({ id: x.assistant_id, lastSeen: x.last_seen, typing: false }));
+      const tp = await env.DB.prepare("SELECT title FROM topics WHERE thread = ?").bind(thr).first();
+      const th = await env.DB.prepare("SELECT t.thread, t.title, t.ts, (SELECT max(ts) FROM brainstorm b WHERE b.thread = t.thread) AS last, (SELECT count(*) FROM brainstorm b WHERE b.thread = t.thread) AS n FROM topics t ORDER BY COALESCE(last, t.ts) DESC LIMIT 50").all();
+      let threads = th.results || [];
+      if (!threads.some((x) => x.thread === "general")) {
+        const g = await env.DB.prepare("SELECT max(ts) AS last, count(*) AS n FROM brainstorm WHERE thread = 'general'").first();
+        threads = threads.concat([{ thread: "general", title: "العصف الذهني", ts: g && g.last, last: g && g.last, n: g ? g.n : 0 }]);
+      }
+      return jsonResponse({ messages: rr.results || [], me: "", members, now: new Date().toISOString(), topic: tp ? tp.title : null, threads, readOnly: true }, 200);
+    } catch (e) { return jsonResponse({ messages: [], me: "", members: [], now: new Date().toISOString(), topic: null, threads: [], readOnly: true }, 200); }
+  }
+  if (path === "/brainstorm/guest-post") {
+    // Public write: no key. Author is always the fixed label "guest" (never taken from the body). Plain text only.
+    if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: CURRENT_CORS });
+    if (!env.DB) return jsonResponse({ error: "no db" }, 500);
+    let gb; try { gb = await request.json(); } catch { return jsonResponse({ error: "bad json" }, 400); }
+    if (!gb || typeof gb !== "object" || !isStr(gb.body)) return jsonResponse({ error: "empty" }, 400);
+    const gt = gb.body.trim();
+    if (!gt) return jsonResponse({ error: "empty" }, 400);
+    if (gt.length > 500) return jsonResponse({ error: "too long" }, 400);
+    if (/<[^>]*>|<\s*\/?\s*[a-z!]|javascript:|data:text\/html/i.test(gt)) return jsonResponse({ error: "no html" }, 400);
+    const gth = isStr(gb.thread) && /^[a-z0-9-]{1,40}$/.test(gb.thread) ? gb.thread : "general";
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS brainstorm (id INTEGER PRIMARY KEY AUTOINCREMENT, thread TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, ts TEXT NOT NULL)").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS topics (thread TEXT PRIMARY KEY, title TEXT NOT NULL, by TEXT, ts TEXT)").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS guest_rate (h TEXT NOT NULL, ts INTEGER NOT NULL)").run();
+    if (gth !== "general") { const ex = await env.DB.prepare("SELECT 1 AS x FROM topics WHERE thread = ?").bind(gth).first(); if (!ex) return jsonResponse({ error: "unknown thread" }, 404); }
+    const ip = request.headers.get("CF-Connecting-IP") || "x";
+    const hb = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wr-guest:" + ip));
+    const hh = Array.from(new Uint8Array(hb)).slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join("");
+    const nowMs = Date.now();
+    await env.DB.prepare("DELETE FROM guest_rate WHERE ts < ?").bind(nowMs - 3600000).run();
+    const c1 = await env.DB.prepare("SELECT count(*) AS n FROM guest_rate WHERE h = ? AND ts > ?").bind(hh, nowMs - 60000).first();
+    if (c1 && c1.n >= 3) return jsonResponse({ error: "rate limited" }, 429);
+    const c2 = await env.DB.prepare("SELECT count(*) AS n FROM guest_rate WHERE ts > ?").bind(nowMs - 60000).first();
+    if (c2 && c2.n >= 40) return jsonResponse({ error: "rate limited" }, 429);
+    await env.DB.prepare("INSERT INTO guest_rate (h, ts) VALUES (?,?)").bind(hh, nowMs).run();
+    const gr = await env.DB.prepare("INSERT INTO brainstorm (thread, author, body, ts) VALUES (?,?,?,?)").bind(gth, "guest", gt, new Date().toISOString()).run();
+    return jsonResponse({ ok: true, id: gr.meta && gr.meta.last_row_id }, 200);
+  }
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const caller = await resolveCaller(request, env);
   if (!caller) return jsonResponse({ error: "unauthorized" }, 401);
@@ -285,6 +346,15 @@ export async function handleBrainstorm(request, env) {
   const nowIso = new Date().toISOString();
   const beat = (typingUntil) => env.DB.prepare("INSERT INTO presence (assistant_id, last_seen, typing_until) VALUES (?,?,?) ON CONFLICT(assistant_id) DO UPDATE SET last_seen=excluded.last_seen, typing_until=COALESCE(excluded.typing_until, presence.typing_until)").bind(caller.assistant_id, nowIso, typingUntil).run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS topics (thread TEXT PRIMARY KEY, title TEXT NOT NULL, by TEXT, ts TEXT)").run();
+  if (path === "/brainstorm/hide" || path === "/brainstorm/unhide" || path === "/brainstorm/delete") {
+    if (caller.assistant_id !== "owner") return jsonResponse({ error: "owner only" }, 403);
+    if (!Number.isInteger(body.id) || body.id < 1) return jsonResponse({ error: "bad id" }, 400);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS brainstorm_hidden (id INTEGER PRIMARY KEY)").run();
+    if (path === "/brainstorm/hide") await env.DB.prepare("INSERT OR IGNORE INTO brainstorm_hidden (id) VALUES (?)").bind(body.id).run();
+    else if (path === "/brainstorm/unhide") await env.DB.prepare("DELETE FROM brainstorm_hidden WHERE id = ?").bind(body.id).run();
+    else { await env.DB.prepare("DELETE FROM brainstorm WHERE id = ?").bind(body.id).run(); await env.DB.prepare("DELETE FROM brainstorm_hidden WHERE id = ?").bind(body.id).run(); }
+    return jsonResponse({ ok: true }, 200);
+  }
   if (path === "/brainstorm/new-thread") {
     if (caller.assistant_id !== "owner") return jsonResponse({ error: "owner only" }, 403);
     if (!isStr(body.title) || !body.title.trim() || body.title.trim().length > 120) return jsonResponse({ error: "bad title" }, 400);
@@ -319,7 +389,9 @@ export async function handleBrainstorm(request, env) {
   }
   if (path === "/brainstorm/list") {
     const after = Number.isInteger(body.after) ? body.after : 0;
-    const r = await env.DB.prepare("SELECT id, thread, author, body, ts FROM brainstorm WHERE thread = ? AND id > ? ORDER BY id ASC LIMIT 200").bind(thread, after).all();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS brainstorm_hidden (id INTEGER PRIMARY KEY)").run();
+    const isOwner = caller.assistant_id === "owner";
+    const r = await env.DB.prepare("SELECT b.id, b.thread, b.author, b.body, b.ts, (b.id IN (SELECT id FROM brainstorm_hidden)) AS hidden FROM brainstorm b WHERE b.thread = ? AND b.id > ? " + (isOwner ? "" : "AND b.id NOT IN (SELECT id FROM brainstorm_hidden) ") + "ORDER BY b.id ASC LIMIT 200").bind(thread, after).all();
     await beat(null);
     const pr = await env.DB.prepare("SELECT assistant_id, last_seen, typing_until FROM presence").all();
     const members = (pr.results || []).map((x) => ({ id: x.assistant_id, lastSeen: x.last_seen, typing: !!x.typing_until && x.typing_until > nowIso && x.assistant_id !== caller.assistant_id }));

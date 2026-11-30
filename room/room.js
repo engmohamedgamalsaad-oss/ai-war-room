@@ -12,6 +12,8 @@
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
   function clearStoredKey() { try { localStorage.removeItem(KEY_STORE); } catch (e) {} }
   writeKey = storedKey() || null; // restored only when the owner opted in on this device
+  // Assistant link: room/#brain&k=<their own key>. The fragment never reaches any server; it is read once into memory and removed from the address bar. Never stored.
+  (function () { var m = /[#&]k=([^&]+)/.exec(location.hash || ""); if (!m) return; try { writeKey = decodeURIComponent(m[1]); } catch (e) { writeKey = m[1]; } try { history.replaceState(null, "", location.pathname + location.search + "#" + ((location.hash || "").slice(1).split("&")[0] || "brain")); } catch (e) {} })();
   var state = { viewAs: null, detail: null, ext: {}, src: "", data: null, registry: null, view: "home", sync: { s: "syncing", t: null, src: "" }, live: false, err: null };
 
   function h(tag, attrs, kids) {
