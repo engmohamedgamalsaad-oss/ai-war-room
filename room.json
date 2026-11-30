@@ -1,11 +1,26 @@
 {
- "generatedAt": "2026-11-30T00:07:13.841Z",
+ "generatedAt": "2026-11-30T05:28:14.765Z",
  "repo": "engmohamedgamalsaad-oss/ai-war-room",
- "discussions": [],
+ "discussions": [
+  {
+   "kind": "discussion",
+   "number": 1,
+   "title": "[TEST] اختبار ai-war-room (بيانات تجريبية، تُحذف)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/discussions/1",
+   "category": "مجلس القرارات",
+   "author": "khaledoon-instinct",
+   "createdAt": "2026-11-30T00:13:59Z",
+   "updatedAt": "2026-11-30T00:13:59Z",
+   "closed": false,
+   "commentCount": 0,
+   "commenters": [],
+   "excerpt": "اختبار فني. بيانات تجريبية وتُحذف."
+  }
+ ],
  "issues": [],
  "pulls": [],
  "totals": {
-  "discussions": 0,
+  "discussions": 1,
   "issues": 0,
   "pulls": 0
  }
