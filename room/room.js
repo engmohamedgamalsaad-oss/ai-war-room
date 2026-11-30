@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem10", srcset: "mg-44.png?v=rem10 1x, mg-88.png?v=rem10 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem11", srcset: "mg-44.png?v=rem11 1x, mg-88.png?v=rem11 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -425,9 +425,10 @@
       var prevMe = BR.me; BR.me = r.j.me || BR.me; if (BR.me !== prevMe) acctUI(); BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
       var fresh = (r.j.messages || []).filter(function (m) { if (BR.seen[m.id]) return false; BR.seen[m.id] = 1; return true; }); // two overlapping polls can return the same rows
-      fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); brMatchPend(m); });
+      fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
       if (fresh.length) BR.lastNew = Date.now();
       if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length) brDraw(fresh);
+      if (fresh.length) brMatchPend();
       brHead(); brPanel();
     }).catch(function () {});
   }
@@ -439,38 +440,47 @@
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && state.view === "brain") { brPoll(); brTick(); } });
   // Sending: the text shows at once as a pending bubble. A failed send keeps its text with a manual retry button (never retried automatically).
-  function brMatchPend(m) {
-    if (m.author !== BR.me) return;
-    for (var i = 0; i < BR.pend.length; i++) { var p = BR.pend[i]; if (p.body === m.body && p.st !== "failed") { if (p.el.parentNode) p.el.remove(); BR.pend.splice(i, 1); return; } }
+  // Confirmation rules (no client request id exists, so a body match is never proof by itself):
+  // - "sent" only when the server answered 200 to this exact request. Its bubble is then swapped for the first not-yet-claimed row from me, newer than the last row seen when I sent it, with the same text.
+  // - If the answer never arrived the bubble stays "unconfirmed". A matching row only adds a hint; the user decides (check again / resend / dismiss / put back in the box).
+  BR.claimed = {};
+  function brClaim(p) {
+    for (var i = 0; i < BR.msgs.length; i++) { var m = BR.msgs[i]; if (m.id > p.baseAfter && m.author === BR.me && m.body === p.body && !BR.claimed[m.id]) return m; }
+    return null;
+  }
+  function brMatchPend() {
+    BR.pend.slice().forEach(function (p) {
+      var m = brClaim(p); if (!m) return;
+      if (p.st === "sent") { BR.claimed[m.id] = 1; brDropPend(p); }
+      else if (p.st === "unconfirmed" && !p.hint) { p.hint = true; brPendUI(p); }
+    });
   }
   function brPendUI(p) {
-    var msg = { sending: "جاري الإرسال…", sent: "✓ اتبعتت", unknown: "مش متأكد إنها وصلت… بنراجع", failed: p.why || "ما اتبعتش" }[p.st];
+    var msg = { sending: "جاري الإرسال…", sent: "✓ السيرفر استلمها", unconfirmed: "غير مؤكدة: ما وصلنيش رد من السيرفر" + (p.hint ? ". في الغرفة رسالة بنفس النص بعد إرسالها (ممكن تكون هي، أو تكرار مقصود)" : ". ممكن تكون وصلت وممكن لأ"), failed: p.why || "ما اتبعتش" }[p.st];
     var kids = [h("span", { class: "pst " + p.st, text: msg })];
-    if (p.st === "failed") { kids.push(h("button", { class: "lnk", onclick: function () { brTrySend(p); }, text: "إعادة الإرسال" })); kids.push(h("button", { class: "lnk", onclick: function () { var t = $("#bin"); if (t && !t.value) { t.value = p.body; t.focus(); } brDropPend(p); }, text: "رجّعها للكتابة" })); }
+    var btn = function (t, f) { kids.push(h("button", { class: "lnk", onclick: f, text: t })); };
+    if (p.st === "failed") { btn("إعادة الإرسال", function () { brTrySend(p); }); }
+    if (p.st === "unconfirmed") { btn("راجع تاني", function () { p.hint = false; brPoll(); setTimeout(function () { brMatchPend(); brPendUI(p); }, 900); }); btn("ابعتها تاني", function () { if (p.hint && !window.confirm("في رسالة بنفس النص في الغرفة. تبعتها تاني برضه؟")) return; brTrySend(p); }); if (p.hint) btn("كده وصلت", function () { var m = brClaim(p); if (m) BR.claimed[m.id] = 1; brDropPend(p); }); }
+    if (p.st === "failed" || p.st === "unconfirmed") btn("رجّعها للكتابة", function () { var t = $("#bin"); if (t && !t.value) { t.value = p.body; t.focus(); brDropPend(p); } else toast("في كتابة جديدة في الخانة. ابعتها الأول أو امسحها"); });
     p.el.textContent = ""; p.el.appendChild(h("div", { class: "bub" }, [h("div", { class: "bt", text: p.body }), h("div", { class: "bm2" }, kids)]));
   }
   function brDropPend(p) { if (p.el.parentNode) p.el.remove(); var i = BR.pend.indexOf(p); if (i >= 0) BR.pend.splice(i, 1); }
   function brTrySend(p) {
-    p.st = "sending"; p.why = ""; brPendUI(p);
+    p.st = "sending"; p.why = ""; p.hint = false; p.baseAfter = BR.after; brPendUI(p);
     var ctl = typeof AbortController === "function" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
     brCall("/brainstorm/post", { thread: BR.thread, body: p.body }, ctl ? ctl.signal : undefined).then(function (r) {
       clearTimeout(to);
       if (r.status === 200) { p.st = "sent"; brPendUI(p); brPoll(); setTimeout(brPoll, 1500); }
       else { if (r.status === 429) BR.noTypeUntil = Date.now() + 120000; p.st = "failed"; p.why = r.status === 429 ? "السيرفر بيقولك استنى شوية (429). النص محفوظ" : "ما اتبعتش (" + r.status + "). النص محفوظ"; brPendUI(p); }
     }).catch(function () {
-      clearTimeout(to); p.st = "unknown"; brPendUI(p);
-      // The request may have reached the server: look for the text before offering a resend.
-      brCall("/brainstorm/list", { thread: BR.thread, after: BR.after }).then(function (r2) {
-        var found = r2.status === 200 && (r2.j.messages || []).some(function (m) { return m.author === (r2.j.me || BR.me) && m.body === p.body; });
-        if (found) { p.st = "sent"; brPendUI(p); brPoll(); } else { p.st = "failed"; p.why = "تعذّر الاتصال، ومش لاقيها في الغرفة. النص محفوظ"; brPendUI(p); }
-      }).catch(function () { p.st = "failed"; p.why = "تعذّر الاتصال. ممكن تكون وصلت، راجع الغرفة قبل ما تعيد"; brPendUI(p); });
+      clearTimeout(to); p.st = "unconfirmed"; brPendUI(p); brPoll(); setTimeout(brMatchPend, 1200); // read-only look; the user decides
     });
   }
   function brSend() {
     var t = $("#bin"), v = (t.value || "").trim(); if (!v) return;
-    if (BR.pend.some(function (p) { return p.body === v && p.st !== "failed"; })) return; // same text already on its way
+    if (BR.pend.some(function (p) { return p.body === v && (p.st === "sending"); })) return; // same text already on its way
     t.value = "";
-    var p = { body: v, st: "sending", why: "", el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
+    var p = { body: v, st: "sending", why: "", hint: false, baseAfter: BR.after, el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
   }
