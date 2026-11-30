@@ -267,7 +267,7 @@
     if (writeReady() && $("#f_k").value === "discussion") {
       var pl = L.discussionPayload(f); if (pl.error) { toast(pl.error); return; }
       postWrite("/create-discussion", pl.payload).then(function (r) {
-        if (r.status === 200 && r.j.url) { closeSheet(); state.ext.lastNew = r.j.url; toast("اتفتح النقاش ✓ رقم " + r.j.number); render(); }
+        if (r.status === 200 && r.j.url) { var now = new Date().toISOString(); localNew.unshift({ kind: "discussion", number: r.j.number, title: f.title, url: r.j.url, category: f.category, author: "أنت", createdAt: now, updatedAt: now, closed: false, commentCount: 0, commenters: [], excerpt: f.goal }); mergeLocal(); closeSheet(); state.ext.lastNew = r.j.url; toast("اتفتح النقاش ✓"); render(); }
         else toast("فشل الإنشاء (" + r.status + ")");
       }).catch(function () { toast("فشل الإنشاء"); });
       return;
@@ -477,17 +477,24 @@
           .then(function (d) { return { d: d, src: "لقطة داخل الصفحة (فرع room-data مش متاح)" }; });
       });
   }
+  var localNew = [];
+  function mergeLocal() {
+    if (!state.data || !localNew.length) return;
+    var have = {}; (state.data.discussions || []).forEach(function (d) { have[d.number] = 1; });
+    var add = localNew.filter(function (d) { return !have[d.number]; });
+    if (add.length) state.data = Object.assign({}, state.data, { discussions: add.concat(state.data.discussions || []) });
+  }
   function load() {
     state.sync = { s: "syncing", t: state.sync.t, src: state.sync.src }; syncUI();
     var reg = fetch("data/registry.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("registry.json " + r.status); return r.json(); });
     return Promise.all([fetchData(), reg]).then(function (a) {
-      state.data = a[0].d; state.registry = a[1]; if (state.registry && state.registry.instances) state.registry = Object.assign({}, state.registry, { instances: state.registry.instances.filter(function (i) { return i.id !== "musa" && i.github !== "mousa-alpha"; }) }); state.src = a[0].src; state.err = null; state.live = false;
+      state.data = a[0].d; state.registry = a[1]; if (state.registry && state.registry.instances) state.registry = Object.assign({}, state.registry, { instances: state.registry.instances.filter(function (i) { return i.id !== "musa" && i.github !== "mousa-alpha"; }) }); state.src = a[0].src; state.err = null; state.live = false; mergeLocal();
       var stale = L.dataAge(state.data.generatedAt, Date.now()).stale;
       state.sync = { s: stale ? "fail" : "ok", t: Date.parse(state.data.generatedAt), src: a[0].src.split(" (")[0], err: stale ? "بيانات قديمة" : "" }; render();
       return Promise.all([getJson(API + "/issues?state=open&per_page=50"), getJson(API + "/pulls?state=all&sort=updated&direction=desc&per_page=50")]).then(function (b) {
         var issues = b[0].filter(function (x) { return !x.pull_request; }).map(function (x) { return fromRest(x, "issue"); });
         var pulls = b[1].map(function (x) { return fromRest(x, "pull"); });
-        state.data = Object.assign({}, state.data, { issues: issues, pulls: pulls });
+        state.data = Object.assign({}, state.data, { issues: issues, pulls: pulls }); mergeLocal();
         state.live = true; render();
       }).catch(function () { render(); });
     }).catch(function (e) { state.err = e.message; state.sync = { s: "fail", t: state.sync.t, src: "", err: e.message }; render(); });
@@ -501,6 +508,7 @@
     $("#tg").addEventListener("click", theme); $("#rf").addEventListener("click", load);
     $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
+    window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(load, 120000);
   })();
