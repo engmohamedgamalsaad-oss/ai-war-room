@@ -52,3 +52,4 @@ const out = {
 const outPath = process.env.ROOM_OUT || fileURLToPath(new URL("../room/data/room.json", import.meta.url));
 writeFileSync(outPath, JSON.stringify(out, null, 1) + "\n");
 console.log("room.json written:", out.discussions.length, "discussions,", out.issues.length, "issues,", out.pulls.length, "PRs");
+// sync trigger 2026-11-30T05:28:05Z
