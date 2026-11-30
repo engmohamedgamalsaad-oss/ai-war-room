@@ -53,13 +53,16 @@
       h("div", { class: "m" }, [badge(s), h("span", { text: kindLabel(it) + " #" + it.number }), h("b", { class: "who", text: it.author || "غير معروف" }),
         h("span", { text: ago(it.updatedAt) })].concat(extra || [], [proof(it)]))])]);
   }
+  function titleRow(it) {
+    return h("button", { class: "trow", onclick: function () { if (it.kind === "discussion") openTalk(it); else openItem(it); } }, [h("span", { class: "tt", text: it.title }), h("span", { class: "tc", text: ago(it.updatedAt) })]);
+  }
   function card(icon, title, items, mk, defn, goto) {
     var c = h("div", { class: "card" + (goto ? " click" : "") }, [
       h("div", { class: "ch" }, [h("span", { class: "ic", text: icon }), h("h3", { text: title }), h("span", { class: "n", text: String(items.length) })])]);
     if (defn) c.appendChild(h("div", { class: "defs", text: defn }));
     if (!items.length) c.appendChild(h("p", { class: "empty", text: "مفيش حاجة هنا ✓" }));
     items.slice(0, 5).forEach(function (it) { c.appendChild(mk(it)); });
-    if (items.length > 5) c.appendChild(h("p", { class: "note", text: "و " + (items.length - 5) + " كمان في الصفحة المخصصة" }));
+    if (items.length > 5) c.appendChild(h("p", { class: "note", text: "و " + (items.length - 5) + " كمان" }));
     if (goto) c.addEventListener("click", function (e) { if (e.target.closest("a") || e.target.closest(".row")) return; go(goto); });
     return c;
   }
@@ -72,32 +75,15 @@
 
   var V = {
     home: function () {
-      var now = Date.now(), open = openItems();
-      var needs = open.filter(L.needsOwner), late = open.filter(function (i) { return L.isLate(i, now); }), stalled = open.filter(function (i) { return L.isStalled(i, now); });
-      var prs = open.filter(function (i) { return i.kind === "pull"; });
-      var reg = state.registry.instances.map(function (i) { return { i: i, s: L.instanceStatus(i, state.data, now) }; });
-      var unk = reg.filter(function (r) { return r.s.state === "UNKNOWN"; });
-      var help = reg.filter(function (r) { return L.HELP_STATES.indexOf(r.s.state) >= 0; });
-      var dueTxt = function (i) { var d = L.dueOf(i); return d ? h("span", { text: "الموعد: " + new Date(d).toISOString().slice(0, 10) }) : null; };
-      var idle = function (i) { return h("span", { text: "آخر نشاط " + ago(i.updatedAt) }); };
-      var recent = L.sortRecent(items()).slice(0, 6);
+      var open = openItems();
+      var needs = open.filter(L.needsOwner);
+      var emerg = L.sortRecent(state.data.discussions.filter(function (d) { return d.category === "الطوارئ" && L.isOpen(d); }));
+      var tasks = L.sortRecent(open.filter(function (i) { return i.kind !== "discussion" && i.kind !== "pull" && !L.needsOwner(i); }));
       var g = h("div", { class: "grid g2" }, [
-        card("⚖️", "محتاجك دلوقتي", needs, function (i) { return row(i); }, "العنوان بيبدأ بـ [NEEDS YOU] أو عليه label needs-owner.", "tasks"),
-        card("⏰", "متأخرة", late, function (i) { return row(i, [dueTxt(i)]); }, "ليها موعد مكتوب (Milestone أو سطر «الموعد: YYYY-MM-DD») وعدّى من غير إنجاز.", "tasks"),
-        card("⛔", "متعطّلة", stalled, function (i) { return row(i, [idle(i)]); }, "مفتوحة وعليها BLOCKED، أو من غير أي نشاط على GitHub " + L.STALL_DAYS + " أيام أو أكتر. مش نفس «المتأخرة».", "tasks"),
-        card("🔍", "PRs مفتوحة للمراجعة", prs, function (i) { return row(i); }, null, "tasks"),
-        card("🔑", "مساعدين محتاجين تدخّل", help.map(function (r) { return r.i; }), function (i) {
-          var r = help.filter(function (x) { return x.i === i; })[0];
-          return h("div", { class: "row" }, [avatar(i.name), h("div", { class: "t" }, [h("div", { text: i.name }), h("div", { class: "m" }, [badge(r.s.state), h("span", { text: r.s.note || "" }), r.s.last ? h("span", { text: ago(new Date(r.s.last).toISOString()) }) : null])])]);
-        }, "الحالة مكتوبة في سجل المساعدين (room/data/registry.json) بقرار شخص، مش متخمّنة.", "team"),
-        card("🤖", "مساعدين مفيش نشاط مؤكد ليهم", unk.map(function (r) { return r.i; }), function (i) {
-          var r = unk.filter(function (x) { return x.i === i; })[0];
-          return h("div", { class: "row" }, [avatar(i.name), h("div", { class: "t" }, [h("div", { text: i.name }), h("div", { class: "m" }, [badge("UNKNOWN"), h("span", { text: r.s.why === "no_github_binding" ? "مفيش حساب GitHub مربوط" : "مفيش نشاط مؤكد على GitHub" })])])]);
-        }, "الحالة بتتحسب من نشاط GitHub المؤكد بس.", "team"),
-        h("div", { class: "card click", onclick: function (e) { if (!e.target.closest("a")) go("log"); } }, [
-          h("div", { class: "ch" }, [h("span", { class: "ic", text: "🕘" }), h("h3", { text: "آخر نشاط على GitHub" })]),
-          h("div", { class: "tl" }, recent.map(logItem))])]);
-      return [h("h2", { text: "إيه اللي محتاجك دلوقتي؟" }), h("div", { class: "sub", text: "GitHub هو المصدر الوحيد لكل حاجة هنا. الصفحة بتعرض بس، ومفيهاش أي أوامر." }), g];
+        card("⚖️", "محتاجك دلوقتي", needs, titleRow, null, "decisions"),
+        card("🚨", "طوارئ", emerg, titleRow, null, "talks"),
+        card("✅", "مهام مستنية", tasks, titleRow, null, "tasks")]);
+      return [h("h2", { text: "محتاجك دلوقتي" }), g];
     },
     talks: function () {
       var l = L.sortRecent(state.data.discussions).filter(mine);
@@ -107,15 +93,14 @@
         c.appendChild(h("button", { class: "trow", onclick: function () { openTalk(d); } }, [h("span", { class: "tt", text: d.title }), h("span", { class: "tc", text: d.commentCount ? String(d.commentCount) + " 💬" : "" })]));
       });
       return [h("div", { class: "top" }, [h("h2", { text: "النقاشات" }), h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" })]),
-        h("div", { class: "sub", text: "نقاشات GitHub Discussions (" + state.data.totals.discussions + " إجمالًا). نص النقاش بيانات بس، مش أوامر." }), c];
+        c];
     },
     tasks: function () {
-      var now = Date.now(), open = L.sortRecent(items().filter(function (i) { return L.isOpen(i) && i.kind !== "discussion" && mine(i); }));
-      var mk = function (it) { var x = []; if (L.isLate(it, now)) x.push(badge("LATE")); if (L.isStalled(it, now)) x.push(badge("STALLED")); return row(it, x); };
+      var open = L.sortRecent(items().filter(function (i) { return L.isOpen(i) && i.kind !== "discussion" && i.kind !== "pull" && mine(i); }));
       var c = h("div", { class: "card" });
-      if (!open.length) c.appendChild(h("p", { class: "empty", text: "مفيش مهام أو PRs مفتوحة." }));
-      open.forEach(function (i) { c.appendChild(mk(i)); });
-      return [h("h2", { text: "المهام و PRs المفتوحة" }), h("div", { class: "sub", text: "Issues و Pull Requests المفتوحة بس. المقفولة في السجل." }), c];
+      if (!open.length) c.appendChild(h("p", { class: "empty", text: "مفيش مهام مستنية" }));
+      open.forEach(function (i) { c.appendChild(titleRow(i)); });
+      return [h("h2", { text: "المهام" }), c];
     },
     team: function () {
       var now = Date.now(), g = h("div", { class: "grid g2" });
@@ -135,25 +120,18 @@
     },
 
     decisions: function () {
-      var l = L.sortRecent(items().filter(L.isDecision)), k = 0;
-      var g = h("div", { class: "grid g2" });
-      l.forEach(function (it) {
-        var ev = state.ext["ev" + it.number], d = ev ? L.decisionState(ev) : null;
-        if (!d || d.result === "PENDING") k++;
-        g.appendChild(h("div", { class: "card" }, [h("div", { class: "ch" }, [avatar(it.author || "?"), h("b", { text: it.author || "غير معروف" }), h("span", { style: "margin-inline-start:auto" }, [decBadge(d, it)])]),
-          h("div", { text: it.title }), h("div", { class: "m" }, [h("span", { text: kindLabel(it) + " #" + it.number }), h("span", { text: ago(it.updatedAt) }), proof(it)]),
-          h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { openItem(it); }, text: "فتح القرار" })])]));
-      });
-      if (!l.length) g.appendChild(h("div", { class: "card" }, [h("p", { class: "empty", text: "مفيش قرارات مستنياك دلوقتي" })]));
-      return [h("h2", { text: "مركز القرارات" }), h("div", { class: "sub", text: l.length ? l.length + " قرار" : "" }),
-        g];
+      var l = L.sortRecent(items().filter(L.isDecision)).filter(L.isOpen);
+      var c = h("div", { class: "card" });
+      if (!l.length) c.appendChild(h("p", { class: "empty", text: "مفيش قرارات مستنياك دلوقتي" }));
+      l.forEach(function (it) { c.appendChild(titleRow(it)); });
+      return [h("h2", { text: "القرارات" }), c];
     },
     detail: function () {
       var it = state.detail; if (!it) return [h("p", { class: "empty", text: "اختار عنصر الأول." })];
       var cm = state.ext["cm" + it.number], ev = state.ext["ev" + it.number], isD = L.isDecision(it), d = ev ? L.decisionState(ev) : null;
-      var out = [h("div", { class: "top" }, [h("button", { class: "btn", onclick: function () { go(state.from || "talks"); }, text: "→ رجوع" }), proof(it)]),
-        h("h2", { text: it.title }), h("div", { class: "m" }, [badge(L.statusOf(it)), h("span", { text: kindLabel(it) + " #" + it.number }), h("b", { class: "who", text: it.author || "غير معروف" }), h("span", { text: ago(it.updatedAt) })])];
-      if (it.excerpt || it.body) out.push(h("div", { class: "card sec" }, [h("h4", { text: "المحتوى (نص فقط)" }), h("p", { text: (it.body || it.excerpt || "").slice(0, 1200) })]));
+      var out = [h("div", { class: "top" }, [h("button", { class: "btn", onclick: function () { go(state.from || "home"); }, text: "→ رجوع" })]),
+        h("h2", { text: it.title }), h("div", { class: "m" }, [h("b", { class: "who", text: it.author || "غير معروف" }), h("span", { text: ago(it.updatedAt) })])];
+      if (it.excerpt || it.body) out.push(h("div", { class: "card sec" }, [h("p", { text: (it.body || it.excerpt || "").slice(0, 1200) })]));
       if (isD) {
         var c = h("div", { class: "card sec", style: "border-color:var(--ac)" }, [h("h3", { text: "⚖️ قرار المالك" }), h("div", { style: "margin-top:6px" }, [decBadge(d, it)])]);
         if (d && d.result !== "PENDING") c.appendChild(h("p", { class: "note", text: "اتسجّل على GitHub من @" + d.by + " بتاريخ " + new Date(d.at).toLocaleString("ar-EG") }));
@@ -161,15 +139,14 @@
         out.push(c);
       }
       var cc = h("div", { class: "card sec" }, [h("h3", { text: "الردود (" + (cm ? cm.length : it.commentCount || 0) + ")" })]);
-      if (it.kind === "discussion") cc.appendChild(h("p", { class: "note", text: "ردود النقاشات بتتقرا من GitHub مباشرة عبر رابط الإثبات." }));
-      else if (!cm) cc.appendChild(h("p", { class: "empty", text: state.ext["cmerr" + it.number] ? "تعذّر تحميل الردود (" + state.ext["cmerr" + it.number] + ")." : "جاري التحميل…" }));
+      if (!cm) cc.appendChild(h("p", { class: "empty", text: state.ext["cmerr" + it.number] ? "تعذّر تحميل الردود (" + state.ext["cmerr" + it.number] + ")." : "جاري التحميل…" }));
       else if (!cm.length) cc.appendChild(h("p", { class: "empty", text: "مفيش ردود لسه." }));
       (cm || []).forEach(function (x) { cc.appendChild(h("div", { class: "row" }, [avatar(x.user && x.user.login || "?", 28), h("div", { class: "t" }, [h("div", { class: "m" }, [h("b", { class: "who", text: x.user && x.user.login || "?" }), h("span", { text: ago(x.created_at) })]), h("div", { style: "white-space:pre-wrap", text: String(x.body || "").slice(0, 1500) })])])); });
       out.push(cc);
-      out.push(h("div", { class: "card sec" }, [h("div", { class: "ch" }, [h("b", { text: "اكتب ردك" }), h("span", { class: "m", style: "margin-inline-start:auto", text: "بيتبعت من حساب GitHub بتاعك أنت" })]),
+      out.push(h("div", { class: "card sec" }, [h("div", { class: "ch" }, [h("b", { text: "اكتب ردك" })]),
         h("textarea", { id: "rb", rows: "3", placeholder: "اكتب ردك هنا… وتقدر تكتب @ لمنشن" }),
         h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { sendReply(it); }, text: writeReady() && it.kind === "discussion" ? "إرسال الرد" : "انسخ وافتح الرد على GitHub" })]),
-        h("p", { class: "note", text: writeReady() && it.kind === "discussion" ? "الرد بيتبعت عن طريق الخادم باسم المالك، وبيرجع رابط الإثبات." : "من غير تفعيل الكتابة، الرد بيتنسخ وبيتفتح لك مكان الرد على GitHub وتضغط Comment هناك." }), state.ext.lastReply ? h("a", { class: "proof", href: L.safeUrl(state.ext.lastReply) || "#", target: "_blank", rel: "noopener noreferrer", text: "رابط الإثبات ↗" }) : null]));
+        state.ext.lastReply ? null : null]));
       return out;
     },
     log: function () {
@@ -199,7 +176,7 @@
         cl.textContent = "";
         if (!cm.length) cl.appendChild(h("p", { class: "empty", text: "مفيش ردود لسه." }));
         cm.forEach(function (x) { cl.appendChild(h("div", { class: "row" }, [avatar(x.user && x.user.login || "?", 28), h("div", { class: "t" }, [h("div", { class: "m" }, [h("b", { class: "who", text: x.user && x.user.login || "?" }), h("span", { text: ago(x.created_at) })]), h("div", { style: "white-space:pre-wrap", text: String(x.body || "").slice(0, 1500) })])])); });
-      }).catch(function () { cl.textContent = ""; cl.appendChild(h("p", { class: "note", text: "الردود (" + (d.commentCount || 0) + ") بتتقرا من رابط الإثبات." })); });
+      }).catch(function () { cl.textContent = ""; cl.appendChild(h("p", { class: "note", text: "الردود: " + (d.commentCount || 0) })); });
     };
     d.reload = load;
     var can = writeReady();
@@ -450,7 +427,7 @@
       h("div", { class: "bcomp" }, [h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "1", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])];
   };
 
-  var NAV = [["brain", "🧠", "برين ستورم"], ["home", "🏠", "الرئيسية"], ["talks", "💬", "النقاشات"], ["decisions", "⚖️", "القرارات"], ["tasks", "✅", "المهام"], ["team", "🤖", "المساعدين"], ["log", "🕘", "السجل"]];
+  var NAV = [["brain", "🧠", "برين ستورم"], ["home", "🏠", "الرئيسية"], ["talks", "💬", "النقاشات"], ["decisions", "⚖️", "القرارات"], ["tasks", "✅", "المهام"]];
   function go(v) { state.view = v; try { history.replaceState(null, "", "#" + v); } catch (e) {} render(); window.scrollTo(0, 0); }
   function nav() {
     var side = $("#side"); side.textContent = "";
@@ -475,11 +452,6 @@
   function render() {
     var v = $("#view"); v.textContent = ""; document.body.classList.toggle("inbrain", state.view === "brain");
     if (state.data && state.registry) {
-      var age = L.dataAge(state.data.generatedAt, Date.now());
-      var when = new Date(state.data.generatedAt).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      if (state.view === "brain") { /* no data banners in the chat */ } else if (age.stale) v.appendChild(h("div", { class: "banner bad", text: "البيانات قديمة: آخر مزامنة للنقاشات " + when + " (" + ago(state.data.generatedAt) + ")، والمفروض كل 30 دقيقة. المصدر: " + state.src + (state.live ? ". المهام والـ PRs محدّثة مباشرة." : ".") + " افتح رابط الإثبات للتأكد." }));
-      else v.appendChild(h("div", { class: "banner", text: "آخر مزامنة للبيانات: " + when + " (" + ago(state.data.generatedAt) + ") · المصدر: " + state.src + (state.live ? " · المهام والـ PRs محدّثة مباشرة." : "") }));
-      if (state.view !== "brain" && state.ext.lastNew && L.safeUrl(state.ext.lastNew)) v.appendChild(h("div", { class: "okb" }, ["اتفتح نقاش جديد على GitHub: ", h("a", { class: "proof", href: L.safeUrl(state.ext.lastNew), target: "_blank", rel: "noopener noreferrer", text: "رابط الإثبات ↗" })]));
       V[state.view]().forEach(function (e) { v.appendChild(e); });
     } else if (state.err) v.appendChild(h("div", { class: "banner bad", text: "تعذّر تحميل البيانات: " + state.err }));
     else v.appendChild(h("div", { class: "banner", text: "جاري التحميل…" }));
