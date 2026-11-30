@@ -61,6 +61,24 @@ function validUrl(value) {
   } catch { return false; }
 }
 
+function validDiscussionUrl(value) {
+  if (!validUrl(value)) return false;
+  const u = new URL(value);
+  return u.hostname === "github.com" &&
+    /^\\/engmohamedgamalsaad-oss\\/ai-war-room\\/discussions\\/\\d+(?:#.*)?$/.test(u.pathname + u.hash);
+}
+
+function validDocumentUrl(value) {
+  return value === "https://github.com/engmohamedgamalsaad-oss/ai-war-room/blob/main/room/BRAINSTORM.md";
+}
+
+function validCommentUrl(value) {
+  if (!validUrl(value)) return false;
+  const u = new URL(value);
+  return u.hostname === "github.com" &&
+    /^\\/engmohamedgamalsaad-oss\\/ai-war-room\\/discussions\\/\\d+/.test(u.pathname);
+}
+
 async function authorized(request, env) {
   const expected = env.TASK_ORCHESTRATOR_TOKEN;
   const match = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/);
@@ -143,7 +161,7 @@ async function verifyLease(env, taskId, leaseToken) {
 async function enqueue(request, env, body) {
   const { discussionId, discussionUrl, documentUrl, assistantId, round, prompt } = body;
   if (!ID_RE.test(discussionId || "") || !ID_RE.test(assistantId || "") ||
-      !validUrl(discussionUrl) || !validUrl(documentUrl) ||
+      !validDiscussionUrl(discussionUrl) || !validDocumentUrl(documentUrl) ||
       ![1, 2].includes(round) || typeof prompt !== "string" || !prompt.trim() || prompt.length > MAX_PROMPT) {
     return json({ error: "invalid task fields" }, 400);
   }
@@ -163,6 +181,7 @@ async function enqueue(request, env, body) {
 
 async function sendWake(env, row) {
   if (!env.INSTA5_WAKE_URL) return { sent: false, error: "INSTA5_WAKE_URL not configured; task remains queued" };
+  if (!env.TASK_WAKE_SECRET) return { sent: false, error: "TASK_WAKE_SECRET not configured; wake was not sent" };
   let u;
   try { u = new URL(env.INSTA5_WAKE_URL); } catch { return { sent: false, error: "invalid wake URL" }; }
   if (u.protocol !== "https:") return { sent: false, error: "wake URL must use HTTPS" };
@@ -198,6 +217,13 @@ async function claim(env, body) {
   const nowIso = now.toISOString();
   const leaseUntil = new Date(now.getTime() + LEASE_SECONDS * 1000).toISOString();
   const tasks = [];
+  // Expired final attempts must not remain stuck in CLAIMED forever.
+  await env.DB.prepare(`UPDATE ${TABLE} SET status='FAILED', phase='FAILED',
+    last_error=COALESCE(last_error,'lease expired after maximum attempts'),
+    lease_owner=NULL, lease_token_hash=NULL, lease_expires_at=NULL, updated_at=?
+    WHERE attempt_count>=max_attempts AND
+      ((status='CLAIMED' AND lease_expires_at<=?) OR status='PENDING')`)
+    .bind(nowIso, nowIso).run();
   for (let i = 0; i < limit; i++) {
     const token = crypto.randomUUID() + crypto.randomUUID();
     const tokenHash = await hashToken(token);
@@ -237,7 +263,7 @@ async function complete(env, body) {
   if (!row) return json({ error: "invalid or expired lease" }, 409);
   if (!row.draft_response) return json({ error: "save draft before completing" }, 409);
   if (typeof body.githubCommentId !== "string" || !body.githubCommentId.trim() ||
-      !validUrl(body.githubCommentUrl)) return json({ error: "GitHub comment proof required" }, 400);
+      !validCommentUrl(body.githubCommentUrl)) return json({ error: "GitHub comment proof required" }, 400);
   const now = new Date().toISOString();
   await env.DB.prepare(`UPDATE ${TABLE} SET status='COMPLETED', phase='PUBLISHED',
     github_comment_id=?, github_comment_url=?, lease_owner=NULL, lease_token_hash=NULL,
@@ -267,6 +293,20 @@ async function status(env, body) {
   if (!ID_RE.test(body.taskId || "")) return json({ error: "invalid taskId" }, 400);
   const row = await env.DB.prepare(`SELECT * FROM ${TABLE} WHERE id=?`).bind(body.taskId).first();
   return row ? json({ task: publicTask(row) }) : json({ error: "not found" }, 404);
+}
+
+export async function dispatchPendingTasks(env, limit = 10) {
+  if (!env.DB) throw new Error("D1 binding DB is missing");
+  await ensureSchema(env);
+  const rows = await env.DB.prepare(`SELECT * FROM ${TABLE}
+    WHERE status='PENDING' AND next_attempt_at<=?
+    ORDER BY created_at ASC LIMIT ?`).bind(new Date().toISOString(), Math.max(1, Math.min(25, limit))).all();
+  const results = [];
+  for (const row of rows.results || []) {
+    const wake = await sendWake(env, row);
+    results.push({ taskId: row.id, ...wake });
+  }
+  return results;
 }
 
 export async function handleAssistantTasks(request, env) {
