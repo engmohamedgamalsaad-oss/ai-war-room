@@ -391,3 +391,10 @@ body.side-open .sidebd{display:block}
 .bmsg.pend .bm2{opacity:1}
 
 .bmsg.pend .bub{max-height:none;overflow:visible}
+
+/* rem13: drawer geometry and stacking must not depend on the desktop breakpoint. */
+#side{position:fixed;top:0;right:0;bottom:0;width:250px;max-width:82vw;height:100dvh;max-height:100dvh;padding:24px 14px 22px;z-index:60;background:var(--card);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+#sideh{z-index:61}
+.sidebd{z-index:58;touch-action:none}
+body.side-open{overflow:hidden}
+#side .brand{flex-shrink:0}
