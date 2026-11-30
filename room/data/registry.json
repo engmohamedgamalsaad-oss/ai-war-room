@@ -10,7 +10,8 @@
     { "id": "deepseek-1", "name": "DeepSeek", "vendor": "DeepSeek", "github": null },
     { "id": "grok-1", "name": "Grok", "vendor": "xAI", "github": null },
     { "id": "musa", "name": "Musa", "vendor": "Musa Alpha", "github": "mousa-alpha" },
-    { "id": "gemini-1", "name": "Gemini", "vendor": "Google", "github": null }
+    { "id": "gemini-1", "name": "Gemini", "vendor": "Google", "github": null },
+    { "id": "codex-1", "name": "Codex", "vendor": "OpenAI", "github": null }
   ],
   "owner": { "github": "engmohamedgamalsaad-oss" }
 }
