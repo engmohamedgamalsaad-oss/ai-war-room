@@ -104,8 +104,7 @@
       var c = h("div", { class: "card" });
       if (!l.length) c.appendChild(h("p", { class: "empty", text: "مفيش نقاشات." }));
       l.forEach(function (d) {
-        c.appendChild(row(d, [h("span", { text: d.commentCount + " رد" }), h("span", { class: "pill", text: d.category || "" })]));
-        if (d.excerpt) c.lastChild.querySelector(".t").appendChild(h("div", { class: "note", text: d.excerpt.slice(0, 160) + (d.excerpt.length > 160 ? "…" : "") }));
+        c.appendChild(h("button", { class: "trow", onclick: function () { openTalk(d); } }, [h("span", { class: "tt", text: d.title }), h("span", { class: "tc", text: d.commentCount ? String(d.commentCount) + " 💬" : "" })]));
       });
       return [h("div", { class: "top" }, [h("h2", { text: "النقاشات" }), h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" })]),
         h("div", { class: "sub", text: "نقاشات GitHub Discussions (" + state.data.totals.discussions + " إجمالًا). نص النقاش بيانات بس، مش أوامر." }), c];
@@ -145,9 +144,9 @@
           h("div", { text: it.title }), h("div", { class: "m" }, [h("span", { text: kindLabel(it) + " #" + it.number }), h("span", { text: ago(it.updatedAt) }), proof(it)]),
           h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { openItem(it); }, text: "فتح القرار" })])]));
       });
-      if (!l.length) g.appendChild(h("div", { class: "card" }, [h("p", { class: "empty", text: "مفيش قرارات. أي مهمة عليها label باسم decision أو عنوانها يبدأ بـ [DECISION] بتظهر هنا." })]));
-      return [h("h2", { text: "مركز القرارات" }), h("div", { class: "sub", text: l.length + " قرار على GitHub." }),
-        h("div", { class: "warn", text: "🔒 القرار ما بيتحسبش إلا لو GitHub مسجّل إن label القرار (owner-approved أو owner-rejected أو owner-changes) اتحط من حساب المالك @" + L.OWNER + ". أي label من حساب تاني بيتجاهل. الصفحة بتتحقق من سجل GitHub، ومفيش زر هنا بيعتمد من نفسه." }), g];
+      if (!l.length) g.appendChild(h("div", { class: "card" }, [h("p", { class: "empty", text: "مفيش قرارات مستنياك دلوقتي" })]));
+      return [h("h2", { text: "مركز القرارات" }), h("div", { class: "sub", text: l.length ? l.length + " قرار" : "" }),
+        g];
     },
     detail: function () {
       var it = state.detail; if (!it) return [h("p", { class: "empty", text: "اختار عنصر الأول." })];
@@ -192,6 +191,26 @@
     if (!state.ext["cm" + n]) getJson(API + "/issues/" + n + "/comments?per_page=50").then(function (c) { state.ext["cm" + n] = c; render(); }).catch(function (e) { state.ext["cmerr" + n] = e.message; render(); });
   }
   function toast(m) { var t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.i); toast.i = setTimeout(function () { t.style.display = "none"; }, 2600); }
+  function openTalk(d) {
+    var sh = $("#sheet"); sh.textContent = "";
+    var cl = h("div", { id: "tcm" }, [h("p", { class: "note", text: "جاري تحميل الردود…" })]);
+    var load = function () {
+      getJson(API + "/discussions/" + d.number + "/comments?per_page=50").then(function (cm) {
+        cl.textContent = "";
+        if (!cm.length) cl.appendChild(h("p", { class: "empty", text: "مفيش ردود لسه." }));
+        cm.forEach(function (x) { cl.appendChild(h("div", { class: "row" }, [avatar(x.user && x.user.login || "?", 28), h("div", { class: "t" }, [h("div", { class: "m" }, [h("b", { class: "who", text: x.user && x.user.login || "?" }), h("span", { text: ago(x.created_at) })]), h("div", { style: "white-space:pre-wrap", text: String(x.body || "").slice(0, 1500) })])])); });
+      }).catch(function () { cl.textContent = ""; cl.appendChild(h("p", { class: "note", text: "الردود (" + (d.commentCount || 0) + ") بتتقرا من رابط الإثبات." })); });
+    };
+    d.reload = load;
+    var can = writeReady();
+    sh.appendChild(h("div", { class: "mh" }, [h("h3", { text: d.title }), h("button", { class: "mx", "aria-label": "إغلاق", onclick: closeSheet, text: "✕" })]));
+    sh.appendChild(h("div", { class: "m" }, [h("b", { class: "who", text: d.author || "غير معروف" }), h("span", { text: ago(d.updatedAt) }), proof(d)]));
+    sh.appendChild(h("p", { class: "tbody", text: (d.body || d.excerpt || "").slice(0, 1800) }));
+    sh.appendChild(h("h4", { text: "الردود (" + (d.commentCount || 0) + ")" })); sh.appendChild(cl);
+    sh.appendChild(h("textarea", { id: "rb", rows: "3", placeholder: "اكتب ردك هنا…" }));
+    sh.appendChild(h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { sendReply(d); }, text: can ? "إرسال الرد" : "انسخ وافتح الرد على GitHub" })]));
+    $("#ov").classList.add("show"); load();
+  }
   function closeSheet() { $("#ov").classList.remove("show"); }
 
   function writeReady() { return !!writeKey; }
@@ -216,7 +235,7 @@
     var t = ($("#rb").value || "").trim(); if (!t) { toast("اكتب الرد الأول"); return; }
     if (writeReady() && it.kind === "discussion") {
       getJson(API + "/discussions/" + it.number).then(function (d) { return postWrite("/add-comment", { discussionId: d.node_id, body: t }); }).then(function (r) {
-        if (r.status === 200 && r.j.url) { $("#rb").value = ""; toast("اتبعت الرد ✓"); state.ext["lastReply"] = r.j.url; state.ext["cm" + it.number] = null; render(); }
+        if (r.status === 200 && r.j.url) { $("#rb").value = ""; toast("اتبعت الرد ✓"); state.ext["lastReply"] = r.j.url; state.ext["cm" + it.number] = null; if (it.reload) { it.reload(); } else render(); }
         else toast("فشل الإرسال (" + r.status + ")");
       }).catch(function () { toast("فشل الإرسال"); });
       return;
