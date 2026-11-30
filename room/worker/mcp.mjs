@@ -4,7 +4,7 @@ const OWNER = "engmohamedgamalsaad-oss";
 const REPO = "ai-war-room";
 const SUPPORTED_VERSIONS = new Set(["2025-11-25", "2025-03-26", "2024-11-05"]);
 const APP_KEY_NAMES = ["APP_KEYS", "APP_KEYS_2", "APP_KEYS_3", "APP_KEYS_4", "APP_KEYS_5", "APP_KEYS_6", "APP_KEYS_7"];
-const CALLER_MAP_NAMES = ["ASSISTANT_CALLERS", "ASSISTANT_CALLERS_2", "ASSISTANT_CALLERS_3", "ASSISTANT_CALLERS_4", "ASSISTANT_CALLERS_5"];
+const CALLER_MAP_NAMES = ["ASSISTANT_CALLERS", "ASSISTANT_CALLERS_2", "ASSISTANT_CALLERS_3", "ASSISTANT_CALLERS_4", "ASSISTANT_CALLERS_5", "ASSISTANT_CALLERS_6"];
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
