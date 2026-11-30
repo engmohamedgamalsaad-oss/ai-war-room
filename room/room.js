@@ -376,7 +376,7 @@
     brRoster().forEach(function (r) {
       var m = BR.members[r.id]; if (m && m.typing) typers.push(r.name);
       if (!m && r.id !== "owner" && r.id !== "insta" && r.id !== "musa") return;
-      strip.appendChild(h("button", { class: "bst", title: r.name + " · " + brStatus(r.id).t, onclick: function () { BR.card = BR.card === r.id ? null : r.id; brHead(); } }, [brAv(r.id, 30)]));
+      strip.appendChild(h("button", { class: "bst", title: r.name + " · " + brStatus(r.id).t, onclick: function () { if (BR.me === "owner" && r.id !== "owner") { dmOpen(r.id); return; } BR.card = BR.card === r.id ? null : r.id; brHead(); } }, [brAv(r.id, 30)]));
     });
     var ty = $("#btyping"); if (ty) ty.textContent = brTypers();
     var cd = $("#bcard"); if (!cd) return; cd.textContent = "";
@@ -427,6 +427,42 @@
   function brSetTopic() {
     var v = window.prompt("موضوع الشات", BR.topic); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/topic", { thread: BR.thread, title: v }).then(function (r) { if (r.status === 200) { BR.topic = v; brHead(); } else toast(r.status === 403 ? "تغيير الموضوع للمالك بس" : "ما اتغيرش (" + r.status + ")"); });
+  }
+  // ---- Private message popup (owner -> one assistant). Stored in the Worker's D1; an assistant sees it when it next polls (dmPending) or asks for its inbox.
+  var DM = { to: null, after: 0, timer: null, msgs: [] };
+  function dmClose() { var o = $("#dmp"); if (o) o.remove(); if (DM.timer) clearInterval(DM.timer); DM.timer = null; DM.to = null; }
+  function dmDraw() {
+    var box = $("#dmm"); if (!box) return; box.textContent = "";
+    if (!DM.msgs.length) box.appendChild(h("p", { class: "empty", text: "ابعتله كلمة. هتتسجل ويشوفها لما يتصل." }));
+    DM.msgs.forEach(function (m) {
+      var mine = m.from_id === "owner";
+      box.appendChild(h("div", { class: "dmb " + (mine ? "me" : "them") }, [h("div", { class: "bt", text: m.body }), h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }), mine ? h("span", { class: "mut sm", text: m.read_at ? "وصلت" : "مستنية" }) : null])]));
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+  function dmPoll() {
+    var to = DM.to; if (!to || !writeReady()) return;
+    brCall("/brainstorm/dm-list", { with: to, after: 0 }).then(function (r) {
+      if (r.status !== 200 || to !== DM.to) return;
+      var n = (r.j.messages || []); if (JSON.stringify(n) !== JSON.stringify(DM.msgs)) { DM.msgs = n; dmDraw(); }
+    }).catch(function () {});
+  }
+  function dmSend() {
+    var t = $("#dmin"), v = (t.value || "").trim(); if (!v || !DM.to) return; t.disabled = true;
+    brCall("/brainstorm/dm-send", { to: DM.to, body: v }).then(function (r) {
+      t.disabled = false; if (r.status === 200) { t.value = ""; dmPoll(); } else toast(r.status === 429 ? "استنى شوية" : "ما اتبعتش (" + r.status + ")");
+    }).catch(function () { t.disabled = false; toast("تعذّر الاتصال"); });
+  }
+  function dmOpen(id) {
+    dmClose(); DM.to = id; DM.msgs = [];
+    var st = brStatus(id), live = st.k === "active";
+    var ov = h("div", { id: "dmp", class: "dmp" }, [
+      h("div", { class: "dmh" }, [brAv(id, 32), h("div", {}, [h("b", { style: "color:" + brColor(id), text: brName(id) }), h("div", { class: "mut sm", text: st.t })]), h("button", { class: "lnk", style: "margin-inline-start:auto", onclick: dmClose, "aria-label": "إغلاق", text: "✕" })]),
+      live ? null : h("div", { class: "dmn sm", text: "مفيش جلسة أوتوماتيك دلوقتي. رسالتك هتتسجل وتفضل \"مستنية\" لحد ما يتصل." }),
+      h("div", { id: "dmm", class: "dmm" }),
+      h("div", { class: "dmc" }, [h("textarea", { id: "dmin", rows: "1", placeholder: "كلمة له هو بس...", onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); dmSend(); } } }), h("button", { class: "bsend", onclick: dmSend, "aria-label": "ابعت", text: "↑" })])]);
+    document.body.appendChild(ov); dmDraw(); dmPoll(); DM.timer = setInterval(dmPoll, 4000);
+    var i = $("#dmin"); if (i) i.focus();
   }
   function brTyping() { var n = Date.now(); if (n - BR.lastTyping < 3000) return; BR.lastTyping = n; brCall("/brainstorm/typing", { thread: BR.thread }); }
   V.brain = function () {

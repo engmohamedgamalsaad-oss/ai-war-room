@@ -340,6 +340,31 @@ export async function handleBrainstorm(request, env) {
   if (!env.DB) return jsonResponse({ error: "no db" }, 500);
   let body; try { body = await request.json(); } catch { return jsonResponse({ error: "bad json" }, 400); }
   if (!body || typeof body !== "object") return jsonResponse({ error: "bad json" }, 400);
+  // ---- Direct messages: the owner writes to one assistant; assistants may only answer the owner. Plain text, data only.
+  if (path === "/brainstorm/dm-send" || path === "/brainstorm/dm-list") {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS dms (id INTEGER PRIMARY KEY AUTOINCREMENT, from_id TEXT NOT NULL, to_id TEXT NOT NULL, body TEXT NOT NULL, ts TEXT NOT NULL, read_at TEXT)").run();
+    const isOwner = caller.assistant_id === "owner";
+    const ID = /^[a-z0-9-]{1,30}$/;
+    const nowD = new Date().toISOString();
+    if (path === "/brainstorm/dm-send") {
+      if (rateLimited(caller.assistant_id)) return jsonResponse({ error: "rate limited" }, 429);
+      const to = isOwner ? body.to : "owner";
+      if (!isStr(to) || !ID.test(to) || to === "owner" && isOwner) return jsonResponse({ error: "bad recipient" }, 400);
+      if (!isStr(body.body) || !body.body.trim()) return jsonResponse({ error: "empty" }, 400);
+      const tx = body.body.trim(); if (tx.length > 2000) return jsonResponse({ error: "too long" }, 400);
+      const r = await env.DB.prepare("INSERT INTO dms (from_id, to_id, body, ts) VALUES (?,?,?,?)").bind(caller.assistant_id, to, tx, nowD).run();
+      return jsonResponse({ ok: true, id: r.meta && r.meta.last_row_id }, 200);
+    }
+    const other = isOwner ? body.with : "owner";
+    if (!isStr(other) || !ID.test(other)) return jsonResponse({ error: "bad peer" }, 400);
+    const af = Number.isInteger(body.after) ? body.after : 0;
+    const me = caller.assistant_id;
+    const rows = await env.DB.prepare("SELECT id, from_id, to_id, body, ts, read_at FROM dms WHERE id > ? AND ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)) ORDER BY id ASC LIMIT 200").bind(0, me, other, other, me).all();
+    // An assistant fetching its thread marks the owner's messages to it as delivered.
+    if (!isOwner) await env.DB.prepare("UPDATE dms SET read_at = ? WHERE to_id = ? AND read_at IS NULL").bind(nowD, me).run();
+    const all = rows.results || [];
+    return jsonResponse({ messages: all.filter((x) => x.id > af), me, peer: other, now: nowD }, 200);
+  }
   const thread = isStr(body.thread) && /^[a-z0-9-]{1,40}$/.test(body.thread) ? body.thread : "general";
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS brainstorm (id INTEGER PRIMARY KEY AUTOINCREMENT, thread TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, ts TEXT NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS presence (assistant_id TEXT PRIMARY KEY, last_seen TEXT NOT NULL, typing_until TEXT)").run();
@@ -402,7 +427,9 @@ export async function handleBrainstorm(request, env) {
       const g = await env.DB.prepare("SELECT max(ts) AS last, count(*) AS n FROM brainstorm WHERE thread = 'general'").first();
       threads = threads.concat([{ thread: "general", title: "العصف الذهني", ts: g && g.last, last: g && g.last, n: g ? g.n : 0 }]);
     }
-    return jsonResponse({ messages: r.results || [], me: caller.assistant_id, members, now: nowIso, topic: tp ? tp.title : null, threads }, 200);
+    let dmPending = 0;
+    try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS dms (id INTEGER PRIMARY KEY AUTOINCREMENT, from_id TEXT NOT NULL, to_id TEXT NOT NULL, body TEXT NOT NULL, ts TEXT NOT NULL, read_at TEXT)").run(); const dc = await env.DB.prepare("SELECT count(*) AS n FROM dms WHERE to_id = ? AND read_at IS NULL").bind(caller.assistant_id).first(); dmPending = dc ? dc.n : 0; } catch (e) {}
+    return jsonResponse({ messages: r.results || [], dmPending, me: caller.assistant_id, members, now: nowIso, topic: tp ? tp.title : null, threads }, 200);
   }
   return new Response("Not found", { status: 404 });
 }
