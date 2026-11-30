@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem5", srcset: "mg-44.png?v=rem5 1x, mg-88.png?v=rem5 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem6", srcset: "mg-44.png?v=rem6 1x, mg-88.png?v=rem6 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -291,7 +291,7 @@
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
-  var BR = { after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
+  var BR = { seen: {}, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
   var BR_PAL = {
@@ -337,8 +337,12 @@
     if (age < 120) return { k: "away", t: "بعيد (آخر ظهور " + ago(m.lastSeen) + ")" };
     return { k: "out", t: "خارج الخدمة (آخر ظهور " + ago(m.lastSeen) + ")" };
   }
+  var BR_CODE = { owner: "MG", insta: "I5", "insta-2": "I2", musa: "MU", claude: "CL", chatgpt: "GP", gemini: "GE", deepseek: "DS", codex: "CX", grok: "GR" };
+  function brCode(id) { var f = String(id), b = f.replace(/-\d+$/, ""), n = (f.match(/-(\d+)$/) || [])[1]; if (BR_CODE[f]) return BR_CODE[f]; var c = BR_CODE[b] || b.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "?"; return c + (n || ""); }
   function brAv(id, z) {
-    var st = brStatus(id); var e = avatar(brName(id), z); e.style.background = brPal(id).av;
+    var st = brStatus(id), code = brCode(id), bg = brPal(id).av;
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='" + bg + "'/><text x='32' y='41' font-size='26' font-weight='700' font-family='Arial,sans-serif' text-anchor='middle' fill='#fff'>" + code + "</text></svg>";
+    var e = h("img", { class: "av avi", alt: brName(id), width: String(z), height: String(z), src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), style: "width:" + z + "px;height:" + z + "px" });
     return h("span", { class: "bav" }, [e, h("i", { class: "sdot " + st.k })]);
   }
   function brRead(m) {
@@ -412,7 +416,7 @@
       BR.threads = r.j.threads || BR.threads;
       BR.me = r.j.me || BR.me; BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
-      var fresh = (r.j.messages || []).filter(function (m) { return m.id > BR.after; }); // two overlapping polls can return the same rows
+      var fresh = (r.j.messages || []).filter(function (m) { if (BR.seen[m.id]) return false; BR.seen[m.id] = 1; return true; }); // two overlapping polls can return the same rows
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
       if (fresh.length) BR.lastNew = Date.now();
       if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length) brDraw(fresh);
@@ -427,12 +431,12 @@
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && state.view === "brain") { brPoll(); brTick(); } });
   function brSend() {
-    var t = $("#bin"), v = (t.value || "").trim(); if (!v) return; t.disabled = true;
+    var t = $("#bin"), v = (t.value || "").trim(); if (!v || BR.sending) return; BR.sending = true; t.value = ""; // clear at once so a double tap or re-render cannot post it twice
     brCall("/brainstorm/post", { thread: BR.thread, body: v }).then(function (r) {
-      t.disabled = false; if (r.status === 200) { t.value = ""; brPoll(); } else toast("ما اتبعتش (" + r.status + ")");
-    }).catch(function () { t.disabled = false; toast("تعذّر الاتصال"); });
+      BR.sending = false; if (r.status === 200) brPoll(); else { var t2 = $("#bin"); if (t2 && !t2.value) t2.value = v; toast("ما اتبعتش (" + r.status + ")"); }
+    }).catch(function () { BR.sending = false; var t2 = $("#bin"); if (t2 && !t2.value) t2.value = v; toast("تعذّر الاتصال"); });
   }
-  function brSelect(id) { BR.thread = id; BR.msgs = []; BR.after = 0; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brSelect(id) { BR.thread = id; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   function brNewThread() {
     var v = window.prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
@@ -486,7 +490,7 @@
       h("div", { class: "dmh" }, [brAv(id, 32), h("div", {}, [h("b", { style: "color:" + brColor(id), text: brName(id) }), h("div", { class: "mut sm", text: st.t })]), h("button", { class: "lnk", style: "margin-inline-start:auto", onclick: dmClose, "aria-label": "إغلاق", text: "✕" })]),
       live ? null : h("div", { class: "dmn sm", text: "مفيش جلسة أوتوماتيك دلوقتي. رسالتك هتتسجل وتفضل \"مستنية\" لحد ما يتصل." }),
       h("div", { id: "dmm", class: "dmm" }),
-      h("div", { class: "dmc" }, [h("textarea", { id: "dmin", rows: "1", placeholder: "كلمة له هو بس...", onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); dmSend(); } } }), h("button", { class: "bsend", onclick: dmSend, "aria-label": "ابعت", text: "↑" })])]);
+      h("div", { class: "dmc" }, [h("textarea", { id: "dmin", rows: "1", placeholder: "كلمة له هو بس...", onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !e.repeat) { e.preventDefault(); dmSend(); } } }), h("button", { class: "bsend", onclick: dmSend, "aria-label": "ابعت", text: "↑" })])]);
     document.body.appendChild(ov); dmDraw(); dmPoll(); DM.timer = setInterval(dmPoll, 4000);
     var i = $("#dmin"); if (i) i.focus();
   }
@@ -520,7 +524,7 @@
         h("p", { class: "note", text: "فعّل مفتاح الكتابة لرؤية الشات الخاص والكتابة فيه. تقدر تقرأ نقاشات GitHub من نفس الصفحة." }),
         h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]) ])
     ];
-    BR.msgs = []; BR.after = 0; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
+    BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
     return [h("div", { class: "room-layout" }, [
       h("div", { class: "bwrap" }, [isDesk() ? null : h("div", { id: "bpanel", class: "bpanel" }), h("div", { class: "bchat" }, [
         h("div", { class: "bhead" }, [h("div", { class: "btitle" }, [h("button", { class: "lnk bmenu", onclick: function () { BR.panel = !BR.panel; brPanel(); }, "aria-label": "المواضيع", text: "☰" }), h("h3", { id: "btopic", text: BR.topic }), BR.me === "owner" || !BR.me ? h("button", { class: "lnk", title: "تغيير الموضوع", onclick: brSetTopic, text: "✎" }) : null, h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })])]),
@@ -553,8 +557,12 @@
     var b = $("#sy"); b.textContent = "";
     b.appendChild(h("i", { class: "dt " + s.s })); b.appendChild(h("span", {}, [h("b", { text: t }), h("small", { text: s.t ? "آخر نجاح " + new Date(s.t).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) + (s.src ? " · " + s.src : "") : (s.err || "") })]));
   }
+  var lastRender = null;
   function render() {
-    var v = $("#view"); v.textContent = ""; var os = $("#bstrip"); if (os) os.remove(); document.body.classList.toggle("inbrain", state.view === "brain");
+    var v = $("#view");
+    var sig = state.view + "|" + writeReady() + "|" + isDesk();
+    if (state.view === "brain" && writeReady() && lastRender === sig && $("#bmsgs") && !state.err) { nav(); syncUI(); acctUI(); headSwap(); return; } // keep the open chat, its text and scroll
+    lastRender = sig; v.textContent = ""; var os = $("#bstrip"); if (os) os.remove(); document.body.classList.toggle("inbrain", state.view === "brain");
     if (state.data && state.registry) {
       V[state.view]().forEach(function (e) { v.appendChild(e); });
     } else if (state.err) v.appendChild(h("div", { class: "banner bad", text: "تعذّر تحميل البيانات: " + state.err }));

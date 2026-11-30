@@ -313,3 +313,8 @@ body.inbrain .room-layout{display:block;max-width:none;margin:0}
 .dsoh b{font-size:16px}
 .dsob{flex:1;overflow:auto;padding:8px 16px 40px;width:100%;max-width:680px;margin:0 auto}
 .dsob .mh{background:var(--bg);padding-top:8px}
+
+/* v6: member circles always visible (wrap to their own row), image avatars */
+.av.avi{object-fit:cover;display:inline-block;border-radius:50%}
+header .hr{flex-wrap:wrap}
+header .hr .bstrip{order:20;flex:1 1 100%;max-width:100%;min-width:0;flex-wrap:wrap;overflow:visible;justify-content:flex-start;padding:4px 0 2px}
