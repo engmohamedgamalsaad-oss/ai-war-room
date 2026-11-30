@@ -94,7 +94,7 @@ function discussionNumber(value) {
 }
 async function getDiscussion(number, token) {
   const data = await githubGraphql(token,
-    `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){discussion(number:$number){number title body url createdAt updatedAt author{login} comments(first:25){totalCount nodes{url body createdAt author{login}}}}}}`,
+    `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){discussion(number:$number){number title body url createdAt updatedAt author{login} comments(last:25){totalCount nodes{url body createdAt author{login}}}}}}`,
     { owner: OWNER, repo: REPO, number });
   if (!data.repository?.discussion) throw new Error("Discussion not found in ai-war-room");
   return data.repository.discussion;
@@ -177,7 +177,17 @@ export async function handleMcp(request, env) {
     try {
       const auth = await caller(request, env);
       if (!auth) return json(textResult("Unauthorized", true), 200, headers);
-      const discussion = await getDiscussion(number, auth.githubToken);
+      const rawDiscussion = await getDiscussion(number, auth.githubToken);
+      const discussion = {
+        number: rawDiscussion.number, title: rawDiscussion.title, body: String(rawDiscussion.body || "").slice(0, 12000),
+        url: rawDiscussion.url, createdAt: rawDiscussion.createdAt, updatedAt: rawDiscussion.updatedAt,
+        author: rawDiscussion.author && rawDiscussion.author.login,
+        comments: (rawDiscussion.comments?.nodes || []).map((comment) => ({
+          url: comment.url, body: String(comment.body || "").slice(0, 3000), createdAt: comment.createdAt,
+          author: comment.author && comment.author.login,
+        })),
+        totalComments: rawDiscussion.comments?.totalCount || 0,
+      };
       return json(rpc(id, textResult(JSON.stringify(discussion), false, { discussion })), 200, headers);
     } catch { return json(rpc(id, textResult("Could not read this discussion.", true)), 200, headers); }
   }
