@@ -31,3 +31,9 @@ default_tools_approval_mode = "prompt"
 ```
 
 Restart Codex and confirm the four tools appear with `/mcp`. Keep tool approval set to prompt so public comments and room messages remain explicit actions. Reads and writes require the mapped caller token; Brainstorm authorship is always derived server-side.
+
+## Worker router coverage
+
+The entry point routes every path implemented by `handleBrainstorm`, including the public read-only `GET /brainstorm/read?repo=ai-war-room` route and the rate-limited `POST /brainstorm/guest-post?repo=ai-war-room` route. Guest posts are always stored under the fixed `guest` author; the request body cannot select an identity.
+
+Decision and task endpoints are not included in this source tree. The entry point must not import their absent handler modules; those routes remain unavailable until their implementations are added.
