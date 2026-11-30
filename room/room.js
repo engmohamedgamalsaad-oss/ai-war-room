@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem11", srcset: "mg-44.png?v=rem11 1x, mg-88.png?v=rem11 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem12", srcset: "mg-44.png?v=rem12 1x, mg-88.png?v=rem12 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -395,7 +395,7 @@
   function brHead() {
     var hr = document.querySelector("header .hr"); if (hr && !$("#bstrip")) hr.insertBefore(h("div", { id: "bstrip", class: "bstrip" }), $("#newd")); // member circles live in the sticky header's top row
     headSwap();
-    var hd = document.querySelector("header"), bh = $(".bhead"); if (bh && hd) bh.style.top = hd.offsetHeight + "px";
+    var hd = document.querySelector("header"), bh = $(".bhead"); if (bh && hd) bh.style.top = hd.offsetHeight + "px"; a11y();
     var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;
     var strip = $("#bstrip"); if (!strip) return;
     var sig = brRoster().map(function (r) { return r.id + brStatus(r.id).k + (BR.members[r.id] && BR.members[r.id].typing ? "t" : ""); }).join(",") + "|" + BR.card;
@@ -441,7 +441,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden && state.view === "brain") { brPoll(); brTick(); } });
   // Sending: the text shows at once as a pending bubble. A failed send keeps its text with a manual retry button (never retried automatically).
   // Confirmation rules (no client request id exists, so a body match is never proof by itself):
-  // - "sent" only when the server answered 200 to this exact request. Its bubble is then swapped for the first not-yet-claimed row from me, newer than the last row seen when I sent it, with the same text.
+  // - "sent" only on {ok:true,id:<positive integer>} from this exact request; swap the bubble only for that id, author and body.
   // - If the answer never arrived the bubble stays "unconfirmed". A matching row only adds a hint; the user decides (check again / resend / dismiss / put back in the box).
   BR.claimed = {};
   function brClaim(p) {
@@ -450,19 +450,20 @@
   }
   function brMatchPend() {
     BR.pend.slice().forEach(function (p) {
-      var m = brClaim(p); if (!m) return;
-      if (p.st === "sent") { BR.claimed[m.id] = 1; brDropPend(p); }
-      else if (p.st === "unconfirmed" && !p.hint) { p.hint = true; brPendUI(p); }
+      if (p.st === "sent") { var ex = BR.msgs.filter(function (m) { return m.id === p.mid && m.author === BR.me && m.body === p.body; })[0]; if (ex) { BR.claimed[ex.id] = 1; brDropPend(p); } return; }
+      var m = brClaim(p); if (m && p.st === "unconfirmed" && !p.hint) { p.hint = true; brPendUI(p); }
     });
   }
   function brPendUI(p) {
-    var msg = { sending: "جاري الإرسال…", sent: "✓ السيرفر استلمها", unconfirmed: "غير مؤكدة: ما وصلنيش رد من السيرفر" + (p.hint ? ". في الغرفة رسالة بنفس النص بعد إرسالها (ممكن تكون هي، أو تكرار مقصود)" : ". ممكن تكون وصلت وممكن لأ"), failed: p.why || "ما اتبعتش" }[p.st];
+    var box = $("#bmsgs"), atBottom = box && box.scrollHeight - box.scrollTop - box.clientHeight < 96;
+    var msg = { sending: "جاري الإرسال…", sent: "✓ السيرفر استلمها", unconfirmed: (p.noId ? "غير مؤكدة: السيرفر رد من غير رقم الرسالة" : "غير مؤكدة: ما وصلنيش رد من السيرفر") + (p.hint ? ". في الغرفة رسالة بنفس النص بعد إرسالها (ممكن تكون هي، أو تكرار مقصود)" : ". ممكن تكون وصلت وممكن لأ"), failed: p.why || "ما اتبعتش" }[p.st];
     var kids = [h("span", { class: "pst " + p.st, text: msg })];
     var btn = function (t, f) { kids.push(h("button", { class: "lnk", onclick: f, text: t })); };
     if (p.st === "failed") { btn("إعادة الإرسال", function () { brTrySend(p); }); }
-    if (p.st === "unconfirmed") { btn("راجع تاني", function () { p.hint = false; brPoll(); setTimeout(function () { brMatchPend(); brPendUI(p); }, 900); }); btn("ابعتها تاني", function () { if (p.hint && !window.confirm("في رسالة بنفس النص في الغرفة. تبعتها تاني برضه؟")) return; brTrySend(p); }); if (p.hint) btn("كده وصلت", function () { var m = brClaim(p); if (m) BR.claimed[m.id] = 1; brDropPend(p); }); }
+    if (p.st === "unconfirmed") { btn("راجع تاني", function () { p.hint = false; brPoll(); setTimeout(function () { brMatchPend(); brPendUI(p); }, 900); }); btn("ابعتها تاني", function () { if (!window.confirm("الرسالة الأصلية ممكن تكون اتخزنت فعلا. لو بعتّها تاني ممكن تتكرر في الغرفة. تبعتها تاني برضه؟")) return; p.noId = false; brTrySend(p); }); btn("شيلها من هنا (من غير تأكيد)", function () { brDropPend(p); }); }
     if (p.st === "failed" || p.st === "unconfirmed") btn("رجّعها للكتابة", function () { var t = $("#bin"); if (t && !t.value) { t.value = p.body; t.focus(); brDropPend(p); } else toast("في كتابة جديدة في الخانة. ابعتها الأول أو امسحها"); });
     p.el.textContent = ""; p.el.appendChild(h("div", { class: "bub" }, [h("div", { class: "bt", text: p.body }), h("div", { class: "bm2" }, kids)]));
+    if (atBottom) brToBottom();
   }
   function brDropPend(p) { if (p.el.parentNode) p.el.remove(); var i = BR.pend.indexOf(p); if (i >= 0) BR.pend.splice(i, 1); }
   function brTrySend(p) {
@@ -470,7 +471,8 @@
     var ctl = typeof AbortController === "function" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
     brCall("/brainstorm/post", { thread: BR.thread, body: p.body }, ctl ? ctl.signal : undefined).then(function (r) {
       clearTimeout(to);
-      if (r.status === 200) { p.st = "sent"; brPendUI(p); brPoll(); setTimeout(brPoll, 1500); }
+      if (r.status === 200 && r.j && r.j.ok === true && Number.isInteger(r.j.id) && r.j.id > 0) { p.st = "sent"; p.mid = r.j.id; brPendUI(p); brPoll(); setTimeout(brPoll, 1500); }
+      else if (r.status === 200) { p.st = "unconfirmed"; p.noId = true; brPendUI(p); brPoll(); }
       else { if (r.status === 429) BR.noTypeUntil = Date.now() + 120000; p.st = "failed"; p.why = r.status === 429 ? "السيرفر بيقولك استنى شوية (429). النص محفوظ" : "ما اتبعتش (" + r.status + "). النص محفوظ"; brPendUI(p); }
     }).catch(function () {
       clearTimeout(to); p.st = "unconfirmed"; brPendUI(p); brPoll(); setTimeout(brMatchPend, 1200); // read-only look; the user decides
@@ -586,7 +588,7 @@
   var NAV = [["brain", "💬", "الغرفة"], ["home", "🏠", "الرئيسية"], ["decisions", "⚖️", "القرارات"], ["tasks", "✅", "المهام"]];  function go(v) { if (v === "talks") v = "brain"; state.view = v; try { history.replaceState(null, "", "#" + v); } catch (e) {} render(); window.scrollTo(0, 0); }
   function nav() {
     var side = $("#side"); side.textContent = "";
-    side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "Brain storm" })])]));
+    side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "Brain storm" })]), h("button", { class: "sideclose", "aria-label": "إغلاق القائمة", title: "إغلاق القائمة", onclick: function () { document.dispatchEvent(new CustomEvent("side-close")); }, text: "✕" })]));
     side.appendChild(h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" }));
     side.appendChild(lbl("التنقّل"));
     var tabs = $("#tabs"); tabs.textContent = "";
@@ -611,17 +613,18 @@
     var b = $("#sy"); b.textContent = "";
     b.appendChild(h("i", { class: "dt " + s.s })); b.appendChild(h("span", {}, [h("b", { text: t }), h("small", { text: s.t ? "آخر نجاح " + new Date(s.t).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) + (s.src ? " · " + s.src : "") : (s.err || "") })]));
   }
+  function a11y() { document.querySelectorAll("button").forEach(function (b) { if (b.getAttribute("aria-label")) return; var t = (b.textContent || "").trim(); if (!/[A-Za-z\u0600-\u06FF]/.test(t)) b.setAttribute("aria-label", b.title || "زر"); }); }
   var lastRender = null;
   function render() {
     var v = $("#view");
     var sig = state.view + "|" + writeReady() + "|" + isDesk();
-    if (state.view === "brain" && writeReady() && lastRender === sig && $("#bmsgs") && !state.err) { nav(); syncUI(); acctUI(); headSwap(); return; } // keep the open chat, its text and scroll
+    if (state.view === "brain" && writeReady() && lastRender === sig && $("#bmsgs") && !state.err) { nav(); syncUI(); acctUI(); headSwap(); a11y(); return; } // keep the open chat, its text and scroll
     lastRender = sig; v.textContent = ""; var os = $("#bstrip"); if (os) os.remove(); document.body.classList.toggle("inbrain", state.view === "brain");
     if (state.data && state.registry) {
       V[state.view]().forEach(function (e) { v.appendChild(e); });
     } else if (state.err) v.appendChild(h("div", { class: "banner bad", text: "تعذّر تحميل البيانات: " + state.err }));
     else v.appendChild(h("div", { class: "banner", text: "جاري التحميل…" }));
-    nav(); syncUI(); acctUI(); headSwap();
+    nav(); syncUI(); acctUI(); headSwap(); a11y();
   }
 
   function fromRest(x, kind) {
@@ -677,16 +680,19 @@
   function theme() { var r = document.documentElement, d = r.dataset.theme === "dark"; r.dataset.theme = d ? "light" : "dark"; $("#tg").textContent = d ? "🌙" : "☀️"; try { localStorage.setItem("room-theme", r.dataset.theme); } catch (e) {} }
   // Desktop right menu: hidden at the right edge; click or drag the handle to pull it out.
   function sideMenu() {
-    var side = $("#side"), W = 250, px = W, hd = h("button", { id: "sideh", "aria-label": "القائمة", title: "القائمة", text: "☰" }); document.body.appendChild(hd);
-    function put(v, drag) { px = Math.max(0, Math.min(W, v)); side.style.transform = "translateX(" + px + "px)"; hd.style.right = (W - px) + "px"; document.body.classList.toggle("side-open", px < W); document.body.classList.toggle("side-drag", !!drag); }
+    var side = $("#side"), W = 250, px = W, hd = h("button", { id: "sideh", "aria-label": "فتح القائمة", "aria-expanded": "false", "aria-controls": "side", title: "القائمة", text: "☰" }), bd = h("div", { id: "sidebd", class: "sidebd", "aria-hidden": "true" }); document.body.appendChild(hd); document.body.appendChild(bd);
+    side.setAttribute("role", "dialog"); side.setAttribute("aria-label", "القائمة"); side.setAttribute("aria-hidden", "true");
+    function put(v, drag) { px = Math.max(0, Math.min(W, v)); side.style.transform = "translateX(" + px + "px)"; hd.style.right = (W - px) + "px"; var wasOpen = document.body.classList.contains("side-open"), open = px < W; document.body.classList.toggle("side-open", open); document.body.classList.toggle("side-drag", !!drag); hd.setAttribute("aria-expanded", open ? "true" : "false"); hd.setAttribute("aria-label", open ? "إغلاق القائمة" : "فتح القائمة"); side.setAttribute("aria-hidden", open ? "false" : "true"); side.inert = !open; if (!drag) { if (open) { var f = side.querySelector(".sideclose"); if (f) f.focus(); } else if (wasOpen) hd.focus(); } }
+    bd.addEventListener("click", function () { set(false); }); document.addEventListener("side-close", function () { set(false); });
+    hd.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set(px >= W); } });
     function set(o) { put(o ? 0 : W, false); }
     var st = null;
     hd.addEventListener("pointerdown", function (e) { st = { x: e.clientX, p: px, m: false }; hd.setPointerCapture(e.pointerId); });
     hd.addEventListener("pointermove", function (e) { if (!st) return; var dx = e.clientX - st.x; if (Math.abs(dx) > 5) st.m = true; if (st.m) put(st.p + dx, true); });
     hd.addEventListener("pointerup", function () { if (!st) return; var m = st.m; st = null; if (m) set(px < W / 2); else set(px >= W); });
     hd.addEventListener("pointercancel", function () { st = null; set(px < W / 2); });
-    document.addEventListener("pointerdown", function (e) { if (px < W && !side.contains(e.target) && e.target !== hd) set(false); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && px < W) set(false); });
+    // Backdrop click closes without passing the pointer through to the chat.
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && px < W) { e.preventDefault(); set(false); } if (e.key === "Tab" && px < W) { var fs = Array.from(side.querySelectorAll("button,a,input,textarea,[tabindex]" )).filter(function (x) { return !x.disabled && x.offsetParent !== null; }); if (!fs.length) return; var first = fs[0], last = fs[fs.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } } });
     // Edge swipe (touch): drag from the right screen edge to pull the menu out, drag it back to close.
     var ts = null;
     document.addEventListener("touchstart", function (e) { var t = e.touches[0]; if (!t) return; var fromEdge = window.innerWidth - t.clientX <= 22; if (fromEdge || px < W) ts = { x: t.clientX, y: t.clientY, p: px, m: false, ok: true }; }, { passive: true });

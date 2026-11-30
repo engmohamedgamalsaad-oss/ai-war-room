@@ -374,3 +374,20 @@ header{background:var(--hd);backdrop-filter:blur(14px);border-bottom:1px solid v
 .bt{font-size:15px!important;line-height:1.7}
 .bwrap .bchat{background:color-mix(in srgb,var(--card) 82%,transparent)!important}
 .bnew{display:none;align-self:center;margin:-44px auto 6px;position:relative;z-index:3;padding:6px 16px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;box-shadow:0 6px 16px rgba(26,34,51,.25)}
+
+/* rem12: bigger, higher-contrast action text and 44px touch targets on pending bubbles; drawer backdrop and close control */
+.bmsg.pend .pst{font-size:14.5px;line-height:1.6;color:#fff;font-weight:700;flex:1 1 100%}
+.bmsg.pend .pst.failed,.bmsg.pend .pst.unconfirmed{color:#ffd9a8}
+.bmsg.pend .bm2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.bmsg.pend .bm2 .lnk{min-height:44px;min-width:44px;padding:8px 14px;font-size:14.5px;font-weight:700;color:#fff!important;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);border-radius:12px;text-decoration:none;cursor:pointer}
+.bmsg.pend .bm2 .lnk:focus-visible{outline:3px solid #ffd9a8;outline-offset:2px}
+.bmsg.pend{margin-bottom:8px}
+.sidebd{display:none;position:fixed;inset:0;z-index:58;background:rgba(10,14,22,.42)}
+body.side-open .sidebd{display:block}
+.sideclose{margin-inline-start:auto;min-width:44px;min-height:44px;border-radius:12px;font-size:18px;color:var(--ink);border:1px solid var(--bd)}
+.sideclose:focus-visible,#sideh:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+
+.bms .bmsg{flex-shrink:0}
+.bmsg.pend .bm2{opacity:1}
+
+.bmsg.pend .bub{max-height:none;overflow:visible}
