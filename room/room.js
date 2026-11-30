@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem7", srcset: "mg-44.png?v=rem7 1x, mg-88.png?v=rem7 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem10", srcset: "mg-44.png?v=rem10 1x, mg-88.png?v=rem10 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -291,7 +291,7 @@
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
-  var BR = { seen: {}, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
+  var BR = { seen: {}, pend: [], noTypeUntil: 0, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
   var BR_PAL = {
@@ -315,8 +315,8 @@
   };
   function brPal(id) { var f = String(id); return BR_PAL[f] || BR_PAL[f.replace(/-\d+$/, "")] || BR_PAL.other; }
   function brColor(id) { return brPal(id).nm; }
-  function brCall(path, body) {
-    return fetch(L.WRITE_API + path + "?repo=ai-war-room", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
+  function brCall(path, body, signal) {
+    return fetch(L.WRITE_API + path + "?repo=ai-war-room", { signal: signal, method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
   function brRoster() {
@@ -363,15 +363,23 @@
     return h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]);
   }
   // First draw shows only the latest 40 messages; later draws append just the new rows.
+  function brNearBottom(box) { return box.scrollHeight - box.scrollTop - box.clientHeight < 140; }
+  function brToBottom() { var box = $("#bmsgs"); if (!box) return; var go = function () { box.scrollTop = box.scrollHeight; window.scrollTo(0, document.documentElement.scrollHeight); }; go(); requestAnimationFrame(go); setTimeout(go, 120); }
   function brDraw(fresh) {
     var box = $("#bmsgs"); if (!box) return;
-    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 120;
+    var stick = !BR.drawn || brNearBottom(box) || (fresh || []).some(function (m) { return m.author === BR.me; });
     var list;
     if (!BR.drawn || !fresh) { box.textContent = ""; list = BR.msgs.slice(-40); } else list = fresh;
     var emp = box.querySelector(".empty"); if (emp && list.length) emp.remove();
-    if (!BR.msgs.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
-    list.forEach(function (m) { box.appendChild(brRow(m)); });
-    if (atBottom) window.scrollTo(0, document.documentElement.scrollHeight);
+    if (!BR.msgs.length && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
+    var firstPend = box.querySelector(".pend");
+    list.forEach(function (m) { var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r); });
+    if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
+    if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.length) brNewBtn(true);
+  }
+  function brNewBtn(show) {
+    var b = $("#bnew"); if (!b) { var box = $("#bmsgs"); if (!box || !box.parentNode) return; b = h("button", { id: "bnew", class: "bnew", onclick: function () { brToBottom(); brNewBtn(false); }, text: "↓ رسالة جديدة" }); box.parentNode.insertBefore(b, box.nextSibling); box.addEventListener("scroll", function () { if (brNearBottom(box)) brNewBtn(false); }, { passive: true }); }
+    b.style.display = show ? "block" : "none";
   }
   function brTypers() {
     var t = []; brRoster().forEach(function (r) { var m = BR.members[r.id]; if (m && m.typing) t.push(r.name); });
@@ -417,7 +425,7 @@
       var prevMe = BR.me; BR.me = r.j.me || BR.me; if (BR.me !== prevMe) acctUI(); BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
       var fresh = (r.j.messages || []).filter(function (m) { if (BR.seen[m.id]) return false; BR.seen[m.id] = 1; return true; }); // two overlapping polls can return the same rows
-      fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
+      fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); brMatchPend(m); });
       if (fresh.length) BR.lastNew = Date.now();
       if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length) brDraw(fresh);
       brHead(); brPanel();
@@ -430,13 +438,43 @@
     BR.timer = setTimeout(function () { BR.timer = null; brPoll(); brTick(); }, Date.now() - BR.lastNew < 60000 ? 4000 : 10000);
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && state.view === "brain") { brPoll(); brTick(); } });
-  function brSend() {
-    var t = $("#bin"), v = (t.value || "").trim(); if (!v || BR.sending) return; BR.sending = true; t.value = ""; // clear at once so a double tap or re-render cannot post it twice
-    brCall("/brainstorm/post", { thread: BR.thread, body: v }).then(function (r) {
-      BR.sending = false; if (r.status === 200) brPoll(); else { var t2 = $("#bin"); if (t2 && !t2.value) t2.value = v; toast("ما اتبعتش (" + r.status + ")"); }
-    }).catch(function () { BR.sending = false; var t2 = $("#bin"); if (t2 && !t2.value) t2.value = v; toast("تعذّر الاتصال"); });
+  // Sending: the text shows at once as a pending bubble. A failed send keeps its text with a manual retry button (never retried automatically).
+  function brMatchPend(m) {
+    if (m.author !== BR.me) return;
+    for (var i = 0; i < BR.pend.length; i++) { var p = BR.pend[i]; if (p.body === m.body && p.st !== "failed") { if (p.el.parentNode) p.el.remove(); BR.pend.splice(i, 1); return; } }
   }
-  function brSelect(id) { BR.thread = id; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brPendUI(p) {
+    var msg = { sending: "جاري الإرسال…", sent: "✓ اتبعتت", unknown: "مش متأكد إنها وصلت… بنراجع", failed: p.why || "ما اتبعتش" }[p.st];
+    var kids = [h("span", { class: "pst " + p.st, text: msg })];
+    if (p.st === "failed") { kids.push(h("button", { class: "lnk", onclick: function () { brTrySend(p); }, text: "إعادة الإرسال" })); kids.push(h("button", { class: "lnk", onclick: function () { var t = $("#bin"); if (t && !t.value) { t.value = p.body; t.focus(); } brDropPend(p); }, text: "رجّعها للكتابة" })); }
+    p.el.textContent = ""; p.el.appendChild(h("div", { class: "bub" }, [h("div", { class: "bt", text: p.body }), h("div", { class: "bm2" }, kids)]));
+  }
+  function brDropPend(p) { if (p.el.parentNode) p.el.remove(); var i = BR.pend.indexOf(p); if (i >= 0) BR.pend.splice(i, 1); }
+  function brTrySend(p) {
+    p.st = "sending"; p.why = ""; brPendUI(p);
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    brCall("/brainstorm/post", { thread: BR.thread, body: p.body }, ctl ? ctl.signal : undefined).then(function (r) {
+      clearTimeout(to);
+      if (r.status === 200) { p.st = "sent"; brPendUI(p); brPoll(); setTimeout(brPoll, 1500); }
+      else { if (r.status === 429) BR.noTypeUntil = Date.now() + 120000; p.st = "failed"; p.why = r.status === 429 ? "السيرفر بيقولك استنى شوية (429). النص محفوظ" : "ما اتبعتش (" + r.status + "). النص محفوظ"; brPendUI(p); }
+    }).catch(function () {
+      clearTimeout(to); p.st = "unknown"; brPendUI(p);
+      // The request may have reached the server: look for the text before offering a resend.
+      brCall("/brainstorm/list", { thread: BR.thread, after: BR.after }).then(function (r2) {
+        var found = r2.status === 200 && (r2.j.messages || []).some(function (m) { return m.author === (r2.j.me || BR.me) && m.body === p.body; });
+        if (found) { p.st = "sent"; brPendUI(p); brPoll(); } else { p.st = "failed"; p.why = "تعذّر الاتصال، ومش لاقيها في الغرفة. النص محفوظ"; brPendUI(p); }
+      }).catch(function () { p.st = "failed"; p.why = "تعذّر الاتصال. ممكن تكون وصلت، راجع الغرفة قبل ما تعيد"; brPendUI(p); });
+    });
+  }
+  function brSend() {
+    var t = $("#bin"), v = (t.value || "").trim(); if (!v) return;
+    if (BR.pend.some(function (p) { return p.body === v && p.st !== "failed"; })) return; // same text already on its way
+    t.value = "";
+    var p = { body: v, st: "sending", why: "", el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
+    var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
+    brTrySend(p);
+  }
+  function brSelect(id) { BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   function brNewThread() {
     var v = window.prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
@@ -494,7 +532,7 @@
     document.body.appendChild(ov); dmDraw(); dmPoll(); DM.timer = setInterval(dmPoll, 4000);
     var i = $("#dmin"); if (i) i.focus();
   }
-  function brTyping() { var n = Date.now(); if (n - BR.lastTyping < 3000) return; BR.lastTyping = n; brCall("/brainstorm/typing", { thread: BR.thread }); }
+  function brTyping() { var n = Date.now(); if (n - BR.lastTyping < 30000 || n < BR.noTypeUntil) return; BR.lastTyping = n; brCall("/brainstorm/typing", { thread: BR.thread }); }
   // Discussions live behind the 💬 circle in the header, not on the page.
   function dsClose() { var o = $("#dsov"); if (o) o.remove(); }
   function dsList() {
@@ -524,7 +562,7 @@
         h("p", { class: "note", text: "فعّل مفتاح الكتابة لرؤية الشات الخاص والكتابة فيه. تقدر تقرأ نقاشات GitHub من نفس الصفحة." }),
         h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]) ])
     ];
-    BR.me = ""; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
+    BR.me = ""; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
     return [h("div", { class: "room-layout" }, [
       h("div", { class: "bwrap" }, [isDesk() ? null : h("div", { id: "bpanel", class: "bpanel" }), h("div", { class: "bchat" }, [
         h("div", { class: "bhead" }, [h("div", { class: "btitle" }, [h("button", { class: "lnk bmenu", onclick: function () { BR.panel = !BR.panel; brPanel(); }, "aria-label": "المواضيع", text: "☰" }), h("h3", { id: "btopic", text: BR.topic }), BR.me === "owner" || !BR.me ? h("button", { class: "lnk", title: "تغيير الموضوع", onclick: brSetTopic, text: "✎" }) : null, h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })])]),
@@ -639,6 +677,11 @@
     hd.addEventListener("pointercancel", function () { st = null; set(px < W / 2); });
     document.addEventListener("pointerdown", function (e) { if (px < W && !side.contains(e.target) && e.target !== hd) set(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && px < W) set(false); });
+    // Edge swipe (touch): drag from the right screen edge to pull the menu out, drag it back to close.
+    var ts = null;
+    document.addEventListener("touchstart", function (e) { var t = e.touches[0]; if (!t) return; var fromEdge = window.innerWidth - t.clientX <= 22; if (fromEdge || px < W) ts = { x: t.clientX, y: t.clientY, p: px, m: false, ok: true }; }, { passive: true });
+    document.addEventListener("touchmove", function (e) { if (!ts || !ts.ok) return; var t = e.touches[0], dx = t.clientX - ts.x, dy = t.clientY - ts.y; if (!ts.m) { if (Math.abs(dy) > Math.abs(dx) + 4) { ts = null; return; } if (Math.abs(dx) > 8) ts.m = true; } if (ts.m) put(ts.p + dx, true); }, { passive: true });
+    document.addEventListener("touchend", function () { if (!ts) return; var m = ts.m; ts = null; if (m) set(px < W / 2); }, { passive: true });
     set(false);
   }
   (function init() {
