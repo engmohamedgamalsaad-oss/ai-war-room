@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem6", srcset: "mg-44.png?v=rem6 1x, mg-88.png?v=rem6 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem7", srcset: "mg-44.png?v=rem7 1x, mg-88.png?v=rem7 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -245,7 +245,7 @@
     } else if (k === "acct") {
       var viewing = state.viewAs;
       var opts = [{ id: null, n: "Guest", g: null }, { id: "owner", n: "Administrator", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
-      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: writeReady() ? "Administrator" : "Guest" })])]),
+      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: whoLabel() })])]),
         h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. من غير تفعيل الكتابة، الكتابة بتتم على GitHub بحسابك. ومع تفعيلها بمفتاح المالك، النقاشات والردود بتتنشر باسم المالك. والموافقات من المالك بس." }),
         h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "كتابة مباشرة من الصفحة" }), h("b", { text: writeReady() ? (storedKey() ? "مفعّلة (محفوظة على الجهاز ده)" : "مفعّلة (الجلسة دي بس)") : "مقفولة" })])]), h("div", { class: "btns" }, [writeReady() ? h("button", { class: "btn", onclick: changeKey, text: "تغيير المفتاح" }) : "", writeReady() ? h("button", { class: "btn", onclick: lockWrite, text: "اقفل الكتابة" }) : h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]), h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g && o.id !== "owner" ? "  @" + o.g : "")]); }),
         [h("div", { class: "note", text: "المساعدين اللي ليهم حساب GitHub مربوط في السجل بس هم اللي بيظهروا." })]);
@@ -414,7 +414,7 @@
     var th = BR.thread; brCall("/brainstorm/list", { thread: th, after: BR.after }).then(function (r) {
       if (r.status !== 200 || th !== BR.thread) return;
       BR.threads = r.j.threads || BR.threads;
-      BR.me = r.j.me || BR.me; BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
+      var prevMe = BR.me; BR.me = r.j.me || BR.me; if (BR.me !== prevMe) acctUI(); BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
       var fresh = (r.j.messages || []).filter(function (m) { if (BR.seen[m.id]) return false; BR.seen[m.id] = 1; return true; }); // two overlapping polls can return the same rows
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
@@ -524,7 +524,7 @@
         h("p", { class: "note", text: "فعّل مفتاح الكتابة لرؤية الشات الخاص والكتابة فيه. تقدر تقرأ نقاشات GitHub من نفس الصفحة." }),
         h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]) ])
     ];
-    BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
+    BR.me = ""; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
     return [h("div", { class: "room-layout" }, [
       h("div", { class: "bwrap" }, [isDesk() ? null : h("div", { id: "bpanel", class: "bpanel" }), h("div", { class: "bchat" }, [
         h("div", { class: "bhead" }, [h("div", { class: "btitle" }, [h("button", { class: "lnk bmenu", onclick: function () { BR.panel = !BR.panel; brPanel(); }, "aria-label": "المواضيع", text: "☰" }), h("h3", { id: "btopic", text: BR.topic }), BR.me === "owner" || !BR.me ? h("button", { class: "lnk", title: "تغيير الموضوع", onclick: brSetTopic, text: "✎" }) : null, h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })])]),
@@ -548,9 +548,15 @@
     });
     if (state.view === "brain" && writeReady() && isDesk()) { side.appendChild(lbl("المواضيع")); side.appendChild(h("div", { id: "bpanel", class: "bpanel" })); }
   }
+  // Identity shown is the one the server reports for the key in use (BR.me), never assumed.
+  function whoLabel() {
+    if (!writeReady()) return "Guest";
+    if (!BR.me) return "مفتاح مفعّل (بنتأكد من الهوية…)";
+    return BR.me === "owner" ? "Administrator" : brName(BR.me);
+  }
   function acctUI() {
     var a = $("#acct"), g = viewLogin(); a.textContent = "";
-    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: state.viewAs === "owner" ? "Administrator" : g ? "عرض كـ @" + g : (writeReady() ? "Administrator" : "Guest") }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
+    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: state.viewAs === "owner" ? "Administrator" : g ? "عرض كـ @" + g : whoLabel() }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
