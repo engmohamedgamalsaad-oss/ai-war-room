@@ -138,8 +138,8 @@
 
   // Public GitHub Discussion category IDs for this repo (identifiers, not secrets).
   var CATEGORY_IDS = {
-    "الاجتماعات العامة": "DIC_kwDOU_UXos4DMO90", "العصف الذهني": "DIC_kwDOU_UXos4DMO97", "مجلس القرارات": "DIC_kwDOU_UXos4DMO-O",
-    "المشروعات": "DIC_kwDOU_UXos4DMO-P", "الطوارئ": "DIC_kwDOU_UXos4DMO-Q", "المعرفة": "DIC_kwDOU_UXos4DMO-R"
+    "الاجتماعات العامة": "DIC_kwDOWAvvK84DMRWb", "العصف الذهني": "DIC_kwDOWAvvK84DMRWc", "مجلس القرارات": "DIC_kwDOWAvvK84DMRWd",
+    "المشروعات": "DIC_kwDOWAvvK84DMRWk", "الطوارئ": "DIC_kwDOWAvvK84DMRWl", "المعرفة": "DIC_kwDOWAvvK84DMRWs"
   };
   var WRITE_API = "https://war-room-write.engmohamedgamalsaad4.workers.dev";
   // Payload for the Worker's /create-discussion. Returns {error} or {payload}.
