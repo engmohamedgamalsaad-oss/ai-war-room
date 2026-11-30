@@ -395,7 +395,7 @@
       BR.threads = r.j.threads || BR.threads;
       BR.me = r.j.me || BR.me; BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
-      var fresh = r.j.messages || [];
+      var fresh = (r.j.messages || []).filter(function (m) { return m.id > BR.after; }); // two overlapping polls can return the same rows
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
       if (fresh.length || !BR.drawn) { BR.drawn = true; brDraw(); } brHead(); brPanel();
     }).catch(function () {});
