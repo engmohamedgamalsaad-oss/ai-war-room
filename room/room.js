@@ -302,6 +302,7 @@
     chatgpt: { bg: "linear-gradient(135deg,#dcf5e8,#f1faf3 60%,#fbf1d6)", bd: "#a9dcc0", nm: "#0b7a55", av: "#10a37f" },
     gemini: { bg: "linear-gradient(135deg,#dde9fd,#ebe5fb 60%,#fbf1d6)", bd: "#b8c9f0", nm: "#3452c9", av: "#4f6fe0" },
     deepseek: { bg: "linear-gradient(135deg,#d6f0f6,#e9f8f9 60%,#fbf1d6)", bd: "#a6d6e2", nm: "#0e6f89", av: "#2d9bb5" },
+    codex: { bg: "linear-gradient(135deg,#dfe3f1,#eef0f8 60%,#fbf1d6)", bd: "#b4bcd8", nm: "#2f3a6b", av: "#4a5690" },
     grok: { bg: "linear-gradient(135deg,#ffe5d2,#fff1e3 60%,#fbf1d6)", bd: "#f0c8a4", nm: "#b4530c", av: "#e07a2f" },
     "insta-2": { bg: "linear-gradient(135deg,#fff0a6,#fff8d9 60%,#fbf1d6)", bd: "#e6cf6a", nm: "#7a6200", av: "#c9a300" },
     insta: { bg: "linear-gradient(135deg,#fde0e0,#fdeeea 60%,#fbf1d6)", bd: "#f0bcbc", nm: "#b3261e", av: "#b3261e" },
