@@ -216,7 +216,7 @@
   function writeReady() { return !!writeKey; }
   // The only network write in this page: POST to the Worker with the in-memory key.
   function postWrite(path, body) {
-    return fetch(L.WRITE_API + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
+    return fetch(L.WRITE_API + path + "?repo=ai-war-room", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
   function unlockWrite() {
@@ -332,7 +332,7 @@
   function brPal(id) { var f = String(id); return BR_PAL[f] || BR_PAL[f.replace(/-\d+$/, "")] || BR_PAL.other; }
   function brColor(id) { return brPal(id).nm; }
   function brCall(path, body) {
-    return fetch(L.WRITE_API + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
+    return fetch(L.WRITE_API + path + "?repo=ai-war-room", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
   function brRoster() {
