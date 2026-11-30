@@ -288,6 +288,7 @@
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
   var BR = { after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
+  var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
   var BR_PAL = {
     "claude-1": { bg: "linear-gradient(135deg,#fde0ee,#fdeef5 60%,#fbf1d6)", bd: "#eeb5d2", nm: "#a02a6c", av: "#d1569a" },
     "claude-2": { bg: "linear-gradient(135deg,#e4d9fc,#efe8fd 60%,#fbf1d6)", bd: "#c9b6f0", nm: "#5b32b4", av: "#7e57d6" },
@@ -314,15 +315,18 @@
   }
   function brRoster() {
     var list = [{ id: "owner", name: "Mohamed", vendor: "المالك" }, { id: "insta", name: "Insta", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "Musa", vendor: "mousa-alpha" }];
-    ((state.registry && state.registry.instances) || []).forEach(function (i) { if (i.id !== "musa" && !list.some(function (x) { return x.id === i.id; })) list.push({ id: i.id, name: i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
+    ((state.registry && state.registry.instances) || []).forEach(function (i) { var wid = BR_ALIAS[i.id] || i.id; if (wid !== "musa" && !list.some(function (x) { return x.id === wid; })) list.push({ id: wid, name: i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
     Object.keys(BR.members).forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
     return list;
   }
   function brName(id) { var r = brRoster().filter(function (x) { return x.id === id; })[0]; return r ? r.name : id; }
   // active: seen within 5 min; away: within 2 h; out: older; none: never seen with a key
   function brStatus(id) {
-    var m = BR.members[id]; if (!m || !m.lastSeen) return { k: "none", t: "غير متصل" };
-    var age = ((BR.now ? Date.parse(BR.now) : Date.now()) - Date.parse(m.lastSeen)) / 60000;
+    var m = BR.members[id], seen = m && m.lastSeen ? Date.parse(m.lastSeen) : 0;
+    BR.msgs.forEach(function (x) { if (x.author === id) seen = Math.max(seen, Date.parse(x.ts) || 0); });
+    if (!seen) return { k: "none", t: "غير متصل" };
+    m = { lastSeen: new Date(seen).toISOString() };
+    var age = ((BR.now ? Date.parse(BR.now) : Date.now()) - seen) / 60000;
     if (age < 5) return { k: "active", t: "متواجد الآن" };
     if (age < 120) return { k: "away", t: "بعيد (آخر ظهور " + ago(m.lastSeen) + ")" };
     return { k: "out", t: "خارج الخدمة (آخر ظهور " + ago(m.lastSeen) + ")" };
@@ -354,17 +358,24 @@
     });
     if (atBottom) window.scrollTo(0, document.documentElement.scrollHeight);
   }
+  function brTypers() {
+    var t = []; brRoster().forEach(function (r) { var m = BR.members[r.id]; if (m && m.typing) t.push(r.name); });
+    return t.length ? t.join("، ") + (t.length > 1 ? " بيكتبوا الآن…" : " بيكتب الآن…") : "";
+  }
   function brHead() {
     var hd = document.querySelector("header"), bh = $(".bhead"); if (bh && hd) bh.style.top = hd.offsetHeight + "px";
     var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;
-    var strip = $("#bstrip"); if (!strip) return; strip.textContent = "";
+    var strip = $("#bstrip"); if (!strip) return;
+    var sig = brRoster().map(function (r) { return r.id + brStatus(r.id).k + (BR.members[r.id] && BR.members[r.id].typing ? "t" : ""); }).join(",") + "|" + BR.card;
+    if (strip.dataset.sig === sig && $("#bcard") && $("#bcard").dataset.sig === sig) { var ty0 = $("#btyping"); if (ty0) ty0.textContent = brTypers(); return; }
+    strip.dataset.sig = sig; if ($("#bcard")) $("#bcard").dataset.sig = sig; strip.textContent = "";
     var typers = [];
     brRoster().forEach(function (r) {
       var m = BR.members[r.id]; if (m && m.typing) typers.push(r.name);
       if (!m && r.id !== "owner" && r.id !== "insta" && r.id !== "musa") return;
       strip.appendChild(h("button", { class: "bst", title: r.name + " · " + brStatus(r.id).t, onclick: function () { BR.card = BR.card === r.id ? null : r.id; brHead(); } }, [brAv(r.id, 30)]));
     });
-    var ty = $("#btyping"); if (ty) ty.textContent = typers.length ? typers.join("، ") + (typers.length > 1 ? " بيكتبوا الآن…" : " بيكتب الآن…") : "";
+    var ty = $("#btyping"); if (ty) ty.textContent = brTypers();
     var cd = $("#bcard"); if (!cd) return; cd.textContent = "";
     if (BR.card) {
       var r = brRoster().filter(function (x) { return x.id === BR.card; })[0]; if (!r) return; var st = brStatus(r.id);
@@ -399,7 +410,8 @@
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
   }
   function brPanel() {
-    var pn = $("#bpanel"); if (!pn) return; pn.className = "bpanel" + (BR.panel ? " open" : ""); pn.textContent = "";
+    var pn = $("#bpanel"); if (!pn) return; pn.className = "bpanel" + (BR.panel ? " open" : "");
+    var psig = BR.thread + "|" + JSON.stringify(BR.threads); if (pn.dataset.sig === psig && pn.firstChild) return; pn.dataset.sig = psig; pn.textContent = "";
     pn.appendChild(h("div", { class: "bph" }, [h("b", { text: "المواضيع" }), h("button", { class: "lnk", onclick: function () { BR.panel = false; brPanel(); }, "aria-label": "إغلاق", text: "✕" })]));
     pn.appendChild(h("button", { class: "btn pr", style: "width:100%", onclick: brNewThread, text: "＋ موضوع جديد" }));
     if (!BR.threads.length) pn.appendChild(h("p", { class: "empty", text: "مفيش مواضيع قديمة." }));
@@ -477,7 +489,8 @@
           .then(function (d) { return { d: d, src: "لقطة داخل الصفحة (فرع room-data مش متاح)" }; });
       });
   }
-  var localNew = [];
+  var localNew = [], lastSig = "";
+  function renderIfChanged() { var sg = JSON.stringify([state.data, state.registry, state.err]); if (sg === lastSig) { syncUI(); return; } lastSig = sg; render(); }
   function mergeLocal() {
     if (!state.data || !localNew.length) return;
     var have = {}; (state.data.discussions || []).forEach(function (d) { have[d.number] = 1; });
@@ -488,15 +501,15 @@
     state.sync = { s: "syncing", t: state.sync.t, src: state.sync.src }; syncUI();
     var reg = fetch("data/registry.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("registry.json " + r.status); return r.json(); });
     return Promise.all([fetchData(), reg]).then(function (a) {
-      state.data = a[0].d; state.registry = a[1]; if (state.registry && state.registry.instances) state.registry = Object.assign({}, state.registry, { instances: state.registry.instances.filter(function (i) { return i.id !== "musa" && i.github !== "mousa-alpha"; }) }); state.src = a[0].src; state.err = null; state.live = false; mergeLocal();
+      var prev = state.data; state.data = a[0].d; if (prev && prev.issues && prev.pulls) state.data = Object.assign({}, state.data, { issues: prev.issues, pulls: prev.pulls }); state.registry = a[1]; if (state.registry && state.registry.instances) state.registry = Object.assign({}, state.registry, { instances: state.registry.instances.filter(function (i) { return i.id !== "musa" && i.github !== "mousa-alpha"; }) }); state.src = a[0].src; state.err = null; state.live = false; mergeLocal();
       var stale = L.dataAge(state.data.generatedAt, Date.now()).stale;
-      state.sync = { s: stale ? "fail" : "ok", t: Date.parse(state.data.generatedAt), src: a[0].src.split(" (")[0], err: stale ? "بيانات قديمة" : "" }; render();
+      state.sync = { s: stale ? "fail" : "ok", t: Date.parse(state.data.generatedAt), src: a[0].src.split(" (")[0], err: stale ? "بيانات قديمة" : "" }; renderIfChanged();
       return Promise.all([getJson(API + "/issues?state=open&per_page=50"), getJson(API + "/pulls?state=all&sort=updated&direction=desc&per_page=50")]).then(function (b) {
         var issues = b[0].filter(function (x) { return !x.pull_request; }).map(function (x) { return fromRest(x, "issue"); });
         var pulls = b[1].map(function (x) { return fromRest(x, "pull"); });
         state.data = Object.assign({}, state.data, { issues: issues, pulls: pulls }); mergeLocal();
-        state.live = true; render();
-      }).catch(function () { render(); });
+        state.live = true; renderIfChanged();
+      }).catch(function () { renderIfChanged(); });
     }).catch(function (e) { state.err = e.message; state.sync = { s: "fail", t: state.sync.t, src: "", err: e.message }; render(); });
   }
 
