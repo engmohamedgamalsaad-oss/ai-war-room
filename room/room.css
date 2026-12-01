@@ -447,3 +447,12 @@ body.inbrain .bwrap .bchat{height:calc(100dvh - var(--room-header,150px) - 20px)
 body:not(.room-collapsed) .bfloatlabel{display:none}
 /* rem18: reserve a left gutter so the floating counter never covers message text. */
 body.inbrain #bmsgs{padding-left:58px}
+/* rem19 (mobile only): composer sits lower, names under the circles sit higher. */
+@media (max-width:899px){
+ body.inbrain header{padding-top:4px;padding-bottom:3px}
+ body.inbrain header .hr .bstrip{margin-top:-4px}
+ body.inbrain .bst{gap:0}
+ body.inbrain .bstname{margin-top:-3px;line-height:1.05}
+ body.inbrain .bwrap .bchat{height:calc(100dvh - var(--room-header,150px) - 8px);margin-bottom:0;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
+ body.inbrain .bcomp{padding:8px 12px calc(4px + env(safe-area-inset-bottom))}
+}
