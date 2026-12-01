@@ -412,3 +412,21 @@ body.side-open{overflow:hidden}
 /* rem15: message actions stay in the normal flow, never inside a capped bubble. */
 .bmsg .bub{max-height:none;overflow:visible}
 .breplytext{max-height:none;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3}
+
+/* rem16: readable compact typing, room identity and a local-session minimize counter. */
+body.inbrain header .logo{display:block;flex:0 0 44px}
+body.inbrain header .ttl{display:block!important;min-width:0;flex:1}
+body.inbrain header .ttl b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.inbrain header .hr{width:100%;flex:1;gap:6px}
+body.inbrain header .hr .bstrip{order:10;margin-top:-2px;padding:0;gap:6px;flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+.bst{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:48px}
+.bstname{display:block;font-size:10px;line-height:1.3;max-width:80px;white-space:nowrap;color:var(--ink)}
+.bbox textarea,#bin{font-size:14px!important;min-height:62px}
+body.inbrain .bwrap .bchat{height:calc(100dvh - var(--room-header,150px) - 64px)}
+.bfloat{position:fixed;bottom:12px;left:12px;z-index:25;border-radius:50%;min-width:52px;min-height:52px;padding:8px;background:var(--ink);color:var(--bg);font-size:16px;box-shadow:var(--sh);border:1px solid var(--bd)}
+.bfloatlabel{position:fixed;bottom:24px;left:72px;z-index:25;font-size:10px;color:var(--mut);background:var(--bg);border-radius:8px;padding:3px 6px;max-width:210px}
+.bfloat:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+body:not(.inbrain) .bfloat,body:not(.inbrain) .bfloatlabel{display:none}
+body.room-collapsed header,body.room-collapsed main,body.room-collapsed #sideh,body.room-collapsed #side,body.room-collapsed .sidebd{display:none!important}
+
+.bfloat{display:flex;align-items:center;justify-content:center;gap:4px}

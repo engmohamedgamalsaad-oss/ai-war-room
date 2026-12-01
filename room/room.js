@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem15", srcset: "mg-44.png?v=rem15 1x, mg-88.png?v=rem15 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem16", srcset: "mg-44.png?v=rem16 1x, mg-88.png?v=rem16 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -291,7 +291,7 @@
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
-  var BR = { seen: {}, pend: [], noTypeUntil: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
+  var BR = { seen: {}, pend: [], noTypeUntil: 0, collapsed: false, sessionNew: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
   var BR_PAL = {
@@ -356,6 +356,19 @@
     document.body.appendChild(ov);
   }
   // Reply references are plain text in the existing body field, not relational storage.
+  function brFloatUI() {
+    var b = $("#bfloat"); if (!b) return;
+    b.textContent = ""; var icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"); icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("width", "20"); icon.setAttribute("height", "20"); icon.setAttribute("aria-hidden", "true"); var path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", "M4 4h16v12H9l-5 4z"); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor"); path.setAttribute("stroke-width", "2"); icon.appendChild(path); b.appendChild(icon); b.appendChild(h("span", { text: String(BR.sessionNew) }));
+    b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
+    b.setAttribute("aria-label", (BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
+    b.title = b.getAttribute("aria-label");
+    document.body.classList.toggle("room-collapsed", BR.collapsed);
+  }
+  function brTogglePage() {
+    if (!BR.collapsed) { document.dispatchEvent(new Event("side-close")); BR.collapsed = true; }
+    else { BR.collapsed = false; BR.sessionNew = 0; }
+    brFloatUI(); if (!BR.collapsed) { brHead(); var t = $("#bin"); if (t) t.focus(); }
+  }
   function brReplyUI() {
     var box = $("#breply"); if (!box) return; box.textContent = ""; box.hidden = !BR.reply;
     if (!BR.reply) return;
@@ -408,6 +421,8 @@
     var hr = document.querySelector("header .hr"); if (hr && !$("#bstrip")) hr.insertBefore(h("div", { id: "bstrip", class: "bstrip" }), $("#newd")); // member circles live in the sticky header's top row
     headSwap();
     var hd = document.querySelector("header"), bh = $(".bhead"); if (bh && hd) bh.style.top = hd.offsetHeight + "px"; a11y();
+    if (hd && !BR.collapsed) document.documentElement.style.setProperty("--room-header", hd.offsetHeight + "px");
+    var ht = document.querySelector("header .ttl b"); if (ht && state.view === "brain") ht.textContent = BR.topic || "Brain storm";
     var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;
     var strip = $("#bstrip"); if (!strip) return;
     var sig = brRoster().map(function (r) { return r.id + brStatus(r.id).k + (BR.members[r.id] && BR.members[r.id].typing ? "t" : ""); }).join(",") + "|" + BR.card;
@@ -416,7 +431,7 @@
     var typers = [];
     brRoster().forEach(function (r) {
       var m = BR.members[r.id]; if (m && m.typing) typers.push(r.name);
-      strip.appendChild(h("button", { class: "bst", title: r.name + " · " + brStatus(r.id).t, onclick: function () { if (BR.me === "owner" && r.id !== "owner") { dmOpen(r.id); return; } BR.card = BR.card === r.id ? null : r.id; brHead(); } }, [brAv(r.id, 30)]));
+      strip.appendChild(h("button", { class: "bst", title: r.name + " · " + brStatus(r.id).t, onclick: function () { if (BR.me === "owner" && r.id !== "owner") { dmOpen(r.id); return; } BR.card = BR.card === r.id ? null : r.id; brHead(); } }, [brAv(r.id, 30), h("span", { class: "bstname", text: r.name })]));
     });
     var ty = $("#btyping"); if (ty) ty.textContent = brTypers();
     var cd = $("#bcard"); if (!cd) return; cd.textContent = "";
@@ -437,6 +452,7 @@
       var prevMe = BR.me; BR.me = r.j.me || BR.me; if (BR.me !== prevMe) acctUI(); BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
       var fresh = (r.j.messages || []).filter(function (m) { if (BR.seen[m.id]) return false; BR.seen[m.id] = 1; return true; }); // two overlapping polls can return the same rows
+      if (BR.drawn && BR.collapsed) { BR.sessionNew += fresh.filter(function (m) { return m.author !== BR.me; }).length; brFloatUI(); }
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
       if (fresh.length) BR.lastNew = Date.now();
       if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length) brDraw(fresh);
@@ -500,7 +516,7 @@
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
   }
-  function brSelect(id) { BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brSelect(id) { BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   function brNewThread() {
     var v = window.prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
@@ -595,7 +611,7 @@
         h("div", { id: "bcard" }),
         h("div", { id: "bmsgs", class: "bms" }),
         h("div", { id: "btyping", class: "btyping" }),
-        h("div", { class: "bcomp" }, [h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "1", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
+        h("div", { class: "bcomp" }, [h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "2", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
     ];
   };
 
@@ -695,6 +711,8 @@
   // Desktop right menu: hidden at the right edge; click or drag the handle to pull it out.
   function sideMenu() {
     var side = $("#side"), W = 250, px = W, hd = h("button", { id: "sideh", "aria-label": "فتح القائمة", "aria-expanded": "false", "aria-controls": "side", title: "القائمة", text: "☰" }), bd = h("div", { id: "sidebd", class: "sidebd", "aria-hidden": "true" }); document.body.appendChild(hd); document.body.appendChild(bd);
+    document.body.appendChild(h("button", { id: "bfloat", class: "bfloat", onclick: brTogglePage, "aria-label": "صغّر الصفحة. عداد جديد الجلسة فقط", "aria-expanded": "true", text: "0" }));
+    document.body.appendChild(h("span", { class: "bfloatlabel", text: "جديد أثناء التصغير · الجلسة دي فقط" })); brFloatUI();
     side.setAttribute("role", "dialog"); side.setAttribute("aria-label", "القائمة"); side.setAttribute("aria-hidden", "true");
     function put(v, drag) { px = Math.max(0, Math.min(W, v)); side.style.transform = "translateX(" + px + "px)"; hd.style.right = (W - px) + "px"; var wasOpen = document.body.classList.contains("side-open"), open = px < W; document.body.classList.toggle("side-open", open); document.body.classList.toggle("side-drag", !!drag); hd.setAttribute("aria-expanded", open ? "true" : "false"); hd.setAttribute("aria-label", open ? "إغلاق القائمة" : "فتح القائمة"); side.setAttribute("aria-hidden", open ? "false" : "true"); side.inert = !open; if (!drag) { if (open) { var f = side.querySelector(".sideclose"); if (f) f.focus(); } else if (wasOpen) hd.focus(); } }
     bd.addEventListener("click", function () { set(false); }); document.addEventListener("side-close", function () { set(false); });
