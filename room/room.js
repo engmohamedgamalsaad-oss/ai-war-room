@@ -20,11 +20,12 @@
   // PIP.doc points at whichever document currently hosts the room; lookups, node creation and listeners follow it.
   // Nothing new is stored: the key stays in this page's memory; localStorage is only touched from the main window.
   var PIP = { win: null, doc: null, busy: false };
+  var VPIP = { video: null, canvas: null, ctx: null, track: null, timer: null, on: false, busy: false };
   function DOC() { return PIP.doc || document; }
   function W() { return PIP.win || window; }
   function $(s) { return DOC().querySelector(s); }
   function pipOn() { return !!(PIP.win && !PIP.win.closed); }
-  function hiddenNow() { return document.hidden && (!PIP.doc || PIP.doc.hidden); }
+  function hiddenNow() { if (VPIP.on) return false; return document.hidden && (!PIP.doc || PIP.doc.hidden); }
   function onDoc(ev, fn) { document.addEventListener(ev, fn); if (PIP.doc) PIP.doc.addEventListener(ev, fn); (onDoc.l = onDoc.l || []).push([ev, fn]); }
   function offDoc(ev, fn) { document.removeEventListener(ev, fn); if (PIP.doc) { try { PIP.doc.removeEventListener(ev, fn); } catch (e) {} } }
   function fireDoc(name) { try { document.dispatchEvent(new Event(name)); } catch (e) {} if (PIP.doc) { try { PIP.doc.dispatchEvent(new Event(name)); } catch (e) {} } }
@@ -372,11 +373,11 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem24", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem25", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
-    b.setAttribute("aria-label", (pipOn() ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
+    b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
-    document.body.classList.toggle("room-collapsed", BR.collapsed); mirrorBody();
+    document.body.classList.toggle("room-collapsed", BR.collapsed); mirrorBody(); if (VPIP.on) vpipRender();
   }
   // rem22: while the page is collapsed on a non-chat view the chat view is not mounted, so a light background poll only counts new messages from others (nothing is drawn, nothing is marked read).
   function brBgTick() {
@@ -455,7 +456,82 @@
     brFloatUI(); pipRerender();
     if (state.view === "brain") { brPoll(); brTick(); }
   }
-  function brCircleTap() { if (pipOn()) { pipClose(); return; } if (pipSupported()) { pipOpen(); return; } brTogglePage(); }
+  // rem25: video Picture-in-Picture mini view for phones (Android Chrome has no Document PiP). A canvas with the
+  // last messages and the session count streams into a hidden muted video; video.requestPictureInPicture() puts it
+  // always-on-top. Read-only; tapping the PiP window brings the page back. Redraw is timer-driven, not rAF.
+  function vpipSupported() { try { var v = document.createElement("video"); return !!(document.pictureInPictureEnabled && v.requestPictureInPicture); } catch (e) { return false; } }
+  function vpipEnsure() {
+    if (VPIP.canvas) return true;
+    var c = document.createElement("canvas"); c.id = "vpipcanvas"; c.width = 760; c.height = 560;
+    c.style.cssText = "position:fixed;left:2px;bottom:2px;width:2px;height:2px;opacity:0;pointer-events:none"; c.setAttribute("aria-hidden","true"); document.body.appendChild(c);
+    var v = document.createElement("video"); v.muted = true; v.setAttribute("muted", ""); v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
+    v.style.cssText = "position:fixed;left:2px;bottom:2px;width:2px;height:2px;opacity:0;pointer-events:none";
+    document.body.appendChild(v);
+    VPIP.canvas = c; VPIP.ctx = c.getContext("2d"); VPIP.video = v;
+    v.addEventListener("leavepictureinpicture", vpipStop);
+    return true;
+  }
+  function vpipLine(ctx, txt, x, y, maxW) { var t = String(txt || ""); while (t.length > 1 && ctx.measureText(t).width > maxW) t = t.slice(0, -1); if (t !== String(txt || "")) t = t.slice(0, -1) + "…"; ctx.fillText(t, x, y); }
+  function vpipRender() {
+    var ctx = VPIP.ctx, c = VPIP.canvas; if (!ctx || !c) return;
+    var dark = document.documentElement.dataset.theme === "dark";
+    var bg = dark ? "#060d1f" : "#fbf7ec", card = dark ? "#0f1a38" : "#fffdf7", ink = dark ? "#f5f4ee" : "#0f2150", mut = dark ? "#c3d1d2" : "#55627f", ac = dark ? "#f0c878" : "#8a5f27";
+    var W = c.width, H = c.height, X = W - 24;
+    ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = ink; ctx.font = "700 34px Cairo, Tahoma, sans-serif";
+    vpipLine(ctx, BR.topic || "Brain storm", X, 54, W - 200);
+    if (BR.sessionNew > 0) {
+      ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(52, 44, 34, 0, 7); ctx.fill();
+      ctx.fillStyle = dark ? "#060d1f" : "#fffdf7"; ctx.font = "700 32px Cairo, Tahoma, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(String(BR.sessionNew), 52, 56); ctx.textAlign = "right";
+    }
+    var ms = BR.msgs.slice(-4), y = 92;
+    if (!ms.length) { ctx.fillStyle = mut; ctx.font = "26px Cairo, Tahoma, sans-serif"; ctx.fillText("لسه مفيش رسايل", X, y + 50); }
+    ms.forEach(function (m) {
+      var col = brColor(m.author) || ac;
+      ctx.fillStyle = card; ctx.fillRect(16, y, W - 32, 104);
+      ctx.fillStyle = col; ctx.fillRect(W - 22, y, 6, 104);
+      ctx.fillStyle = col; ctx.font = "700 26px Cairo, Tahoma, sans-serif";
+      ctx.fillText(brName(m.author), X - 10, y + 34, 320);
+      ctx.fillStyle = mut; ctx.font = "22px Cairo, Tahoma, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(ago(m.ts), 32, y + 34); ctx.textAlign = "right";
+      ctx.fillStyle = ink; ctx.font = "26px Cairo, Tahoma, sans-serif";
+      vpipLine(ctx, String(m.body || "").replace(/\s+/g, " "), X - 10, y + 76, W - 80);
+      y += 114;
+    });
+    ctx.fillStyle = mut; ctx.font = "22px Cairo, Tahoma, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("اضغط على النافذة عشان ترجع للروم", W / 2, H - 16); ctx.textAlign = "right";
+    if (VPIP.track && VPIP.track.requestFrame) { try { VPIP.track.requestFrame(); } catch (e) {} }
+  }
+  function vpipOpen() {
+    if (VPIP.on || VPIP.busy) return;
+    if (!vpipEnsure()) { brTogglePage(); return; }
+    VPIP.busy = true;
+    var stream = null;
+    try { stream = VPIP.canvas.captureStream(0); } catch (e) { stream = null; }
+    if (!stream) { VPIP.busy = false; brTogglePage(); return; }
+    VPIP.track = stream.getVideoTracks()[0] || null;
+    VPIP.video.srcObject = stream;
+    VPIP.on = true; vpipRender();
+    var fail = function () { VPIP.busy = false; vpipStop(); brTogglePage(); }; // refused or unsupported here: in-page minimize
+    var play;
+    try { play = VPIP.video.play(); } catch (e) { fail(); return; }
+    Promise.resolve(play).then(function () {
+      var req; try { req = VPIP.video.requestPictureInPicture(); } catch (e) { fail(); return; }
+      Promise.resolve(req).then(function () {
+        VPIP.busy = false; VPIP.timer = setInterval(vpipRender, 2000); vpipRender(); brFloatUI();
+      }, fail);
+    }, fail);
+  }
+  function vpipStop() {
+    VPIP.on = false; VPIP.busy = false; BR.sessionNew = 0;
+    if (VPIP.timer) { clearInterval(VPIP.timer); VPIP.timer = null; }
+    try { if (document.pictureInPictureElement) document.exitPictureInPicture(); } catch (e) {}
+    if (VPIP.video) { try { VPIP.video.pause(); } catch (e) {} }
+    brFloatUI();
+  }
+  function brCircleTap() { if (pipOn()) { pipClose(); return; } if (VPIP.on) { vpipStop(); return; } if (pipSupported()) { pipOpen(); return; } if (vpipSupported()) { vpipOpen(); return; } brTogglePage(); }
   function brReplyUI() {
     var box = $("#breply"); if (!box) return; box.textContent = ""; box.hidden = !BR.reply;
     if (!BR.reply) return;
@@ -488,6 +564,7 @@
     list.forEach(function (m) { var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r); });
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.length) brNewBtn(true);
+    if (VPIP.on) vpipRender();
   }
   function brNewBtn(show) {
     var b = $("#bnew"); if (!b) { var box = $("#bmsgs"); if (!box || !box.parentNode) return; b = h("button", { id: "bnew", class: "bnew", onclick: function () { brToBottom(); brNewBtn(false); }, text: "↓ رسالة جديدة" }); box.parentNode.insertBefore(b, box.nextSibling); box.addEventListener("scroll", function () { if (brNearBottom(box)) brNewBtn(false); }, { passive: true }); }
@@ -540,7 +617,7 @@
       var prevMe = BR.me; BR.me = r.j.me || BR.me; if (BR.me !== prevMe) acctUI(); BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
       var fresh = (r.j.messages || []).filter(function (m) { if (BR.seen[m.id]) return false; BR.seen[m.id] = 1; return true; }); // two overlapping polls can return the same rows
-      if (BR.drawn && BR.collapsed) { BR.sessionNew += fresh.filter(function (m) { return m.author !== BR.me; }).length; brFloatUI(); }
+      if (BR.drawn && (BR.collapsed || (VPIP.on && document.hidden))) { BR.sessionNew += fresh.filter(function (m) { return m.author !== BR.me; }).length; brFloatUI(); }
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
       if (fresh.length) BR.lastNew = Date.now();
       if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length) brDraw(fresh);
@@ -848,7 +925,7 @@
     $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem24"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem25"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
