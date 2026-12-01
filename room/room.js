@@ -7,6 +7,11 @@
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
   function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem18", srcset: "mg-44.png?v=rem18 1x, mg-88.png?v=rem18 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  // rem26: web push, page side only. The two routes and the public VAPID key stay EMPTY until the Worker side (insta-5) is live:
+  // empty settings keep the subscribe path disabled, and the bell says so honestly instead of pretending. The public key is not
+  // a secret by design, but no key of any kind lands in this repo before the Worker exists. window.ROOM_PUSH can pre-seed the
+  // settings before this script loads (used by the test harness; harmless otherwise).
+  var PUSH = window.ROOM_PUSH || { subscribe: "", unsubscribe: "", vapidPublicKey: "" };
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -379,7 +384,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem25", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem26", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -918,6 +923,59 @@
     onDoc("touchend", function () { if (!ts) return; var m = ts.m; ts = null; if (m) set(px < W / 2); }, { passive: true });
     set(false);
   }
+  // --- rem26: notifications toggle (bell in the header) ---
+  function pushReady() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function b64ToBytes(b64) {
+    var s = String(b64 || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function pushMark(on) {
+    var b = document.getElementById("ntf"); if (!b) return;
+    b.classList.toggle("on", !!on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = on ? "الإشعارات شغالة، اضغط لقفلها" : "الإشعارات";
+  }
+  function pushReflect() { // show the real subscription state on the bell after a reload; nothing is stored locally
+    if (!pushReady()) return;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+      .then(function (sub) { pushMark(!!sub); }).catch(function () {});
+  }
+  function pushPost(url, obj) {
+    var hd = { "Content-Type": "application/json" };
+    if (writeKey) hd.Authorization = "Bearer " + writeKey; // the Worker accepts any registered key; a visitor with no key cannot subscribe
+    return fetch(url, { method: "POST", headers: hd, body: JSON.stringify(obj) });
+  }
+  function pushToggle() {
+    if (!pushReady()) { toast("المتصفح ده مش بيدعم الإشعارات"); return; }
+    if (!PUSH.subscribe || !PUSH.unsubscribe || !PUSH.vapidPublicKey) { toast("الإشعارات لسه مش شغالة: جهة السيرفر لسه متجهزتش"); return; }
+    var ua = navigator.userAgent || "";
+    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var installed = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    if (ios && !installed) { toast("على آيفون لازم تضيف الصفحة للشاشة الرئيسية الأول، وبعدين فعّل الإشعارات من جواها"); return; }
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) { // turning off: tell the server first (best effort), then unsubscribe locally
+          return pushPost(PUSH.unsubscribe, { endpoint: sub.endpoint }).catch(function () {}).then(function () { return sub.unsubscribe(); })
+            .then(function () { pushMark(false); toast("الإشعارات اتقفلت"); });
+        }
+        return Notification.requestPermission().then(function (perm) {
+          if (perm !== "granted") { toast(perm === "denied" ? "الإشعارات محظورة من إعدادات المتصفح" : "الإذن ماتداش"); return; }
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(PUSH.vapidPublicKey) }).then(function (fresh) {
+            var body = fresh.toJSON ? fresh.toJSON() : { endpoint: fresh.endpoint };
+            return pushPost(PUSH.subscribe, body).then(function (r) {
+              if (r.ok) { pushMark(true); toast("الإشعارات اتفعّلت ✓"); return; }
+              return fresh.unsubscribe().then(function () { toast("تعذّر تسجيل الجهاز عند السيرفر (" + r.status + ")"); }); // no orphan subscription if the server refused
+            }, function () {
+              return fresh.unsubscribe().then(function () { toast("تعذّر الوصول للسيرفر"); });
+            });
+          }, function () { toast("المتصفح رفض الاشتراك في الإشعارات"); });
+        });
+      });
+    }).catch(function () { toast("تعذّر تفعيل الإشعارات"); });
+  }
   (function init() {
     var saved = null; try { saved = localStorage.getItem("room-theme"); } catch (e) {}
     var dk = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme:dark)").matches;
@@ -927,11 +985,12 @@
     window.addEventListener("resize", onWinResize);
     $("#tg").addEventListener("click", theme); $("#rf").addEventListener("click", load);
     $("#discb").addEventListener("click", dsOpen);
+    $("#ntf").addEventListener("click", pushToggle); pushReflect();
     onDoc("keydown", function (e) { if (e.key === "Escape") dsClose(); });
     $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem25"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem26"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();

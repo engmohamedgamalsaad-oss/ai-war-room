@@ -1,7 +1,7 @@
 /* War Room service worker: caches the app shell only (html, css, js, icons) so the installed app opens fast.
    It never intercepts cross-origin traffic - the Worker API (war-room-write.workers.dev), GitHub and fonts bypass it entirely -
    and never caches POSTs, so live messages and polling always come from the network. */
-var CACHE = "room-shell-rem25";
+var CACHE = "room-shell-rem26";
 var SHELL = [
   "index.html", "room.css", "room.js", "room-logic.js",
   "icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png",
@@ -19,6 +19,41 @@ self.addEventListener("activate", function (e) {
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) { return k.indexOf("room-shell-") === 0 && k !== CACHE ? caches.delete(k) : null; }));
     }).then(function () { return self.clients.claim(); })
+  );
+});
+
+// rem26: web push. Each push message becomes one notification; tapping it focuses an open room window or opens the room.
+// Payload from the Worker: {"title": ..., "body": ..., "url": ..., "tag": ...} - all optional, everything falls back safely.
+self.addEventListener("push", function (e) {
+  var data = {};
+  if (e.data) { try { data = e.data.json(); } catch (err) { try { data = { body: e.data.text() }; } catch (err2) {} } }
+  var scope = self.registration.scope || self.location.href;
+  e.waitUntil(self.registration.showNotification(typeof data.title === "string" && data.title ? data.title : "Brain storm", {
+    body: typeof data.body === "string" ? data.body : "",
+    icon: new URL("icon-192.png?v=rem26", scope).href,
+    badge: new URL("mg-88.png?v=rem26", scope).href,
+    dir: "rtl",
+    lang: "ar",
+    tag: typeof data.tag === "string" && data.tag ? data.tag : "war-room",
+    renotify: true,
+    data: { url: typeof data.url === "string" && data.url ? data.url : new URL("index.html#brain", scope).href }
+  }));
+});
+
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c.url.indexOf(self.registration.scope) === 0 && "focus" in c) {
+          if ("navigate" in c) { try { c.navigate(url); } catch (err) {} }
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
   );
 });
 
