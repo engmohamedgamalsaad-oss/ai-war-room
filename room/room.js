@@ -372,7 +372,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem22", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem23", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
