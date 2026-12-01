@@ -511,3 +511,19 @@ body.inbrain header #acct b{display:block;white-space:nowrap;overflow:hidden;tex
 .bfloatlabel,body.room-collapsed .bfloatlabel,body:not(.room-collapsed) .bfloatlabel{display:none!important}
 /* rem23: while the room lives in the floating window, the page itself shows only the circle on the plain background */
 body.pip-active{overflow:hidden}
+/* rem27: addressed-to picker + discussion toggle */
+.bto{flex:1 1 100%;order:-1;display:flex;align-items:center;gap:6px;margin:0 0 2px}
+.bto[hidden]{display:none}
+.bto-btn{border:1px solid var(--bd);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer}
+.bto-btn.pick{border-color:var(--ac);color:var(--ac);font-weight:700}
+.bto-btn.locked{opacity:.65;border-style:dashed;cursor:not-allowed}
+.bto-chip{font-size:11px;border:1px solid var(--bd);border-radius:999px;padding:0 8px;flex:none}
+.bmsg.me .bto-chip{border-color:rgba(255,255,255,.45)}
+.bdisc{border:1px solid var(--bd);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;flex:none;align-self:center}
+.bdisc.on{border-color:var(--ac);background:var(--ac);color:#fff}
+.btopop{position:absolute;bottom:calc(100% + 4px);inset-inline-start:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;min-width:230px;max-width:min(330px,92vw);max-height:290px;overflow:auto;z-index:40;box-shadow:0 10px 28px rgba(15,33,80,.18)}
+.btopop button{display:flex;align-items:center;gap:6px;width:100%;text-align:start;padding:9px 10px;border-radius:8px;background:none;border:0;color:var(--ink);font-size:13px;cursor:pointer}
+.btopop button:hover{background:var(--soft)}
+.btopop button[aria-selected="true"]{outline:2px solid var(--ac)}
+.bto-av{width:22px;height:22px;display:inline-grid;place-items:center;flex:none}
+.btonote{font-size:11px;color:var(--mut);padding:7px 10px;border-top:1px solid var(--bd);margin-top:4px;line-height:1.7}

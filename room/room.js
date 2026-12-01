@@ -321,7 +321,7 @@
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
-  var BR = { seen: {}, pend: [], noTypeUntil: 0, collapsed: false, sessionNew: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
+  var BR = { seen: {}, pend: [], noTypeUntil: 0, collapsed: false, sessionNew: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0, discuss: false, to: null, atArm: null };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
   var BR_PAL = {
@@ -356,6 +356,37 @@
     return list;
   }
   function brName(id) { var r = brRoster().filter(function (x) { return x.id === id; })[0]; return r ? r.name : id; }
+  // rem27: addressed-to picker + discussion toggle (Worker v81: post accepts to="all"|<id>, reads echo it; absent = open to all).
+  // The audience is decided ONLY by these two visible controls, computed at send time. The Worker also parses a leading "@all"
+  // in the body, so a leading @word with no explicit audience gets a warning first - typed text never silently changes who a message
+  // is for. Owner rule: insta and insta-2 always read and reply whatever the audience; the picker note says so. All advisory, not enforced.
+  try { BR.discuss = localStorage.getItem("room-discuss") !== "0"; } catch (e) { BR.discuss = true; } // remembered per device; default ON (owner: الأساسي النقاش للكل)
+  function brAudience() { return BR.discuss ? "all" : (BR.to || null); } // toggle wins over the picker, always
+  function brToLabel(to) { return to === "all" ? "إلى: الكل 🗣" : "إلى: " + brName(to); }
+  function brToUI() {
+    var b = $("#bto-btn"); if (!b) return;
+    var row = b.parentNode;
+    if (BR.discuss) { row.hidden = true; var p = $("#btopop"); if (p) p.remove(); return; } // discussion ON: audience is everyone, no @ control in the composer
+    row.hidden = false;
+    if (BR.to) { b.textContent = "@" + brName(BR.to); b.className = "bto-btn pick"; b.title = "متوجهة لـ " + brName(BR.to) + ". اضغط للتغيير"; }
+    else { b.textContent = "@"; b.className = "bto-btn"; b.title = "من غير توجيه. اضغط لاختيار مساعد واحد"; }
+    b.removeAttribute("aria-disabled");
+  }
+  function brToPop() {
+    var old = $("#btopop"); if (old) { old.remove(); return; }
+    if (BR.discuss) { toast("مفتاح النقاش شغال: الرسائل للكل. اقفله من الشريط فوق عشان تختار مساعد واحد"); return; }
+    var comp = $(".bcomp"); if (!comp) return;
+    var pop = h("div", { id: "btopop", class: "btopop", role: "listbox", "aria-label": "توجيه الرسالة" });
+    var mk = function (id, label) { // names only: the avatar circles already live in the top strip
+      pop.appendChild(h("button", { type: "button", role: "option", "aria-selected": (BR.to || "") === id ? "true" : "false", onclick: function () { BR.to = id || null; var p2 = $("#btopop"); if (p2) p2.remove(); brToUI(); var t = $("#bin"); if (t) t.focus(); } , text: label }));
+    };
+    mk("", "مفتوح (من غير توجيه)");
+    brRoster().forEach(function (r) { if (r.id !== "owner") mk(r.id, r.name); });
+    pop.appendChild(h("div", { class: "btonote", text: "انستا وانستا-2 بيقروا ويردوا دايمًا — التوجيه توضيحي مش إجباري." }));
+    comp.appendChild(pop);
+  }
+  onDoc("click", function (e) { var pop = $("#btopop"); if (pop && !(e.target && e.target.closest && (e.target.closest("#btopop") || e.target.closest("#bto-btn")))) pop.remove(); });
+  onDoc("keydown", function (e) { if (e.key === "Escape") { var pop = $("#btopop"); if (pop) pop.remove(); } });
   // active: seen within 5 min; away: within 2 h; out: older; none: never seen with a key
   function brStatus(id) {
     var m = BR.members[id], seen = m && m.lastSeen ? Date.parse(m.lastSeen) : 0;
@@ -388,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem27", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem28", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -560,7 +591,7 @@
   function brRow(m) {
     var mine = m.author === BR.me;
     var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
-      h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
+      h("div", { class: "bm2" }, [m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" })])]);
     return h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]);
@@ -605,9 +636,10 @@
     var ht = $("header .ttl b"); if (ht && state.view === "brain") ht.textContent = BR.topic || "Brain storm";
     var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;
     var strip = $("#bstrip"); if (!strip) return;
-    var sig = brRoster().map(function (r) { return r.id + brStatus(r.id).k + (BR.members[r.id] && BR.members[r.id].typing ? "t" : ""); }).join(",") + "|" + BR.card;
+    var sig = brRoster().map(function (r) { return r.id + brStatus(r.id).k + (BR.members[r.id] && BR.members[r.id].typing ? "t" : ""); }).join(",") + "|" + BR.card + "|" + (BR.discuss ? "d1" : "d0");
     if (strip.dataset.sig === sig && $("#bcard") && $("#bcard").dataset.sig === sig) { var ty0 = $("#btyping"); if (ty0) ty0.textContent = brTypers(); return; }
     strip.dataset.sig = sig; if ($("#bcard")) $("#bcard").dataset.sig = sig; strip.textContent = "";
+    strip.appendChild(h("button", { id: "bdisc", type: "button", class: "bdisc" + (BR.discuss ? " on" : ""), "aria-pressed": BR.discuss ? "true" : "false", title: "وضع النقاش: لما يكون شغال كل رسالة بتتوجه للكل كدعوة لكل المساعدات يردوا (to=all). مقفول = مفتوح من غير توجيه أو موجه لمساعد واحد من زرار 'إلى'. انستا وانستا-2 بيردوا دايمًا مهما كان الوضع. بيتحفظ على الجهاز ده بس.", onclick: function () { BR.discuss = !BR.discuss; try { localStorage.setItem("room-discuss", BR.discuss ? "1" : "0"); } catch (e) {} toast(BR.discuss ? "وضع النقاش شغال: الرسايل الجاية متوجهة للكل 🗣" : "وضع النقاش اتقفل"); brHead(); brToUI(); }, text: BR.discuss ? "🗣 نقاش: الكل" : "🗣 نقاش" })); // first in the strip: always visible beside the circles, never scrolled away
     var typers = [];
     brRoster().forEach(function (r) {
       var m = BR.members[r.id]; if (m && m.typing) typers.push(r.name);
@@ -623,6 +655,7 @@
         h("div", { class: "sm", text: "الحصة (quota): " + own(r.quota) }), h("div", { class: "sm", text: "تاريخ التجديد: " + own(r.renewal) })]),
         h("button", { class: "lnk", onclick: function () { BR.card = null; brHead(); }, text: "✕" })]));
     }
+    brToUI();
   }
   function brPoll() {
     if (state.view !== "brain" || !writeReady()) return;
@@ -665,7 +698,7 @@
   function brPendUI(p) {
     var box = $("#bmsgs"), atBottom = box && box.scrollHeight - box.scrollTop - box.clientHeight < 96;
     var msg = { sending: "جاري الإرسال…", sent: "✓ السيرفر استلمها", unconfirmed: (p.noId ? "غير مؤكدة: السيرفر رد من غير رقم الرسالة" : "غير مؤكدة: ما وصلنيش رد من السيرفر") + (p.hint ? ". في الغرفة رسالة بنفس النص بعد إرسالها (ممكن تكون هي، أو تكرار مقصود)" : ". ممكن تكون وصلت وممكن لأ"), failed: p.why || "ما اتبعتش" }[p.st];
-    var kids = [h("span", { class: "pst " + p.st, text: msg })];
+    var kids = p.to ? [h("span", { class: "bto-chip", text: brToLabel(p.to) }), h("span", { class: "pst " + p.st, text: msg })] : [h("span", { class: "pst " + p.st, text: msg })];
     var btn = function (t, f) { kids.push(h("button", { class: "lnk", onclick: f, text: t })); };
     if (p.st === "failed") { btn("إعادة الإرسال", function () { brTrySend(p); }); }
     if (p.st === "unconfirmed") { btn("راجع تاني", function () { p.hint = false; brPoll(); setTimeout(function () { brMatchPend(); brPendUI(p); }, 900); }); btn("ابعتها تاني", function () { if (!window.confirm("الرسالة الأصلية ممكن تكون اتخزنت فعلا. لو بعتّها تاني ممكن تتكرر في الغرفة. تبعتها تاني برضه؟")) return; p.noId = false; brTrySend(p); }); btn("شيلها من هنا (من غير تأكيد)", function () { brDropPend(p); }); }
@@ -677,7 +710,8 @@
   function brTrySend(p) {
     p.st = "sending"; p.why = ""; p.hint = false; p.baseAfter = BR.after; brPendUI(p);
     var ctl = typeof AbortController === "function" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-    brCall("/brainstorm/post", { thread: BR.thread, body: p.body }, ctl ? ctl.signal : undefined).then(function (r) {
+    var pl = { thread: BR.thread, body: p.body }; if (p.to) pl.to = p.to; // "all" from the discussion toggle, or the one picked assistant; absent = open to all
+    brCall("/brainstorm/post", pl, ctl ? ctl.signal : undefined).then(function (r) {
       clearTimeout(to);
       if (r.status === 200 && r.j && r.j.ok === true && Number.isInteger(r.j.id) && r.j.id > 0) { p.st = "sent"; p.mid = r.j.id; brPendUI(p); brPoll(); setTimeout(brPoll, 1500); }
       else if (r.status === 200) { p.st = "unconfirmed"; p.noId = true; brPendUI(p); brPoll(); }
@@ -700,11 +734,21 @@
   function brFilesPick(e) { BR.files = (BR.files || []).concat([].slice.call(e.target.files || []).map(function (f) { return { name: f.name, size: f.size }; })).slice(0, 10); e.target.value = ""; brFilesUI(); }
   function brSend() {
     var t = $("#bin"), v = (t.value || "").trim(); if (!v) return;
+    var aud = brAudience();
+    if (!aud) { // no explicit audience: a leading @word must not silently address anyone (the Worker parses a leading "@all" in the body)
+      var at = /^@([A-Za-z0-9_\-]{2,20})/.exec(v);
+      if (at && !(BR.atArm && BR.atArm.t === v && Date.now() - BR.atArm.at < 8000)) {
+        BR.atArm = { t: v, at: Date.now() };
+        toast("نصك بيبدأ بـ @" + at[1] + " ومفيش توجيه مختار. اختر المساعد من زرار @ أو شغّل مفتاح النقاش، أو اضغط إرسال تاني للإرسال من غير توجيه");
+        return;
+      }
+    }
+    BR.atArm = null;
     if (BR.reply) v = "[رد على #" + BR.reply.id + " · " + brName(BR.reply.author) + "]\n> " + BR.reply.quote + "\n\n" + v;
     if (v.length > 4000) { toast("النص مع اقتباس الرد أطول من 4000 حرف. قصّره قبل الإرسال"); return; }
     if (BR.pend.some(function (p) { return p.body === v && (p.st === "sending"); })) return; // same text already on its way
     t.value = ""; brGrow(); BR.reply = null; brReplyUI(); if (BR.files && BR.files.length) { BR.files = []; brFilesUI(); toast("اتبعت النص بس. الملفات ما اتبعتتش لأن الرفع لسه مش شغّال"); }
-    var p = { body: v, st: "sending", why: "", hint: false, baseAfter: BR.after, el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
+    var p = { body: v, to: aud, st: "sending", why: "", hint: false, baseAfter: BR.after, el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
   }
@@ -803,7 +847,7 @@
         h("div", { id: "bcard" }),
         h("div", { id: "bmsgs", class: "bms" }),
         h("div", { id: "btyping", class: "btyping" }),
-        h("div", { class: "bcomp" }, [h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { id: "bfiles", class: "bfiles", hidden: "", "aria-live": "polite" }), h("button", { id: "battach", class: "battach", type: "button", title: "إرفاق ملف (الرفع لسه مش شغّال)", "aria-label": "إرفاق ملف. الرفع لسه مش شغّال", onclick: function () { var f = $("#bfile"); if (f) f.click(); } }, [brClipIcon()]), h("input", { id: "bfile", type: "file", multiple: "", hidden: "", onchange: brFilesPick }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "3", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
+        h("div", { class: "bcomp" }, [h("div", { class: "bto" }, [h("button", { id: "bto-btn", type: "button", class: "bto-btn", "aria-haspopup": "listbox", onclick: brToPop, text: "@" })]), h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { id: "bfiles", class: "bfiles", hidden: "", "aria-live": "polite" }), h("button", { id: "battach", class: "battach", type: "button", title: "إرفاق ملف (الرفع لسه مش شغّال)", "aria-label": "إرفاق ملف. الرفع لسه مش شغّال", onclick: function () { var f = $("#bfile"); if (f) f.click(); } }, [brClipIcon()]), h("input", { id: "bfile", type: "file", multiple: "", hidden: "", onchange: brFilesPick }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "3", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
     ];
   };
 
@@ -996,7 +1040,7 @@
     $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem27"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem28"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
