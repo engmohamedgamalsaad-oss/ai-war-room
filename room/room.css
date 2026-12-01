@@ -456,3 +456,7 @@ body.inbrain #bmsgs{padding-left:58px}
  body.inbrain .bwrap .bchat{height:calc(100dvh - var(--room-header,150px) - 8px);margin-bottom:0;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
  body.inbrain .bcomp{padding:8px 12px calc(4px + env(safe-area-inset-bottom))}
 }
+/* rem19: floating circle is on every view and takes the logo colors (deep navy with gold ring). */
+body:not(.inbrain) .bfloat{display:flex}
+body:not(.inbrain).room-collapsed .bfloatlabel{display:block}
+.bfloat{background:#021540;color:#f8d060;border:2px solid #f8c050;box-shadow:0 4px 14px rgba(2,21,64,.35)}
