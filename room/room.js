@@ -358,7 +358,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = $("#bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem21", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) }));
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem22", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -649,7 +649,10 @@
   }
   function acctUI() {
     var a = $("#acct"), g = viewLogin(); a.textContent = "";
-    var adm = state.viewAs === "owner" || (!g && whoLabel() === "Administrator"); a.setAttribute("aria-label", adm ? "Administrator. اضغط للتبديل أو التفاصيل" : "الجلسة والحساب"); a.title = adm ? "Administrator" : "الجلسة والحساب"; a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: state.viewAs === "owner" ? "ADM" : g ? "عرض كـ @" + g : (whoLabel() === "Administrator" ? "ADM" : whoLabel()) }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
+    var adm = state.viewAs === "owner" || (!g && whoLabel() === "Administrator");
+    var full = adm ? "Administrator" : g ? "عرض كـ @" + g : whoLabel();
+    a.setAttribute("aria-label", full + ". اضغط للتبديل أو التفاصيل"); a.title = full;
+    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: adm ? "ADM" : full }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
