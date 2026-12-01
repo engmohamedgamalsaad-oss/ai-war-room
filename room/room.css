@@ -427,7 +427,7 @@ body.inbrain .bwrap .bchat{height:calc(100dvh - var(--room-header,150px) - 64px)
 .bfloatlabel{position:fixed;bottom:24px;left:72px;z-index:25;font-size:10px;color:var(--mut);background:var(--bg);border-radius:8px;padding:3px 6px;max-width:210px}
 .bfloat:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
 body:not(.inbrain) .bfloat,body:not(.inbrain) .bfloatlabel{display:none}
-body.room-collapsed header,body.room-collapsed main,body.room-collapsed #sideh,body.room-collapsed #side,body.room-collapsed .sidebd{display:none!important}
+body.room-collapsed nav.tabs,body.room-collapsed #ov,body.room-collapsed #toast,body.room-collapsed header,body.room-collapsed main,body.room-collapsed #sideh,body.room-collapsed #side,body.room-collapsed .sidebd{display:none!important}
 
 .bfloat{display:flex;align-items:center;justify-content:center;gap:4px}
 

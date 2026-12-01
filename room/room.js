@@ -364,10 +364,33 @@
     b.title = b.getAttribute("aria-label");
     document.body.classList.toggle("room-collapsed", BR.collapsed);
   }
+  // rem22: while the page is collapsed on a non-chat view the chat view is not mounted, so a light background poll only counts new messages from others (nothing is drawn, nothing is marked read).
+  function brBgTick() {
+    if (BR.bgTimer) { clearTimeout(BR.bgTimer); BR.bgTimer = null; }
+    if (!BR.collapsed || state.view === "brain" || !writeReady() || document.hidden) return;
+    BR.bgTimer = setTimeout(function () { BR.bgTimer = null; brBgPoll(); }, 10000);
+  }
+  function brBgPoll() {
+    if (!BR.collapsed || state.view === "brain" || !writeReady() || document.hidden) return;
+    var th = BR.thread, base = BR.bgAfter;
+    brCall("/brainstorm/list", { thread: th, after: base == null ? 0 : base }).then(function (r) {
+      if (r.status === 200 && BR.collapsed && state.view !== "brain" && th === BR.thread) {
+        var ms = r.j.messages || [], top = base == null ? 0 : base, me = r.j.me || BR.me, n = 0;
+        ms.forEach(function (m) { if (m.id > top) top = m.id; if (base != null && m.id > base && m.author !== me) n++; });
+        BR.bgAfter = top; if (n) { BR.sessionNew += n; brFloatUI(); }
+      }
+    }).catch(function () {}).then(brBgTick);
+  }
   function brTogglePage() {
-    if (!BR.collapsed) { document.dispatchEvent(new Event("side-close")); BR.collapsed = true; }
-    else { BR.collapsed = false; BR.sessionNew = 0; }
-    brFloatUI(); if (!BR.collapsed) { brHead(); var t = $("#bin"); if (t) t.focus(); }
+    if (!BR.collapsed) {
+      BR.saved = { y: window.scrollY, m: ($("#bmsgs") || {}).scrollTop };
+      document.dispatchEvent(new Event("side-close")); BR.collapsed = true; BR.bgAfter = BR.after > 0 ? BR.after : null; brFloatUI(); brBgPoll();
+    } else {
+      BR.collapsed = false; BR.sessionNew = 0; if (BR.bgTimer) { clearTimeout(BR.bgTimer); BR.bgTimer = null; } brFloatUI();
+      var sv = BR.saved; BR.saved = null;
+      if (sv) { window.scrollTo(0, sv.y || 0); var bm = $("#bmsgs"); if (bm && sv.m != null) bm.scrollTop = sv.m; }
+      if (state.view === "brain") { brHead(); var t = $("#bin"); if (t) t.focus({ preventScroll: true }); }
+    }
   }
   function brReplyUI() {
     var box = $("#breply"); if (!box) return; box.textContent = ""; box.hidden = !BR.reply;
