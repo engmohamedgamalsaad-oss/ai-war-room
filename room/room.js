@@ -7,11 +7,15 @@
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
   function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem18", srcset: "mg-44.png?v=rem18 1x, mg-88.png?v=rem18 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
-  // rem26: web push, page side only. The two routes and the public VAPID key stay EMPTY until the Worker side (insta-5) is live:
-  // empty settings keep the subscribe path disabled, and the bell says so honestly instead of pretending. The public key is not
-  // a secret by design, but no key of any kind lands in this repo before the Worker exists. window.ROOM_PUSH can pre-seed the
-  // settings before this script loads (used by the test harness; harmless otherwise).
-  var PUSH = window.ROOM_PUSH || { subscribe: "", unsubscribe: "", vapidPublicKey: "" };
+  // rem26: web push, page side only. The routes are live on the Worker (v80); the public VAPID key is fetched from
+  // GET /brainstorm/push/key and matched before wiring - it is a public key by design, no secret of any kind lands in this repo.
+  // Subscribe/unsubscribe accept the owner key only: with no key unlocked the bell says so and never asks for permission.
+  // window.ROOM_PUSH can still pre-seed the settings before this script loads (used by the test harness; harmless otherwise).
+  var PUSH = window.ROOM_PUSH || {
+    subscribe: "https://war-room-write.engmohamedgamalsaad4.workers.dev/brainstorm/push/subscribe",
+    unsubscribe: "https://war-room-write.engmohamedgamalsaad4.workers.dev/brainstorm/push/unsubscribe",
+    vapidPublicKey: "BHYcwwdE0WVjfCbQ3ZwRCgGI4p5sxF9aNERF8CFPbzYMlrl-WFBn8gqvZKU_8Mok6RiauWoM5KV8r4iaX-Jsxho"
+  };
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -384,7 +388,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem26", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem27", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -951,6 +955,7 @@
   function pushToggle() {
     if (!pushReady()) { toast("المتصفح ده مش بيدعم الإشعارات"); return; }
     if (!PUSH.subscribe || !PUSH.unsubscribe || !PUSH.vapidPublicKey) { toast("الإشعارات لسه مش شغالة: جهة السيرفر لسه متجهزتش"); return; }
+    if (!writeKey) { toast("الإشعارات للمالك بس: فعّل الكتابة بمفتاح المالك الأول"); return; }
     var ua = navigator.userAgent || "";
     var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var installed = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
@@ -964,10 +969,11 @@
         return Notification.requestPermission().then(function (perm) {
           if (perm !== "granted") { toast(perm === "denied" ? "الإشعارات محظورة من إعدادات المتصفح" : "الإذن ماتداش"); return; }
           return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(PUSH.vapidPublicKey) }).then(function (fresh) {
-            var body = fresh.toJSON ? fresh.toJSON() : { endpoint: fresh.endpoint };
+            var j = fresh.toJSON ? fresh.toJSON() : { endpoint: fresh.endpoint, keys: {} };
+            var body = { endpoint: j.endpoint, keys: { p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth } }; // exactly the Worker contract shape, nothing extra
             return pushPost(PUSH.subscribe, body).then(function (r) {
               if (r.ok) { pushMark(true); toast("الإشعارات اتفعّلت ✓"); return; }
-              return fresh.unsubscribe().then(function () { toast("تعذّر تسجيل الجهاز عند السيرفر (" + r.status + ")"); }); // no orphan subscription if the server refused
+              return fresh.unsubscribe().then(function () { toast(r.status === 401 || r.status === 403 ? "الإشعارات للمالك بس: المفتاح المفعّل مش مفتاح المالك" : r.status === 409 ? "وصلت للحد الأقصى (5 أجهزة). اقفل الإشعارات من جهاز تاني الأول" : "تعذّر تسجيل الجهاز عند السيرفر (" + r.status + ")"); }); // no orphan subscription if the server refused
             }, function () {
               return fresh.unsubscribe().then(function () { toast("تعذّر الوصول للسيرفر"); });
             });
@@ -990,7 +996,7 @@
     $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem26"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem27"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
