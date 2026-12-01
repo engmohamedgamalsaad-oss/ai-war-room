@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem16", srcset: "mg-44.png?v=rem16 1x, mg-88.png?v=rem16 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem17", srcset: "mg-44.png?v=rem17 1x, mg-88.png?v=rem17 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -421,6 +421,7 @@
     var hr = document.querySelector("header .hr"); if (hr && !$("#bstrip")) hr.insertBefore(h("div", { id: "bstrip", class: "bstrip" }), $("#newd")); // member circles live in the sticky header's top row
     headSwap();
     var hd = document.querySelector("header"), bh = $(".bhead"); if (bh && hd) bh.style.top = hd.offsetHeight + "px"; a11y();
+    if (hd && !BR.hdObs && window.ResizeObserver) { BR.hdObs = new ResizeObserver(function () { if (!BR.collapsed) document.documentElement.style.setProperty("--room-header", hd.offsetHeight + "px"); }); BR.hdObs.observe(hd); }
     if (hd && !BR.collapsed) document.documentElement.style.setProperty("--room-header", hd.offsetHeight + "px");
     var ht = document.querySelector("header .ttl b"); if (ht && state.view === "brain") ht.textContent = BR.topic || "Brain storm";
     var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;

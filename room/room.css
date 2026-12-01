@@ -434,3 +434,14 @@ body.room-collapsed header,body.room-collapsed main,body.room-collapsed #sideh,b
 .bmsg .bub[style*="--speaker-color"]{position:relative;padding-left:19px}
 .bmsg .bub[style*="--speaker-color"]:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px;background:var(--speaker-color);opacity:.85}
 .bmsg .bub[style*="--speaker-color"]:before{width:4px;opacity:1;box-shadow:inset -1px 0 0 rgba(255,255,255,.55),0 0 0 1px rgba(20,38,74,.08)}
+
+/* rem17: readable header title and no page-level scroll overlap in the room view. */
+body.inbrain header .ttl{flex:1 1 120px;min-width:96px}
+body.inbrain header .ttl b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.3;text-overflow:clip}
+body.inbrain{padding-bottom:0}
+body.inbrain .bhead{margin:6px 0 4px;flex:0 0 auto}
+body.inbrain .bwrap .bchat{height:calc(100dvh - var(--room-header,150px) - 20px)}
+/* rem17: floating counter sits at the left edge, mid-screen, so it never covers the send button or composer. */
+.bfloat{bottom:auto;top:50%;margin-top:-26px;left:10px}
+.bfloatlabel{bottom:auto;top:50%;margin-top:-10px;left:68px;max-width:150px;line-height:1.3}
+body:not(.room-collapsed) .bfloatlabel{display:none}
