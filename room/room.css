@@ -460,3 +460,7 @@ body.inbrain #bmsgs{padding-left:58px}
 body:not(.inbrain) .bfloat{display:flex}
 body:not(.inbrain).room-collapsed .bfloatlabel{display:block}
 .bfloat{background:#052354;color:#f8c858;border:2px solid #f8c858;box-shadow:0 4px 14px rgba(5,35,84,.35)}
+/* rem20: the floating circle is the MG logo image itself, with the session count as a small badge. */
+.bfloat{padding:0;background:transparent;border:0;box-shadow:0 4px 14px rgba(5,35,84,.35);position:fixed}
+.bfloat .bflogo{display:block;width:52px;height:52px;border-radius:50%;object-fit:cover}
+.bfloat .bfbadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#f8c858;color:#052354;font-size:12px;font-weight:700;line-height:20px;text-align:center;border:1px solid #052354}
