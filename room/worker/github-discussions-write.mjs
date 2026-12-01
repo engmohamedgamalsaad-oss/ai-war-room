@@ -347,16 +347,27 @@ export async function handleBrainstorm(request, env) {
     const waitThread = isStr(body.thread) && /^[a-z0-9-]{1,40}$/.test(body.thread) ? body.thread : "general";
     if (!Number.isSafeInteger(body.after) && body.after !== null && body.after !== undefined) return jsonResponse({ error: "bad cursor" }, 400);
     if (body.after === null || body.after === undefined) {
-      const high = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS cursor FROM brainstorm WHERE thread = ?").bind(waitThread).first();
+      const high = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS cursor FROM brainstorm").first();
       return jsonResponse({ messages: [], cursor: Number(high && high.cursor || 0), baseline: true }, 200);
     }
-    const cursor = Math.max(0, body.after);
+    let cursor = Math.max(0, body.after);
     const waitMs = Math.max(1000, Math.min(25000, Number.isFinite(body.waitMs) ? body.waitMs : 25000));
     const deadline = Date.now() + waitMs;
     while (true) {
-      const rows = await env.DB.prepare("SELECT id, thread, author, body, ts FROM brainstorm WHERE thread = ? AND id > ? ORDER BY id ASC LIMIT 50").bind(waitThread, cursor).all();
-      const messages = rows.results || [];
-      if (messages.length) return jsonResponse({ messages, cursor: messages[messages.length - 1].id, baseline: false }, 200);
+      // Read the global high-water mark so other threads do not make this query repeatedly scan the same range.
+      // Bound the message query to the captured mark so a concurrent message cannot be skipped.
+      const highRow = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS cursor FROM brainstorm").first();
+      const high = Number(highRow && highRow.cursor || 0);
+      if (high > cursor) {
+        const rows = await env.DB.prepare("SELECT id, thread, author, body, ts FROM brainstorm WHERE id > ? AND id <= ? AND thread = ? ORDER BY id ASC LIMIT 51").bind(cursor, high, waitThread).all();
+        const found = rows.results || [];
+        if (found.length) {
+          const messages = found.slice(0, 50);
+          const nextCursor = found.length > 50 ? messages[messages.length - 1].id : high;
+          return jsonResponse({ messages, cursor: nextCursor, baseline: false }, 200);
+        }
+        cursor = high;
+      }
       if (Date.now() >= deadline) return jsonResponse({ messages: [], cursor, baseline: false }, 200);
       await new Promise((resolve) => setTimeout(resolve, 750));
     }
