@@ -36,11 +36,16 @@ async function requestJson(url, options = {}) {
   return response.json();
 }
 
-async function getReadOnly(pathname, params) {
-  const url = new URL(pathname, WORKER);
-  url.searchParams.set("repo", REPO);
-  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
-  return requestJson(url);
+async function getContext(after) {
+  const url = new URL("/brainstorm/list?repo=" + REPO, WORKER);
+  return requestJson(url, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + TOKEN,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ thread: THREAD, after }),
+  });
 }
 
 async function waitForMessages(after) {
@@ -218,10 +223,7 @@ async function main() {
         if (!Number.isSafeInteger(message.id) || message.id <= state.cursor) continue;
         if (isOwnerCallForCodex(message)) {
           console.log("Codex is responding to owner message #" + message.id + ".");
-          const contextResult = await getReadOnly("/brainstorm/read", {
-            thread: THREAD,
-            after: Math.max(0, message.id - 15),
-          });
+          const contextResult = await getContext(Math.max(0, message.id - 15));
           const context = (contextResult.messages || []).slice(-15);
           const answer = await generateReply(makePrompt(doc, context, message));
           const posted = await postReply("ردًا على رسالة #" + message.id + ":\n\n" + answer);
