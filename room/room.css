@@ -464,3 +464,8 @@ body:not(.inbrain).room-collapsed .bfloatlabel{display:block}
 .bfloat{padding:0;background:transparent;border:0;box-shadow:0 4px 14px rgba(5,35,84,.35);position:fixed}
 .bfloat .bflogo{display:block;width:52px;height:52px;border-radius:50%;object-fit:cover}
 .bfloat .bfbadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#f8c858;color:#052354;font-size:12px;font-weight:700;line-height:20px;text-align:center;border:1px solid #052354}
+/* rem20: the account label is a small 3-letter pill (full name stays in title and aria-label); it sits in the top row so the circles row moves up. */
+body.inbrain header #acct{order:5;flex:0 0 auto;gap:4px;padding:0 7px;min-height:22px;max-width:56px;font-size:10px;line-height:20px}
+body.inbrain header #acct b{font-size:10px;font-weight:700;letter-spacing:.3px}
+body.inbrain header #acct .dt{width:6px;height:6px}
+@media (min-width:900px){body.inbrain header #acct{order:0}}

@@ -637,7 +637,7 @@
   }
   function acctUI() {
     var a = $("#acct"), g = viewLogin(); a.textContent = "";
-    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: state.viewAs === "owner" ? "Administrator" : g ? "عرض كـ @" + g : whoLabel() }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
+    var adm = state.viewAs === "owner" || (!g && whoLabel() === "Administrator"); a.setAttribute("aria-label", adm ? "Administrator. اضغط للتبديل أو التفاصيل" : "الجلسة والحساب"); a.title = adm ? "Administrator" : "الجلسة والحساب"; a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: state.viewAs === "owner" ? "ADM" : g ? "عرض كـ @" + g : (whoLabel() === "Administrator" ? "ADM" : whoLabel()) }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
