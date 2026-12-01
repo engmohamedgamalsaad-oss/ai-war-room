@@ -408,3 +408,7 @@ body.side-open{overflow:hidden}
 .breplytext{white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-width:0;font-size:13px;line-height:1.5;max-height:6em;overflow:auto}
 .breplycancel{flex-shrink:0;min-width:44px;min-height:44px;font-size:24px;color:var(--ink);border-radius:12px}
 .bmsg .bm2{flex-wrap:wrap}
+
+/* rem15: message actions stay in the normal flow, never inside a capped bubble. */
+.bmsg .bub{max-height:none;overflow:visible}
+.breplytext{max-height:none;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3}

@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem14", srcset: "mg-44.png?v=rem14 1x, mg-88.png?v=rem14 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem15", srcset: "mg-44.png?v=rem15 1x, mg-88.png?v=rem15 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -363,7 +363,7 @@
     box.appendChild(h("button", { class: "breplycancel", "aria-label": "إلغاء الرد", title: "إلغاء الرد", text: "×", onclick: function () { BR.reply = null; brReplyUI(); var t = $("#bin"); if (t) t.focus(); } }));
   }
   function brReply(m) {
-    BR.reply = { id: m.id, author: m.author, quote: String(m.body).replace(/\s+/g, " ").slice(0, 180) };
+    BR.reply = { id: m.id, author: m.author, quote: String(m.body).replace(/^\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/\s+/g, " ").slice(0, 180) };
     brReplyUI(); var t = $("#bin"); if (t) t.focus();
   }
   function brRow(m) {
