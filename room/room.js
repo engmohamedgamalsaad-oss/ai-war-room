@@ -358,7 +358,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = $("#bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem20", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) }));
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem21", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) }));
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -507,12 +507,24 @@
       clearTimeout(to); p.st = "unconfirmed"; brPendUI(p); brPoll(); setTimeout(brMatchPend, 1200); // read-only look; the user decides
     });
   }
+  function brClipIcon() { var ns = "http://www.w3.org/2000/svg", i = document.createElementNS(ns, "svg"); i.setAttribute("viewBox", "0 0 24 24"); i.setAttribute("width", "22"); i.setAttribute("height", "22"); i.setAttribute("aria-hidden", "true"); var p = document.createElementNS(ns, "path"); p.setAttribute("d", "M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.2-8.2"); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); i.appendChild(p); return i; }
+  // rem21: the picker only lists the chosen files. Nothing is uploaded or sent until the Worker supports attachments.
+  function brGrow() { var t = $("#bin"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, Math.round(window.innerHeight * 0.4)) + "px"; }
+  document.addEventListener("input", function (e) { if (e.target && e.target.id === "bin") brGrow(); });
+  function brFilesUI() {
+    var b = $("#bfiles"); if (!b) return; b.textContent = "";
+    if (!BR.files || !BR.files.length) { b.hidden = true; return; }
+    b.hidden = false;
+    b.appendChild(h("div", { class: "bfnote", text: "الرفع لسه مش شغّال: الملفات دي مش هتتبعت. النص بس هو اللي بيتبعت." }));
+    BR.files.forEach(function (f, i) { b.appendChild(h("span", { class: "bfchip" }, [h("span", { class: "bfname", text: f.name }), h("button", { type: "button", class: "bfx", "aria-label": "شيل " + f.name, text: "✕", onclick: function () { BR.files.splice(i, 1); brFilesUI(); } })])); });
+  }
+  function brFilesPick(e) { BR.files = (BR.files || []).concat([].slice.call(e.target.files || []).map(function (f) { return { name: f.name, size: f.size }; })).slice(0, 10); e.target.value = ""; brFilesUI(); }
   function brSend() {
     var t = $("#bin"), v = (t.value || "").trim(); if (!v) return;
     if (BR.reply) v = "[رد على #" + BR.reply.id + " · " + brName(BR.reply.author) + "]\n> " + BR.reply.quote + "\n\n" + v;
     if (v.length > 4000) { toast("النص مع اقتباس الرد أطول من 4000 حرف. قصّره قبل الإرسال"); return; }
     if (BR.pend.some(function (p) { return p.body === v && (p.st === "sending"); })) return; // same text already on its way
-    t.value = ""; BR.reply = null; brReplyUI();
+    t.value = ""; brGrow(); BR.reply = null; brReplyUI(); if (BR.files && BR.files.length) { BR.files = []; brFilesUI(); toast("اتبعت النص بس. الملفات ما اتبعتتش لأن الرفع لسه مش شغّال"); }
     var p = { body: v, st: "sending", why: "", hint: false, baseAfter: BR.after, el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
@@ -612,7 +624,7 @@
         h("div", { id: "bcard" }),
         h("div", { id: "bmsgs", class: "bms" }),
         h("div", { id: "btyping", class: "btyping" }),
-        h("div", { class: "bcomp" }, [h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "2", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
+        h("div", { class: "bcomp" }, [h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { id: "bfiles", class: "bfiles", hidden: "", "aria-live": "polite" }), h("button", { id: "battach", class: "battach", type: "button", title: "إرفاق ملف (الرفع لسه مش شغّال)", "aria-label": "إرفاق ملف. الرفع لسه مش شغّال", onclick: function () { var f = $("#bfile"); if (f) f.click(); } }, [brClipIcon()]), h("input", { id: "bfile", type: "file", multiple: "", hidden: "", onchange: brFilesPick }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "3", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
     ];
   };
 

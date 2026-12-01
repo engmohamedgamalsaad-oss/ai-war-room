@@ -469,3 +469,16 @@ body.inbrain header #acct{order:5;flex:0 0 auto;gap:4px;padding:0 7px;min-height
 body.inbrain header #acct b{font-size:10px;font-weight:700;letter-spacing:.3px}
 body.inbrain header #acct .dt{width:6px;height:6px}
 @media (min-width:900px){body.inbrain header #acct{order:0}}
+/* rem21: larger growing composer and an attachments button (picker UI only, nothing is uploaded yet). */
+.bbox textarea,#bin{min-height:96px!important;max-height:40vh;overflow-y:auto;resize:none;line-height:1.6}
+@media (min-width:900px){.bbox textarea,#bin{min-height:120px!important}}
+.bcomp{align-items:flex-end}
+.battach{flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--card);border:1px solid var(--bd);box-shadow:0 2px 8px rgba(26,34,51,.12);cursor:pointer}
+.battach:focus-visible,.bfx:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.bfiles{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 2px}
+.bfiles[hidden],#bfile[hidden]{display:none!important}
+.bfnote{flex:1 1 100%;font-size:12px;line-height:1.5;color:#8a4b00;background:#fff3d6;border:1px solid #e9c46a;border-radius:10px;padding:4px 10px}
+:root[data-theme=dark] .bfnote{color:#ffd9a8;background:rgba(233,196,106,.12)}
+.bfchip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 4px 2px 10px;border:1px solid var(--bd);border-radius:99px;background:var(--card);font-size:12px}
+.bfname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.bfx{min-width:32px;min-height:32px;border-radius:50%;color:var(--ink);font-size:13px}
