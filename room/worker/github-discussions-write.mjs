@@ -340,6 +340,27 @@ export async function handleBrainstorm(request, env) {
   if (!env.DB) return jsonResponse({ error: "no db" }, 500);
   let body; try { body = await request.json(); } catch { return jsonResponse({ error: "bad json" }, 400); }
   if (!body || typeof body !== "object") return jsonResponse({ error: "bad json" }, 400);
+  // Long-poll for Codex only. Keeps one request open while waiting, so idle checks do not
+  // repeatedly invoke the model and the caller reconnects only after a message or timeout.
+  if (path === "/brainstorm/wait") {
+    if (caller.assistant_id !== "codex") return jsonResponse({ error: "forbidden" }, 403);
+    const waitThread = isStr(body.thread) && /^[a-z0-9-]{1,40}$/.test(body.thread) ? body.thread : "general";
+    if (!Number.isSafeInteger(body.after) && body.after !== null && body.after !== undefined) return jsonResponse({ error: "bad cursor" }, 400);
+    if (body.after === null || body.after === undefined) {
+      const high = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS cursor FROM brainstorm WHERE thread = ?").bind(waitThread).first();
+      return jsonResponse({ messages: [], cursor: Number(high && high.cursor || 0), baseline: true }, 200);
+    }
+    const cursor = Math.max(0, body.after);
+    const waitMs = Math.max(1000, Math.min(25000, Number.isFinite(body.waitMs) ? body.waitMs : 25000));
+    const deadline = Date.now() + waitMs;
+    while (true) {
+      const rows = await env.DB.prepare("SELECT id, thread, author, body, ts FROM brainstorm WHERE thread = ? AND id > ? ORDER BY id ASC LIMIT 50").bind(waitThread, cursor).all();
+      const messages = rows.results || [];
+      if (messages.length) return jsonResponse({ messages, cursor: messages[messages.length - 1].id, baseline: false }, 200);
+      if (Date.now() >= deadline) return jsonResponse({ messages: [], cursor, baseline: false }, 200);
+      await new Promise((resolve) => setTimeout(resolve, 750));
+    }
+  }
   // ---- Direct messages: the owner writes to one assistant; assistants may only answer the owner. Plain text, data only.
   if (path === "/brainstorm/dm-send" || path === "/brainstorm/dm-list") {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS dms (id INTEGER PRIMARY KEY AUTOINCREMENT, from_id TEXT NOT NULL, to_id TEXT NOT NULL, body TEXT NOT NULL, ts TEXT NOT NULL, read_at TEXT)").run();
