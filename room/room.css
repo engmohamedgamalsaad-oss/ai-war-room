@@ -482,3 +482,6 @@ body.inbrain header #acct .dt{width:6px;height:6px}
 .bfchip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 4px 2px 10px;border:1px solid var(--bd);border-radius:99px;background:var(--card);font-size:12px}
 .bfname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 .bfx{min-width:32px;min-height:32px;border-radius:50%;color:var(--ink);font-size:13px}
+/* rem21: Reply is just the icon (no box). The tap target stays 44px through negative margins, so the row takes less room. */
+.breplybtn{border:0!important;background:transparent!important;box-shadow:none!important;min-width:44px;min-height:44px;margin:-10px -8px;font-size:22px;opacity:.8}
+.breplybtn:hover,.breplybtn:active{opacity:1}
