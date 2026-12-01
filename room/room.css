@@ -527,3 +527,5 @@ body.pip-active{overflow:hidden}
 .btopop button[aria-selected="true"]{outline:2px solid var(--ac)}
 .bto-av{width:22px;height:22px;display:inline-grid;place-items:center;flex:none}
 .btonote{font-size:11px;color:var(--mut);padding:7px 10px;border-top:1px solid var(--bd);margin-top:4px;line-height:1.7}
+/* message id: tiny corner label so assistants' "#222" references are findable (owner ask); real D1 id, pending bubbles have none */
+.bid{font-size:9px;opacity:.55;direction:ltr;unicode-bidi:isolate}
