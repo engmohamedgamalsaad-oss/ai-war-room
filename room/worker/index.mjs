@@ -5,6 +5,7 @@ import { handleMcp } from "./mcp.mjs";
 // missing modules or advertise those routes from the Worker entry point.
 const BRAINSTORM_ROUTES = new Set([
   "/brainstorm/read",
+  "/brainstorm/wait",
   "/brainstorm/guest-post",
   "/brainstorm/post",
   "/brainstorm/list",
