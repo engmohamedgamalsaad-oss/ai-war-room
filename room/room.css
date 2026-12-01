@@ -508,3 +508,5 @@ body.inbrain header #acct b{display:block;white-space:nowrap;overflow:hidden;tex
 .bfloat .bfbadge[hidden]{display:none}
 /* rem22: collapsed state shows only the circle (and its badge); the explanatory label is dropped. The aria-label still says it is session-only. */
 .bfloatlabel,body.room-collapsed .bfloatlabel,body:not(.room-collapsed) .bfloatlabel{display:none!important}
+/* rem23: while the room lives in the floating window, the page itself shows only the circle on the plain background */
+body.pip-active{overflow:hidden}
