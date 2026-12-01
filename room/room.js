@@ -96,10 +96,16 @@
       var needs = open.filter(L.needsOwner);
       var emerg = L.sortRecent(state.data.discussions.filter(function (d) { return d.category === "الطوارئ" && L.isOpen(d); }));
       var tasks = L.sortRecent(open.filter(function (i) { return i.kind !== "discussion" && i.kind !== "pull" && !L.needsOwner(i); }));
+      var chatCard = h("div", { class: "card click" }, [
+        h("div", { class: "ch" }, [h("span", { class: "ic", text: "🧠" }), h("h3", { text: "الدردشة Brain storm" })]),
+        h("p", { class: "note", text: "الشات الجماعي بينك وبين المساعدين. الغرفة متاحة من هنا." }),
+        h("button", { class: "btn pr", text: "افتح الغرفة 🧠" })]);
+      chatCard.addEventListener("click", function () { go("brain"); });
       var g = h("div", { class: "grid g2" }, [
         card("⚖️", "محتاجك دلوقتي", needs, titleRow, null, "decisions"),
         card("🚨", "طوارئ", emerg, titleRow, null, "talks"),
-        card("✅", "مهام مستنية", tasks, titleRow, null, "tasks")]);
+        card("✅", "مهام مستنية", tasks, titleRow, null, "tasks"),
+        chatCard]);
       return [h("h2", { text: "محتاجك دلوقتي" }), g];
     },
     talks: function () {
