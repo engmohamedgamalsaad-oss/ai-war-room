@@ -398,3 +398,13 @@ body.side-open .sidebd{display:block}
 .sidebd{z-index:58;touch-action:none}
 body.side-open{overflow:hidden}
 #side .brand{flex-shrink:0}
+
+/* rem14: explicit plain-text replies; composer keeps draft and quoted context separate. */
+.breplybtn{min-width:44px;min-height:44px;border:1px solid currentColor;border-radius:12px;color:inherit;font-size:24px;line-height:1;background:transparent;cursor:pointer}
+.breplybtn:focus-visible,.breplycancel:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.bcomp{flex-wrap:wrap;flex-shrink:0}
+.breply{flex:1 1 100%;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--bd);border-inline-start:3px solid var(--ac);border-radius:12px;background:var(--card);color:var(--ink);min-width:0}
+.breply[hidden]{display:none}
+.breplytext{white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-width:0;font-size:13px;line-height:1.5;max-height:6em;overflow:auto}
+.breplycancel{flex-shrink:0;min-width:44px;min-height:44px;font-size:24px;color:var(--ink);border-radius:12px}
+.bmsg .bm2{flex-wrap:wrap}

@@ -6,7 +6,7 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/ai-war-room";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
-  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem13", srcset: "mg-44.png?v=rem13 1x, mg-88.png?v=rem13 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid" }); s.appendChild(h("img", { src: "mg-44.png?v=rem14", srcset: "mg-44.png?v=rem14 1x, mg-88.png?v=rem14 2x", width: "44", height: "44", alt: "MG", decoding: "async" })); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -291,7 +291,7 @@
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
-  var BR = { seen: {}, pend: [], noTypeUntil: 0, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
+  var BR = { seen: {}, pend: [], noTypeUntil: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0 };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
   var BR_PAL = {
@@ -355,10 +355,22 @@
       h("div", { class: "brdt", text: m.body })])]);
     document.body.appendChild(ov);
   }
+  // Reply references are plain text in the existing body field, not relational storage.
+  function brReplyUI() {
+    var box = $("#breply"); if (!box) return; box.textContent = ""; box.hidden = !BR.reply;
+    if (!BR.reply) return;
+    box.appendChild(h("div", { class: "breplytext", text: "رد على " + brName(BR.reply.author) + " · #" + BR.reply.id + "\n" + BR.reply.quote }));
+    box.appendChild(h("button", { class: "breplycancel", "aria-label": "إلغاء الرد", title: "إلغاء الرد", text: "×", onclick: function () { BR.reply = null; brReplyUI(); var t = $("#bin"); if (t) t.focus(); } }));
+  }
+  function brReply(m) {
+    BR.reply = { id: m.id, author: m.author, quote: String(m.body).replace(/\s+/g, " ").slice(0, 180) };
+    brReplyUI(); var t = $("#bin"); if (t) t.focus();
+  }
   function brRow(m) {
     var mine = m.author === BR.me;
     var bub = h("div", { class: "bub", style: mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd, onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
       h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
+        m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" })])]);
     return h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]);
   }
@@ -480,13 +492,15 @@
   }
   function brSend() {
     var t = $("#bin"), v = (t.value || "").trim(); if (!v) return;
+    if (BR.reply) v = "[رد على #" + BR.reply.id + " · " + brName(BR.reply.author) + "]\n> " + BR.reply.quote + "\n\n" + v;
+    if (v.length > 4000) { toast("النص مع اقتباس الرد أطول من 4000 حرف. قصّره قبل الإرسال"); return; }
     if (BR.pend.some(function (p) { return p.body === v && (p.st === "sending"); })) return; // same text already on its way
-    t.value = "";
+    t.value = ""; BR.reply = null; brReplyUI();
     var p = { body: v, st: "sending", why: "", hint: false, baseAfter: BR.after, el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
   }
-  function brSelect(id) { BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brSelect(id) { BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   function brNewThread() {
     var v = window.prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
@@ -574,14 +588,14 @@
         h("p", { class: "note", text: "فعّل مفتاح الكتابة لرؤية الشات الخاص والكتابة فيه. تقدر تقرأ نقاشات GitHub من نفس الصفحة." }),
         h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]) ])
     ];
-    BR.me = ""; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
+    BR.me = ""; BR.reply = null; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
     return [h("div", { class: "room-layout" }, [
       h("div", { class: "bwrap" }, [isDesk() ? null : h("div", { id: "bpanel", class: "bpanel" }), h("div", { class: "bchat" }, [
         h("div", { class: "bhead" }, [h("div", { class: "btitle" }, [h("button", { class: "lnk bmenu", onclick: function () { BR.panel = !BR.panel; brPanel(); }, "aria-label": "المواضيع", text: "☰" }), h("h3", { id: "btopic", text: BR.topic }), BR.me === "owner" || !BR.me ? h("button", { class: "lnk", title: "تغيير الموضوع", onclick: brSetTopic, text: "✎" }) : null, h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })])]),
         h("div", { id: "bcard" }),
         h("div", { id: "bmsgs", class: "bms" }),
         h("div", { id: "btyping", class: "btyping" }),
-        h("div", { class: "bcomp" }, [h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "1", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
+        h("div", { class: "bcomp" }, [h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "1", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
     ];
   };
 
