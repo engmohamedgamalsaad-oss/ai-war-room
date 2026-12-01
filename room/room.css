@@ -485,3 +485,10 @@ body.inbrain header #acct .dt{width:6px;height:6px}
 /* rem21: Reply is just the icon (no box). The tap target stays 44px through negative margins, so the row takes less room. */
 .breplybtn{border:0!important;background:transparent!important;box-shadow:none!important;min-width:44px;min-height:44px;margin:-10px -8px;font-size:22px;opacity:.8}
 .breplybtn:hover,.breplybtn:active{opacity:1}
+/* rem21: the typing box uses the full width; attach and send sit on a slim row under it so they never shrink the text area. */
+.bcomp{align-items:center;gap:6px 10px}
+.bcomp .bbox{order:1;flex:1 1 100%;min-width:0;max-width:100%}
+.bcomp .battach{order:2}
+.bcomp .bsend{order:3;margin-inline-start:auto}
+.bbox textarea,#bin{min-height:84px!important}
+@media (min-width:900px){.bbox textarea,#bin{min-height:110px!important}}
