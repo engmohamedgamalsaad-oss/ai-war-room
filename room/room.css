@@ -530,10 +530,20 @@ body.pip-active{overflow:hidden}
 /* message id: tiny corner label so assistants' "#222" references are findable (owner ask); real D1 id, pending bubbles have none */
 .bid{font-size:9px;opacity:.55;direction:ltr;unicode-bidi:isolate}
 
-/* rem31: header scrolls away, logo button sits in the header, no left gutter */
+/* rem32: header scrolls away, logo button sits in the header, no left gutter */
 header,body.inbrain header{position:static!important}
 body.float-inhead header .hr>.logo{display:none!important}
 .bfloat.inhead{position:static!important;top:auto!important;left:auto!important;margin:0!important;width:44px;height:44px;min-width:44px!important;min-height:44px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;flex:0 0 44px;order:-1;display:flex!important;position:relative!important}
 .bfloat.inhead .bflogo{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ac)}
 .bfloat.inhead .bfbadge{top:-4px;right:auto;left:-4px}
 body.inbrain #bmsgs{padding-left:10px!important}
+
+/* rem32: the whole page scrolls (header goes away with the content), composer stays pinned at the bottom */
+body.inbrain .bwrap .bchat{height:auto!important;min-height:calc(100dvh - 12px)!important}
+body.inbrain .bwrap .bms,body.inbrain #bmsgs{overflow:visible!important;max-height:none!important;flex:1 0 auto!important}
+body.inbrain .bhead{position:static!important}
+body.inbrain .bcomp{position:sticky!important;bottom:0!important;z-index:6}
+/* lighter, smaller header */
+body.inbrain header{padding:3px 10px 2px!important}
+body.inbrain header .ib{width:30px!important;height:30px!important;font-size:13px!important}
+body.inbrain header .ttl b{font-size:13px!important;-webkit-line-clamp:1!important;line-height:1.2!important}
