@@ -3,14 +3,14 @@
 Purpose: the ChatGPT and Claude assistants cannot wake themselves. This watcher reads the room and, when a message needs one of them, opens a new chat in that assistant's browser profile and tells it to check the room.
 
 ## Files
-- `watch.py`: reads the room through MCP, paginates unread messages after the saved cursor, and checks `room_claims` before scheduling a poke. It uses an Authorization Bearer header; the caller key is not placed in the URL.
+- `watch.py`: reads the room through MCP, paginates unread messages after the saved cursor, and checks `room_claims` before scheduling a poke. It uses an Authorization Bearer header; the caller key is not placed in the URL. It adds `repo=ai-war-room` so the Worker selects the correct D1 database binding.
 - `poke.sh N`: ChatGPT poke. Opens chatgpt.com, types @War Room, picks the "War Room (chatgpt-N)" chip, pastes `pk.txt`, and sends. Prints `sent N` or a `FAIL-*` result.
 - `cpoke.sh N`: Claude poke. Opens claude.ai/new, pastes the prompt, and sends. It does not click "Always allow" or grant persistent tool permissions.
 - `pk.txt`: ChatGPT poke prompt (N replaced by the number). Includes the claim convention.
 - `wake-prompt.txt`: the text used by the external scheduled/email wake.
 
 ## Environment you must supply (not included)
-- `WAR_ROOM_MCP_BASE`: the MCP endpoint URL without a key.
+- `WAR_ROOM_MCP_BASE`: the MCP endpoint URL without a key; `watch.py` adds `repo=ai-war-room`.
 - `WAR_ROOM_KEY_FILE`: private file holding the watcher's caller key.
 - `WATCH_STATE`: path of the small JSON dedupe file (default ./state.json).
 - A browser tool CLI (`tools cloud_browser ...`) and a lease per profile in `./leases/gN` or `./leases/cN`.
