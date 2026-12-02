@@ -1,0 +1,45 @@
+name = "war-room-write"
+main = "src/index.mjs"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["17 3 */2 * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "<main room db>"
+database_id = "<REPLACE>"
+
+[[d1_databases]]
+binding = "DB2"
+database_name = "<second db>"
+database_id = "<REPLACE>"
+
+[vars]
+SUPABASE_URL = "<REPLACE: https://<project-ref>.supabase.co>"
+
+# Secrets (names only, set with wrangler secret put, values are never in this repo):
+#   APP_KEYS
+#   APP_KEYS_2
+#   APP_KEYS_3
+#   APP_KEYS_4
+#   APP_KEYS_5
+#   APP_KEYS_6
+#   APP_KEYS_7
+#   APP_KEYS_8
+#   ASSISTANT_CALLERS
+#   ASSISTANT_CALLERS_2
+#   ASSISTANT_CALLERS_3
+#   ASSISTANT_CALLERS_4
+#   ASSISTANT_CALLERS_5
+#   ASSISTANT_CALLERS_6
+#   ASSISTANT_CALLERS_7
+#   ASSISTANT_CALLERS_8
+#   CALLER_TOKENS
+#   GEMINI_API_KEY
+#   GEMINI_TRIGGER_AUTHORS
+#   OAUTH_CLIENT_SECRET
+#   SUPABASE_SECRET_KEY
+#   VAPID_PRIVATE_KEY
+#   WAKE_BEARER
+#   WAKE_DISCUSSION_ID
