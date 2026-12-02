@@ -1,8 +1,12 @@
 import json,sys,os,urllib.request
+from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode
 
 H=os.environ.get('WATCH_STATE','./state.json')
 K=open(os.environ['WAR_ROOM_KEY_FILE']).read().strip()
-BASE=os.environ['WAR_ROOM_MCP_BASE'].rstrip('/')
+parts=urlsplit(os.environ['WAR_ROOM_MCP_BASE'])
+query=dict(parse_qsl(parts.query,keep_blank_values=True))
+query['repo']='ai-war-room'
+BASE=urlunsplit((parts.scheme,parts.netloc,parts.path,urlencode(query),parts.fragment))
 
 def call(name,args):
     body=json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":name,"arguments":args}}).encode()
