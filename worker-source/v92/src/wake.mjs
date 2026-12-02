@@ -5,7 +5,7 @@
 // or folded into the next allowed comment. Best effort, not a delivery guarantee: the room itself is always the source of truth.
 // The comment never contains the chat text (ids, author, recipient, thread only).
 import { handleRoomWrite } from "./github-discussions-write.mjs";
-export const _t = { send: null }; // test hook: replaces the Discussion call
+export const _t = { send: null, apps: null }; // test hooks: replace the Discussion call / the Apps Script call
 const clean = (s, n) => String(s == null ? "" : s).replace(/[^a-z0-9_-]/gi, "").slice(0, n);
 async function ensure(db, now) {
   await db.prepare("CREATE TABLE IF NOT EXISTS wake_rate (ts INTEGER NOT NULL)").run();
@@ -24,15 +24,52 @@ async function send(env, body) {
   const r = await handleRoomWrite(req, Object.create(env, { ROOM_REPO: { value: "ai-war-room" } }));
   return !!(r && r.status >= 200 && r.status < 300);
 }
+// v96/v97: second, faster route. POST {secret, id} to the owner's Apps Script web app (URL = WAKE_APPS_URL plain binding,
+// secret = WAKE_APPS_SECRET secret binding). Independent of the 5-minute comment throttle, own cap: 1 per 10 s, 300 per 24 h.
+// Best effort: a failure never blocks the comment route. v97 diagnostics: every attempt or skip is logged to D1 table
+// wake_apps_log (24 h): status, content-type, first 200 chars of the answer, or the skip/error reason. The secret and the
+// full URL are never logged (the secret is redacted from any text; only the host is not even stored).
+const redact = (t, env) => { let x = String(t == null ? "" : t); const u = String(env.WAKE_APPS_URL || ""); if (u) x = x.split(u).join("<URL>"); const sec = String(env.WAKE_APPS_SECRET || ""); if (sec) x = x.split(sec).join("<S>"); return x.replace(/\s+/g, " ").slice(0, 200); };
+async function alog(env, db, now, mid, status, note) {
+  try {
+    await db.prepare("CREATE TABLE IF NOT EXISTS wake_apps_log (ts INTEGER NOT NULL, mid INTEGER, status TEXT, note TEXT)").run();
+    await db.prepare("DELETE FROM wake_apps_log WHERE ts < ?").bind(now - 86400000).run();
+    await db.prepare("INSERT INTO wake_apps_log (ts, mid, status, note) VALUES (?, ?, ?, ?)").bind(now, mid == null ? null : Number(mid), String(status).slice(0, 20), redact(note, env)).run();
+  } catch {}
+}
+async function appsWake(env, db, id, now) {
+  try {
+    if (!env.WAKE_APPS_URL || !env.WAKE_APPS_SECRET) { await alog(env, db, now, id, "SKIP", "missing config: " + (!env.WAKE_APPS_URL ? "WAKE_APPS_URL " : "") + (!env.WAKE_APPS_SECRET ? "WAKE_APPS_SECRET" : "")); return; }
+    await db.prepare("CREATE TABLE IF NOT EXISTS wake_apps (ts INTEGER NOT NULL)").run();
+    await db.prepare("DELETE FROM wake_apps WHERE ts < ?").bind(now - 86400000).run();
+    const a = await db.prepare("SELECT count(*) n FROM wake_apps WHERE ts > ?").bind(now - 10000).first();
+    const b = await db.prepare("SELECT count(*) n FROM wake_apps").first();
+    if (a && a.n >= 1) { await alog(env, db, now, id, "SKIP", "rate limit: 1 per 10 s"); return; }
+    if (b && b.n >= 300) { await alog(env, db, now, id, "SKIP", "rate limit: 300 per 24 h"); return; }
+    await db.prepare("INSERT INTO wake_apps (ts) VALUES (?)").bind(now).run();
+    if (_t.apps) return await _t.apps(env, { id });
+    try {
+      const r = await fetch(env.WAKE_APPS_URL, {
+        method: "POST", redirect: "follow", signal: AbortSignal.timeout(8000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: env.WAKE_APPS_SECRET, id: Number(id) }),
+      });
+      const ct = (r.headers.get("content-type") || "").split(";")[0];
+      await alog(env, db, now, id, r.status, "ct=" + ct + " body=" + (await r.text()));
+    } catch (e) { await alog(env, db, now, id, "ERR", String((e && e.message) || e)); }
+  } catch (e) { await alog(env, db, now, id, "ERR", "appsWake: " + String((e && e.message) || e)); }
+}
 export async function wakeNotify(env, id) {
   try {
-    if (!env.WAKE_BEARER || !env.WAKE_DISCUSSION_ID || !env.DB) return;
+    if (!env.DB) return;
     const db = env.DB;
+    if (!env.WAKE_BEARER || !env.WAKE_DISCUSSION_ID) { await alog(env, db, Date.now(), id, "SKIP", "missing config: WAKE_BEARER or WAKE_DISCUSSION_ID"); return; }
     const row = await db.prepare("SELECT id, thread, author, to_id FROM brainstorm WHERE id = ?").bind(id).first();
     if (!row) return;
-    if (["gemini", "insta", "insta-2"].includes(row.author)) return; // no loops
+    if (["gemini", "insta", "insta-2"].includes(row.author)) { await alog(env, env.DB, Date.now(), row.id, "SKIP", "filter: author " + clean(row.author, 30) + " never wakes"); return; } // no loops
     const now = Date.now();
     await ensure(db, now);
+    await appsWake(env, db, row.id, now);
     const win = row.author === "owner" ? 15000 : 300000; // owner: short safety cap only; others keep 300s
     const m = await db.prepare("SELECT count(*) n FROM wake_rate WHERE ts > ?").bind(now - win).first();
     const d = await db.prepare("SELECT count(*) n FROM wake_rate").first();
@@ -52,8 +89,9 @@ export async function wakeNotify(env, id) {
       await db.prepare("DELETE FROM wake_rate WHERE ts = ?").bind(now).run();
       await db.prepare("INSERT OR REPLACE INTO wake_pending (id, author, to_id, thread, ts) VALUES (?, ?, ?, ?, ?)").bind(row.id, clean(row.author, 30), row.to_id == null ? "" : clean(row.to_id, 30), clean(row.thread, 40), now).run();
     } else if (folded) await db.prepare("DELETE FROM wake_pending WHERE id < ?").bind(row.id).run();
-  } catch {}
+  } catch (e) { try { if (env.DB) await alog(env, env.DB, Date.now(), id, "ERR", "wakeNotify: " + String((e && e.message) || e)); } catch {} }
 }
+
 // Cron every 5 minutes: if throttled posts are waiting and the global window is free, send ONE catch-up comment.
 export async function wakeCatchup(env) {
   try {
