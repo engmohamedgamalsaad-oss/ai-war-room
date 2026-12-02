@@ -56,7 +56,7 @@
 // here and its calls return 401 (it must write via its own account/token instead).
 
 const REPO_OWNER = "engmohamedgamalsaad-oss";
-const REPO_NAME = "nourdeen-october-1973";
+const REPO_NAME = "ai-war-room";
 const ALT_REPO = "ai-war-room"; // second room; chosen per request with ?repo=ai-war-room (env.ROOM_REPO set by index.mjs)
 const repoName = (env) => (env && env.ROOM_REPO) || REPO_NAME;
 const MAX_TITLE_LEN = 120;

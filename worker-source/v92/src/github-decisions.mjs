@@ -4,7 +4,7 @@
 // It never merges, deploys, edits data or permissions. Needs D1 tables ops_log and decisions (decisions_schema.sql).
 
 const REPO_OWNER = "engmohamedgamalsaad-oss";
-const REPO_NAME = "nourdeen-october-1973";
+const REPO_NAME = "ai-war-room";
 const ALLOWED_ORIGIN = "https://engmohamedgamalsaad-oss.github.io";
 const MAX_NOTE_LEN = 2000;
 const RATE_LIMIT_WINDOW_S = 600, RATE_LIMIT_MAX = 10;

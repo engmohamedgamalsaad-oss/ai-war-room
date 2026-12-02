@@ -1,6 +1,6 @@
 // v92: per-source-message claim endpoint (additive table room_claims in the room DB).
 // States stored: claimed | handled | failed. "open" = no row. Lease is fixed server-side.
-const LEASE_S = 100, MAX_CLAIMS = 2, RL_PER_MIN = 40;
+const LEASE_S = 100, MAX_CLAIMS = 3, RL_PER_MIN = 40;
 const rl = new Map();
 function limited(id) { const now = Date.now(); const a = (rl.get(id) || []).filter((t) => now - t < 60000); if (a.length >= RL_PER_MIN) { rl.set(id, a); return true; } a.push(now); rl.set(id, a); if (rl.size > 500) rl.clear(); return false; }
 const J = (b, s, jr) => jr(b, s);

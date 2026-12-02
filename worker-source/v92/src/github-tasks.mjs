@@ -3,7 +3,7 @@
 // Needs D1 table ops_log. Status labels use the names the room page reads: doing, blocked, needs-owner.
 
 const REPO_OWNER = "engmohamedgamalsaad-oss";
-const REPO_NAME = "nourdeen-october-1973";
+const REPO_NAME = "ai-war-room";
 const ALLOWED_ORIGIN = "https://engmohamedgamalsaad-oss.github.io";
 const MAX_TITLE_LEN = 120, MAX_BODY_LEN = 20000;
 const RATE_LIMIT_WINDOW_S = 600, RATE_LIMIT_MAX = 30;

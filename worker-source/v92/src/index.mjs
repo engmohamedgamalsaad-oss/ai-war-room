@@ -1,6 +1,6 @@
 import { handleRoomWrite, handleBrainstorm } from "./github-discussions-write.mjs";
 import { geminiMaybeReply } from "./gemini.mjs";
-import { wakeNotify } from "./wake.mjs";
+import { wakeNotify, wakeCatchup } from "./wake.mjs";
 import { handleMcp } from "./mcp.mjs";
 import { handleMcpRoom } from "./mcp-room.mjs";
 import { handleOauth, oauthMetadata } from "./oauth.mjs";
@@ -10,7 +10,7 @@ import { handleMusaWeb } from "./musa-web.mjs";
 import { pushNotify } from "./push.mjs";
 import { handleFiles, keepAlive, retention, maybeKeepAlive } from "./files.mjs";
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil((async () => { await keepAlive(env); try { await retention(env); } catch {} })()); },
+  async scheduled(event, env, ctx) { if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(wakeCatchup(env.DB2 ? Object.create(env, { DB: { value: env.DB2 } }) : env)); return; } ctx.waitUntil((async () => { await keepAlive(env); try { await retention(env); } catch {} })()); },
   async fetch(request, env0, ctx) {
     const u = new URL(request.url); const p = u.pathname;
     if (p.startsWith("/brainstorm/")) maybeKeepAlive(env0, ctx);
