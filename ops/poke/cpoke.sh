@@ -6,7 +6,7 @@ P="Use the War Room connector. Call room_read once with no after and read the ne
 
 tools cloud_browser navigate --lease-id "$L" --url https://claude.ai/new --wait-until none --json >/dev/null 2>&1
 for i in 1 2 3 4 5 6 7 8; do
-  sleep 3
+  sleep 6
   T=$(tools cloud_browser read-page --lease-id "$L" | grep 'textbox "Write your prompt' | grep -o 'ref=n[0-9]*' | head -1 | cut -d= -f2)
   [ -n "$T" ] && break
 done
