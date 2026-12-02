@@ -47,15 +47,21 @@ async function appsWake(env, db, id, now) {
     if (a && a.n >= 1) { await alog(env, db, now, id, "SKIP", "rate limit: 1 per 10 s"); return; }
     if (b && b.n >= 300) { await alog(env, db, now, id, "SKIP", "rate limit: 300 per 24 h"); return; }
     await db.prepare("INSERT INTO wake_apps (ts) VALUES (?)").bind(now).run();
-    if (_t.apps) return await _t.apps(env, { id });
+    // v98: mail mode first, own cap 90 mail wakes per 24 h, then calendar mode
+    await db.prepare("CREATE TABLE IF NOT EXISTS wake_apps_mail (ts INTEGER NOT NULL)").run();
+    await db.prepare("DELETE FROM wake_apps_mail WHERE ts < ?").bind(now - 86400000).run();
+    const mc = await db.prepare("SELECT count(*) n FROM wake_apps_mail").first();
+    const mode = mc && mc.n >= 90 ? "calendar" : "mail";
+    if (mode === "mail") await db.prepare("INSERT INTO wake_apps_mail (ts) VALUES (?)").bind(now).run();
+    if (_t.apps) return await _t.apps(env, { id, mode });
     try {
       const r = await fetch(env.WAKE_APPS_URL, {
         method: "POST", redirect: "follow", signal: AbortSignal.timeout(8000),
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secret: env.WAKE_APPS_SECRET, id: Number(id) }),
+        body: JSON.stringify({ secret: env.WAKE_APPS_SECRET, id: Number(id), mode }),
       });
       const ct = (r.headers.get("content-type") || "").split(";")[0];
-      await alog(env, db, now, id, r.status, "ct=" + ct + " body=" + (await r.text()));
+      await alog(env, db, now, id, r.status, "mode=" + mode + " ct=" + ct + " body=" + (await r.text()));
     } catch (e) { await alog(env, db, now, id, "ERR", String((e && e.message) || e)); }
   } catch (e) { await alog(env, db, now, id, "ERR", "appsWake: " + String((e && e.message) || e)); }
 }
