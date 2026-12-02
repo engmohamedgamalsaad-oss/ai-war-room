@@ -529,3 +529,11 @@ body.pip-active{overflow:hidden}
 .btonote{font-size:11px;color:var(--mut);padding:7px 10px;border-top:1px solid var(--bd);margin-top:4px;line-height:1.7}
 /* message id: tiny corner label so assistants' "#222" references are findable (owner ask); real D1 id, pending bubbles have none */
 .bid{font-size:9px;opacity:.55;direction:ltr;unicode-bidi:isolate}
+
+/* rem31: header scrolls away, logo button sits in the header, no left gutter */
+header,body.inbrain header{position:static!important}
+body.float-inhead header .hr>.logo{display:none!important}
+.bfloat.inhead{position:static!important;top:auto!important;left:auto!important;margin:0!important;width:44px;height:44px;min-width:44px!important;min-height:44px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;flex:0 0 44px;order:-1;display:flex!important;position:relative!important}
+.bfloat.inhead .bflogo{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ac)}
+.bfloat.inhead .bfbadge{top:-4px;right:auto;left:-4px}
+body.inbrain #bmsgs{padding-left:10px!important}
