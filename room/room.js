@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem29", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem30", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -721,21 +721,103 @@
     });
   }
   function brClipIcon() { var ns = "http://www.w3.org/2000/svg", i = DOC().createElementNS(ns, "svg"); i.setAttribute("viewBox", "0 0 24 24"); i.setAttribute("width", "22"); i.setAttribute("height", "22"); i.setAttribute("aria-hidden", "true"); var p = document.createElementNS(ns, "path"); p.setAttribute("d", "M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.2-8.2"); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); i.appendChild(p); return i; }
-  // rem21: the picker only lists the chosen files. Nothing is uploaded or sent until the Worker supports attachments.
+  // rem30: files are really uploaded now (Worker /brainstorm/files/init -> PUT signed URL -> complete), then the message text goes out.
   function brGrow() { var t = $("#bin"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, Math.round(W().innerHeight * 0.4)) + "px"; }
   onDoc("input", function (e) { if (e.target && e.target.id === "bin") brGrow(); });
+  var BR_EXT = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", pdf: "application/pdf", txt: "text/plain", md: "text/markdown", csv: "text/csv", json: "application/json", zip: "application/zip" };
+  var BR_MAX_FILE = 50 * 1024 * 1024, BR_MAX_PICK = 5;
+  function brSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  function brMime(f) { var m = /\.([A-Za-z0-9]+)$/.exec(f.name || ""); var e = m ? m[1].toLowerCase() : ""; return BR_EXT[e] || String(f.type || "").toLowerCase(); }
   function brFilesUI() {
     var b = $("#bfiles"); if (!b) return; b.textContent = "";
     if (!BR.files || !BR.files.length) { b.hidden = true; return; }
     b.hidden = false;
-    b.appendChild(h("div", { class: "bfnote", text: "الرفع لسه مش شغّال: الملفات دي مش هتتبعت. النص بس هو اللي بيتبعت." }));
-    BR.files.forEach(function (f, i) { b.appendChild(h("span", { class: "bfchip" }, [h("span", { class: "bfname", text: f.name }), h("button", { type: "button", class: "bfx", "aria-label": "شيل " + f.name, text: "✕", onclick: function () { BR.files.splice(i, 1); brFilesUI(); } })])); });
+    BR.files.forEach(function (f, i) {
+      var mark = f.st === "up" ? "… " : f.st === "done" ? "✓ " : f.st === "fail" ? "✕ " : "";
+      var kids = [h("span", { class: "bfname", text: mark + f.name + " · " + brSize(f.size) })];
+      if (f.st !== "up") kids.push(h("button", { type: "button", class: "bfx", "aria-label": "شيل " + f.name, text: "✕", onclick: function () { BR.files.splice(i, 1); brFilesUI(); } }));
+      b.appendChild(h("span", { class: "bfchip" }, kids));
+    });
   }
-  function brFilesPick(e) { BR.files = (BR.files || []).concat([].slice.call(e.target.files || []).map(function (f) { return { name: f.name, size: f.size }; })).slice(0, 10); e.target.value = ""; brFilesUI(); }
+  function brFilesPick(e) {
+    var bad = [];
+    var add = [].slice.call(e.target.files || []).filter(function (f) {
+      var m = brMime(f);
+      if (!BR_EXT_OK(m)) { bad.push(f.name + " (النوع مش مسموح)"); return false; }
+      if (!(f.size > 0)) { bad.push(f.name + " (فاضي)"); return false; }
+      if (f.size > BR_MAX_FILE) { bad.push(f.name + " (أكبر من 50 ميجا)"); return false; }
+      return true;
+    }).map(function (f) { return { file: f, name: f.name, size: f.size, mime: brMime(f), st: "" }; });
+    BR.files = (BR.files || []).concat(add).slice(0, BR_MAX_PICK); e.target.value = ""; brFilesUI();
+    if (bad.length) toast("اتتخطى: " + bad.join("، "));
+  }
+  function BR_EXT_OK(m) { return Object.keys(BR_EXT).some(function (k) { return BR_EXT[k] === m; }); }
+  function brUpErr(r, step) {
+    var s = r && r.status, j = (r && r.j) || {};
+    if (s === 403) return "الرفع للمالك بس (مفتاح المالك)";
+    if (s === 401) return "المفتاح مش مقبول";
+    if (s === 413) return "الملف أكبر من الحد (50 ميجا)";
+    if (s === 415) return "نوع الملف مش مسموح";
+    if (s === 429) return "وصلت الحد اليومي للرفع (" + (j.limit || "") + ")";
+    if (s === 507) return "مساحة التخزين مليانة";
+    return "فشل (" + step + (s ? " " + s : "") + ")";
+  }
+  // Uploads every picked file in order. Resolves with the "uploaded" lines for the message, or null if anything failed (nothing is sent then; the text stays in the box).
+  function brUploadAll() {
+    BR.upl = true; var lines = [], list = (BR.files || []).slice(), i = 0;
+    function fail(f, msg) { f.st = "fail"; BR.upl = false; brFilesUI(); toast(f.name + ": " + msg); return null; }
+    function next() {
+      if (i >= list.length) { BR.upl = false; return Promise.resolve(lines.join("\n")); }
+      var f = list[i++];
+      if (f.st === "done") { lines.push("📎 " + f.name + " · " + brSize(f.size) + " · file:" + f.id); return next(); }
+      f.st = "up"; brFilesUI();
+      return brCall("/brainstorm/files/init", { name: f.name, mime: f.mime, size: f.size }).then(function (r) {
+        if (r.status !== 200 || !r.j || r.j.ok !== true || !r.j.upload_url || !r.j.id) return fail(f, brUpErr(r, "تجهيز"));
+        var ctl = typeof AbortController === "function" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 300000);
+        return fetch(r.j.upload_url, { method: "PUT", headers: { "Content-Type": f.mime }, body: f.file, signal: ctl ? ctl.signal : undefined }).then(function (u) {
+          clearTimeout(to);
+          if (!u.ok) return fail(f, brUpErr({ status: u.status }, "رفع"));
+          return brCall("/brainstorm/files/complete", { id: r.j.id }).then(function (c) {
+            if (c.status !== 200 || !c.j || c.j.ok !== true) return fail(f, brUpErr(c, "تأكيد"));
+            f.st = "done"; f.id = r.j.id; lines.push("📎 " + f.name + " · " + brSize(f.size) + " · file:" + f.id); brFilesUI(); return next();
+          });
+        }, function () { clearTimeout(to); return fail(f, "انقطع الاتصال أثناء الرفع"); });
+      }, function () { return fail(f, "انقطع الاتصال"); });
+    }
+    return next();
+  }
+  // Owner's file list: download (short signed link) and delete.
+  function brFilesSheet() {
+    if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+    var sh = $("#sheet"); sh.textContent = "";
+    var box = h("div", { id: "bfl" }, [h("p", { class: "note", text: "جاري التحميل…" })]);
+    sh.appendChild(h("h3", { text: "📁 الملفات المرفوعة" })); sh.appendChild(box);
+    sh.appendChild(h("div", { class: "btns" }, [h("button", { class: "btn", onclick: closeSheet, text: "إغلاق" })]));
+    $("#ov").classList.add("show");
+    function load() {
+      brCall("/brainstorm/files/list", {}).then(function (r) {
+        box.textContent = "";
+        if (r.status === 403) { box.appendChild(h("p", { class: "note", text: "الملفات للمالك بس." })); return; }
+        if (r.status !== 200 || !r.j || r.j.ok !== true) { box.appendChild(h("p", { class: "note", text: "ما قدرتش أجيب القائمة (" + r.status + ")." })); return; }
+        var fl = r.j.files || [];
+        if (!fl.length) box.appendChild(h("p", { class: "note", text: "مفيش ملفات. بتتمسح تلقائي بعد 30 يوم." }));
+        fl.forEach(function (f) {
+          box.appendChild(h("div", { class: "bfrow", style: "display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap" }, [
+            h("span", { class: "bfname", style: "flex:1 1 140px;max-width:none", text: f.name + " · " + brSize(f.size) }),
+            h("button", { class: "btn", text: "تحميل", onclick: function () { brCall("/brainstorm/files/sign", { id: f.id }).then(function (s) { if (s.status === 200 && s.j && s.j.url) W().open(s.j.url, "_blank", "noopener"); else toast("ما اتحملش (" + s.status + ")"); }); } }),
+            h("button", { class: "btn", text: "حذف", onclick: function () { if (!W().confirm("تحذف " + f.name + "؟")) return; brCall("/brainstorm/files/delete", { id: f.id }).then(function (d) { if (d.status === 200) load(); else toast("ما اتحذفش (" + d.status + ")"); }); } })
+          ]));
+        });
+        var u = r.j.usage; if (u) box.appendChild(h("p", { class: "mut sm", text: "المستخدم: " + brSize(u.total_bytes) + " من 500 MB · النهارده " + u.today_files + " ملف" }));
+      });
+    }
+    load();
+  }
   function brSend() {
-    var t = $("#bin"), v = (t.value || "").trim(); if (!v) return;
+    var t = $("#bin"), v = (t.value || "").trim(); if (!v && !(BR.files && BR.files.length)) return;
+    if (BR.upl) return; // an upload is already running
     var aud = brAudience();
-    if (!aud) { // no explicit audience: a leading @word must not silently address anyone (the Worker parses a leading "@all" in the body)
+    if (!aud && v) { // no explicit audience: a leading @word must not silently address anyone (the Worker parses a leading "@all" in the body)
       var at = /^@([A-Za-z0-9_\-]{2,20})/.exec(v);
       if (at && !(BR.atArm && BR.atArm.t === v && Date.now() - BR.atArm.at < 8000)) {
         BR.atArm = { t: v, at: Date.now() };
@@ -744,10 +826,17 @@
       }
     }
     BR.atArm = null;
-    if (BR.reply) v = "[رد على #" + BR.reply.id + " · " + brName(BR.reply.author) + "]\n> " + BR.reply.quote + "\n\n" + v;
-    if (v.length > 4000) { toast("النص مع اقتباس الرد أطول من 4000 حرف. قصّره قبل الإرسال"); return; }
+    if (BR.reply && v) v = "[رد على #" + BR.reply.id + " · " + brName(BR.reply.author) + "]\n> " + BR.reply.quote + "\n\n" + v;
+    if (v.length > (BR.files && BR.files.length ? 3300 : 4000)) { toast("النص مع اقتباس الرد أطول من الحد. قصّره قبل الإرسال"); return; }
     if (BR.pend.some(function (p) { return p.body === v && (p.st === "sending"); })) return; // same text already on its way
-    t.value = ""; brGrow(); BR.reply = null; brReplyUI(); if (BR.files && BR.files.length) { BR.files = []; brFilesUI(); toast("اتبعت النص بس. الملفات ما اتبعتتش لأن الرفع لسه مش شغّال"); }
+    if (BR.files && BR.files.length) {
+      brUploadAll().then(function (lines) { if (lines === null || lines === undefined) return; brSendFinal(v ? v + "\n\n" + lines : lines, aud, t); });
+      return;
+    }
+    brSendFinal(v, aud, t);
+  }
+  function brSendFinal(v, aud, t) {
+    t.value = ""; brGrow(); BR.reply = null; brReplyUI(); if (BR.files && BR.files.length) { BR.files = []; brFilesUI(); }
     var p = { body: v, to: aud, st: "sending", why: "", hint: false, baseAfter: BR.after, el: h("div", { class: "bmsg me pend" }) }; BR.pend.push(p); brPendUI(p);
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
@@ -847,7 +936,7 @@
         h("div", { id: "bcard" }),
         h("div", { id: "bmsgs", class: "bms" }),
         h("div", { id: "btyping", class: "btyping" }),
-        h("div", { class: "bcomp" }, [h("div", { class: "bto" }, [h("button", { id: "bto-btn", type: "button", class: "bto-btn", "aria-haspopup": "listbox", onclick: brToPop, text: "@" })]), h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { id: "bfiles", class: "bfiles", hidden: "", "aria-live": "polite" }), h("button", { id: "battach", class: "battach", type: "button", title: "إرفاق ملف (الرفع لسه مش شغّال)", "aria-label": "إرفاق ملف. الرفع لسه مش شغّال", onclick: function () { var f = $("#bfile"); if (f) f.click(); } }, [brClipIcon()]), h("input", { id: "bfile", type: "file", multiple: "", hidden: "", onchange: brFilesPick }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "3", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
+        h("div", { class: "bcomp" }, [h("div", { class: "bto" }, [h("button", { id: "bto-btn", type: "button", class: "bto-btn", "aria-haspopup": "listbox", onclick: brToPop, text: "@" })]), h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { id: "bfiles", class: "bfiles", hidden: "", "aria-live": "polite" }), h("button", { id: "battach", class: "battach", type: "button", title: "إرفاق ملف (حتى 5 ملفات، 50 ميجا للملف)", "aria-label": "إرفاق ملف", onclick: function () { var f = $("#bfile"); if (f) f.click(); } }, [brClipIcon()]), h("input", { id: "bfile", type: "file", multiple: "", hidden: "", accept: ".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.csv,.json,.zip", onchange: brFilesPick }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "3", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
     ];
   };
 
@@ -1037,10 +1126,10 @@
     $("#discb").addEventListener("click", dsOpen);
     $("#ntf").addEventListener("click", pushToggle); pushReflect();
     onDoc("keydown", function (e) { if (e.key === "Escape") dsClose(); });
-    $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
+    $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#filesb").addEventListener("click", brFilesSheet); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem29"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem30"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
