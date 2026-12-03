@@ -627,3 +627,10 @@ header #favb{color:#f5b301}
 .bexec{background:rgba(255,255,255,.16);border:1px solid currentColor;color:inherit;border-radius:99px;font-size:12px;font-weight:700;padding:2px 10px;min-height:28px;cursor:pointer;font-family:inherit}
 .bexec.sent{opacity:.8;background:rgba(40,160,90,.28)}
 .bexec:disabled{cursor:default}
+
+/* rem55: own bubbles clearer: more saturated blue gradient, light border, soft glow */
+html .bmsg.me .bub{background:linear-gradient(135deg,#1f73ff 0%,#1457e6 55%,#0e3fb8 100%)!important;color:#fff!important;border:1.5px solid #8fbaff!important;box-shadow:0 2px 10px rgba(31,115,255,.45)!important}
+html[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#4a9bff 0%,#2f78ff 55%,#2057e0 100%)!important;color:#fff!important;border:1.5px solid #b5d3ff!important;box-shadow:0 0 14px rgba(74,155,255,.55)!important}
+/* rem55: night selector needs the same weight as the older :root[data-theme=dark] rule */
+html:root[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#4a9bff 0%,#2f78ff 55%,#2057e0 100%)!important;color:#fff!important;border:1.5px solid #b5d3ff!important;box-shadow:0 0 14px rgba(74,155,255,.55)!important}
+html:root[data-theme=dark] .bmsg.me .bm2,html:root[data-theme=dark] .bmsg.me .bm2 .lnk{color:rgba(255,255,255,.92)!important}
