@@ -5,7 +5,7 @@
   var KEY = "room-hdr-pin", pinned = false, open = false, H = 100;
   try { pinned = localStorage.getItem(KEY) === "1"; } catch (e) {}
   var pin = document.createElement("button"); pin.className = "ib"; pin.id = "pinb"; pin.type = "button"; pin.textContent = "📌"; hr.appendChild(pin);
-  var grip = document.createElement("button"); grip.id = "hgrip"; grip.type = "button"; grip.setAttribute("aria-label", "افتح الهيدر"); document.body.appendChild(grip);
+  var grip = document.createElement("button"); grip.id = "hgrip"; grip.type = "button"; grip.setAttribute("aria-label", "افتح الهيدر"); grip.innerHTML = '<img src="mg-44.png?v=rem40" width="22" height="22" alt=""><span class="gbar"></span><span class="gtxt">اسحب لتحت ⌄</span>'; document.body.appendChild(grip);
   function measure() { H = hd.offsetHeight || 100; document.documentElement.style.setProperty("--hdr-h", H + "px"); }
   function apply(y) { // y: px the header is pulled down (0..H), null = settled state
     var settled = y == null; if (settled) y = (pinned || open) ? H : 0;
@@ -23,7 +23,7 @@
   document.addEventListener("touchstart", function (e) {
     if (e.touches.length !== 1) { t = null; return; }
     var y = e.touches[0].clientY, inHd = hd.contains(e.target);
-    if (!pinned && !open && y <= 36 && !inHd) t = { mode: "pull", y0: y, on: false };
+    if (!pinned && !open && y <= 56 && !inHd) t = { mode: "pull", y0: y, on: false };
     else if (!pinned && open && inHd) t = { mode: "push", y0: y, on: false };
     else if (!pinned && open && !inHd) { setOpen(false); t = null; }
     else t = null;
