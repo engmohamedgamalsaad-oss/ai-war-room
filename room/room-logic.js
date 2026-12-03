@@ -178,6 +178,34 @@
     return s;
   }
 
+  // Spoken text only: the voice skips everything that reads badly aloud, while the caption keeps it all.
+  // Dropped: author + message references ("musa #292", "gemini #294", "موسى #292:"), bare "#300", @mentions,
+  // links and emails, long digit strings and big numbers (3+ digits, Latin or Arabic-Indic), long hex tokens,
+  // and the separators left behind. An ascii author id is stripped anywhere; a word is only treated as a tag at
+  // the start of a line when its reference is followed by a colon or a separator, so "الرسالة #300 اتظبطت"
+  // keeps "الرسالة".
+  function stripRefs(s) {
+    s = String(s == null ? "" : s);
+    s = s.replace(/(^|[\s·•|,;:：()\[\]])([A-Za-z][\w.\-]{0,29})\s*[·•|]?\s*#\s*\d+/g, "$1 ");  // ascii author + #id
+    s = s.replace(/(^|\n)[ \t]*([A-Za-z\u0600-\u06FF][\w\u0600-\u06FF.\-]{0,29})\s*[·•|]?\s*#\s*\d+[ \t]*(?=[:：·•|—–]|$)/g, "$1 "); // tag line "موسى #292:"
+    s = s.replace(/https?:\/\/\S+/g, " ");                    // links
+    s = s.replace(/www\.\S+/g, " ");                          // www links
+    s = s.replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, " ");      // emails
+    s = s.replace(/@[A-Za-z][\w.\-]{0,29}/g, " ");            // @mentions
+    s = s.replace(/#\s*\d+/g, " ");                           // bare #id
+    s = s.replace(/\d{1,4}([-/.]\d{1,2}){1,2}([-/.]\d{1,4})?/g, " "); // dates and version numbers
+    s = s.replace(/\d{1,2}:\d{2}(:\d{2})?/g, " ");            // clock times
+    s = s.replace(/[0-9\u0660-\u0669]{3,}/g, " ");            // long digit strings and big numbers
+    s = s.replace(/\b[A-Fa-f0-9]{12,}\b/g, " ");              // hashes / long hex tokens
+    s = s.replace(/[·•|]+/g, " ");                            // separators left behind
+    s = s.replace(/(?:[-–—_/]\s*){2,}/g, " ");                 // leftover separators from stripped dates/ids
+    s = s.replace(/\s+([،,.!?؛:])/g, "$1");                   // no space before punctuation
+    s = s.replace(/^[\s،,.!?؛:·•|\-–—_/]+/, "");               // leading leftovers
+    return s.replace(/\s+/g, " ").trim();
+  }
+  // What the voice actually reads: cleaned markdown, then the references removed.
+  function ttsSpeak(s) { return stripRefs(ttsClean(s)); }
+
   function ttsLangOf(v) { return String(v && v.lang || "").toLowerCase().replace(/_/g, "-"); }
   // Egyptian first (lang ar-EG, or a voice whose name says Egypt), then any Arabic voice. hasArabic=false means
   // the device has no Arabic voice at all and the caller should say so instead of speaking.
@@ -191,7 +219,7 @@
 
   root.RoomLogic = {
     WRITE_API: WRITE_API, CATEGORY_IDS: CATEGORY_IDS, discussionPayload: discussionPayload,
-    ttsClean: ttsClean, pickArabicVoice: pickArabicVoice,
+    ttsClean: ttsClean, ttsSpeak: ttsSpeak, stripRefs: stripRefs, pickArabicVoice: pickArabicVoice,
     OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,
