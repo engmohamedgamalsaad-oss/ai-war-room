@@ -419,14 +419,14 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem40", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem41", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
     brPlaceFloat();
     document.body.classList.toggle("room-collapsed", BR.collapsed); mirrorBody(); if (VPIP.on) vpipRender();
   }
-  // rem40: the counter button lives in the header logo slot while the page is open, and floats only while the page is collapsed (the header is hidden then, so it is the only way back).
+  // rem41: the counter button lives in the header logo slot while the page is open, and floats only while the page is collapsed (the header is hidden then, so it is the only way back).
   function brPlaceFloat() {
     var b = document.getElementById("bfloat"), hr = document.querySelector("header .hr"); if (!b || !hr) return;
     if (!BR.collapsed) { if (b.parentNode !== hr) hr.insertBefore(b, hr.firstChild); b.classList.add("inhead"); document.body.classList.add("float-inhead"); }
@@ -664,7 +664,7 @@
     }
     brToUI();
   }
-  // rem40: last messages kept on this phone so the chat paints instantly, then refreshes from the Worker.
+  // rem41: last messages kept on this phone so the chat paints instantly, then refreshes from the Worker.
   function brCacheKey() { return "room-bc1-" + BR.thread; }
   function brKeyId() { var s = String(writeKey || ""), a = 2166136261, b = 5381; for (var i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; b = (Math.imul(b, 33) + s.charCodeAt(i)) >>> 0; } return a.toString(16) + "." + b.toString(16); }
   function brCacheWipe() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("room-bc1-") === 0) localStorage.removeItem(k); }); } catch (e) {} }
@@ -756,7 +756,7 @@
     });
   }
   function brClipIcon() { var ns = "http://www.w3.org/2000/svg", i = DOC().createElementNS(ns, "svg"); i.setAttribute("viewBox", "0 0 24 24"); i.setAttribute("width", "22"); i.setAttribute("height", "22"); i.setAttribute("aria-hidden", "true"); var p = document.createElementNS(ns, "path"); p.setAttribute("d", "M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.2-8.2"); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); i.appendChild(p); return i; }
-  // rem40: files are really uploaded now (Worker /brainstorm/files/init -> PUT signed URL -> complete), then the message text goes out.
+  // rem41: files are really uploaded now (Worker /brainstorm/files/init -> PUT signed URL -> complete), then the message text goes out.
   function brGrow() { var t = $("#bin"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, Math.round(W().innerHeight * 0.4)) + "px"; }
   onDoc("input", function (e) { if (e.target && e.target.id === "bin") brGrow(); });
   var BR_EXT = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", pdf: "application/pdf", txt: "text/plain", md: "text/markdown", csv: "text/csv", json: "application/json", zip: "application/zip" };
@@ -1151,7 +1151,7 @@
       });
     }).catch(function () { toast("تعذّر تفعيل الإشعارات"); });
   }
-  // rem40: phone Back returns to the previous in-page view instead of leaving the page.
+  // rem41: phone Back returns to the previous in-page view instead of leaving the page.
   window.addEventListener("popstate", function () {
     var v = (location.hash || "").slice(1).split("&")[0] || "home";
     if (["home", "brain", "decisions", "tasks"].indexOf(v) < 0) v = "home";
@@ -1174,7 +1174,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem40"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem41"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
