@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem52", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem53", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -595,6 +595,34 @@
     BR.reply = { id: m.id, author: m.author, quote: String(m.body).replace(/^\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/\s+/g, " ").slice(0, 180) };
     brReplyUI(); var t = $("#bin"); if (t) t.focus();
   }
+  // rem51: voice listen (phase 1). Browser SpeechSynthesis only - no accounts, no cost. Play starts only from
+  // the button on each bubble (never automatically) and the same button stops it. Prefers an Egyptian Arabic
+  // voice and always sets lang ar-EG; the honest limit is that voices belong to the device/browser, so one
+  // phone may sound Egyptian, another formal Arabic, and a device with no Arabic voice gets a clear message
+  // instead of broken speech. voice-check.html lists what a device actually has.
+  var TTS = { speaking: false, mid: 0, voice: null, picked: false };
+  function ttsVoices() { try { return W().speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { return []; } }
+  function ttsPick() { var p = RoomLogic.pickArabicVoice(ttsVoices()); TTS.voice = p.voice; TTS.picked = true; return p; }
+  if (W().speechSynthesis && speechSynthesis.addEventListener) { try { speechSynthesis.addEventListener("voiceschanged", function () { TTS.picked = false; }); } catch (e) {} }
+  function ttsUI() {
+    var all = DOC().querySelectorAll(".btts");
+    for (var i = 0; i < all.length; i++) { var on = TTS.speaking && String(TTS.mid) === all[i].getAttribute("data-mid"); all[i].textContent = on ? "⏹" : "🔊"; all[i].classList.toggle("on", !!on); all[i].setAttribute("aria-pressed", on ? "true" : "false"); all[i].title = on ? "وقّف" : "اسمع"; }
+  }
+  function ttsStop(silent) { try { if (W().speechSynthesis) speechSynthesis.cancel(); } catch (e) {} TTS.speaking = false; TTS.mid = 0; ttsUI(); if (!silent) toast("اتوقّفت القراءة"); }
+  function ttsToggle(m) {
+    if (!W().speechSynthesis) { toast("المتصفح ده مفيهوش قراءة صوتية. جرّب كروم أو سفاري."); return; }
+    if (TTS.speaking && TTS.mid === m.id) { ttsStop(); return; }
+    var text = RoomLogic.ttsClean(m.body);
+    if (!text) { toast("مفيش نص يتقال في الرسالة دي"); return; }
+    var p = TTS.picked ? { voice: TTS.voice, hasArabic: !!TTS.voice } : ttsPick();
+    if (!p.hasArabic) { toast("مفيش صوت عربي على الجهاز ده، فمش هينفع يسمعك بالعربي. افتح voice-check.html عشان تشوف الأصوات الموجودة عندك."); return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-EG"; if (p.voice) u.voice = p.voice;
+    TTS.speaking = true; TTS.mid = m.id; ttsUI();
+    u.onend = u.onerror = function () { TTS.speaking = false; TTS.mid = 0; ttsUI(); };
+    try { speechSynthesis.speak(u); } catch (e) { TTS.speaking = false; TTS.mid = 0; ttsUI(); toast("المتصفح منع القراءة الصوتية دلوقتي"); }
+  }
   // Favorites: saved on this device only (localStorage "room-fav1"), key = thread + ":" + message id.
   function favAll() { try { return JSON.parse(localStorage.getItem("room-fav1") || "{}") || {}; } catch (e) { return {}; } }
   function favKey(m) { return String(BR.thread) + ":" + m.id; }
@@ -703,7 +731,8 @@
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         favBtn(m), execBtn(m),
-        h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" })])]);
+        h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" }),
+        h("button", { class: "btts", type: "button", "data-mid": String(m.id), "aria-pressed": "false", "aria-label": "اسمع الرسالة رقم " + m.id, title: "اسمع", text: "🔊", onclick: function () { ttsToggle(m); } })])]);
     var row = h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]); row.setAttribute("data-mid", favKey(m)); return row;
   }
   // First draw shows only the latest 40 messages; later draws append just the new rows.
@@ -979,7 +1008,7 @@
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
   }
-  function brSelect(id) { BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brSelect(id) { ttsStop(true); BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   function brNewThread() {
     var v = W().prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
@@ -1277,7 +1306,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem52"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem53"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
