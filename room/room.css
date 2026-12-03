@@ -432,9 +432,10 @@ body.room-collapsed nav.tabs,body.room-collapsed #ov,body.room-collapsed #toast,
 
 .bfloat{display:flex;align-items:center;justify-content:center;gap:4px}
 
-.bmsg .bub[style*="--speaker-color"]{position:relative;padding-left:19px}
-.bmsg .bub[style*="--speaker-color"]:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px;background:var(--speaker-color);opacity:.85}
-.bmsg .bub[style*="--speaker-color"]:before{width:4px;opacity:1;box-shadow:inset -1px 0 0 rgba(255,255,255,.55),0 0 0 1px rgba(20,38,74,.08)}
+/* rem67: speaker stripe, same for every assistant. A short rounded pill that floats inside the bubble on the
+   reading-start side (right in RTL), inset from the corners so it never follows the bubble curve. */
+.bmsg .bub[style*="--speaker-color"]{position:relative;padding-inline-start:20px}
+.bmsg .bub[style*="--speaker-color"]:before{content:"";position:absolute;inset-inline-start:8px;top:11px;bottom:11px;width:3px;border-radius:99px;background:var(--speaker-color);opacity:.9;pointer-events:none}
 
 /* rem17: readable header title and no page-level scroll overlap in the room view. */
 body.inbrain header .ttl{flex:1 1 120px;min-width:96px}
