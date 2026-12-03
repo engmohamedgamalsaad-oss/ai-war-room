@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مجلس المساعدين - غرفة العمليات</title>
+<style>
+  :root{--ink:#14264a;--bd:rgba(189,140,77,.38);--mut:#667085}
+  body{font-family:Tahoma,Arial,sans-serif;background:#f4efe4;color:var(--ink);margin:0;padding:18px;line-height:1.9}
+  h1{font-size:20px;margin:0 0 6px}
+  .mut{opacity:.75;font-size:13px}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:10px 0}
+  button{font:inherit;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:8px 16px;min-height:40px}
+  button.ghost{background:transparent;color:var(--ink)}
+  button.stop{background:#c0392b;border-color:#c0392b}
+  button:focus-visible{outline:3px solid #b98a3f;outline-offset:2px}
+  /* stage: the active speaker sits in the center */
+  .stage{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 10px}
+  .big{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:700;box-shadow:0 4px 18px rgba(20,38,74,.25);transition:background .3s}
+  .bigname{font-size:18px;font-weight:700}
+  .state{font-size:13px;color:var(--mut)}
+  .wave{display:flex;gap:4px;align-items:center;height:28px}
+  .wave i{width:5px;height:6px;border-radius:3px;background:var(--ink);opacity:.25}
+  .wave.on i{opacity:1;animation:wv 1s ease-in-out infinite}
+  .wave.on i:nth-child(2){animation-delay:.15s}.wave.on i:nth-child(3){animation-delay:.3s}.wave.on i:nth-child(4){animation-delay:.45s}.wave.on i:nth-child(5){animation-delay:.6s}
+  @keyframes wv{0%,100%{height:6px}50%{height:26px}}
+  /* the cast ring */
+  .cast{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;padding:14px 6px}
+  .member{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px}
+  .av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;border:3px solid transparent;transition:transform .2s,border-color .2s}
+  .member.on .av{transform:scale(1.15);border-color:#b98a3f;box-shadow:0 0 0 4px rgba(185,138,63,.25)}
+  .mname{font-size:12px;font-weight:700;text-align:center}
+  .mstate{font-size:11px;color:var(--mut)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+  textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit;min-height:110px;background:#fffdf7;color:var(--ink)}
+  .mic.on{background:#c0392b;border-color:#c0392b}
+</style>
+</head>
+<body>
+<h1>🎙 مجلس المساعدين</h1>
+<p class="mut">شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. كله شغال بصوت المتصفح بس: مفيش تسجيل مستمر، ومفيش صوت بيتخزن، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p>
+
+<div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
+
+<div class="card stage">
+  <div class="big" id="big">؟</div>
+  <div class="bigname" id="bigname">المجلس</div>
+  <div class="state" id="bigstate">مستني كلمة المالك</div>
+  <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+
+<div class="card cast" id="cast"></div>
+
+<div class="controls">
+  <button id="demo">▶ ابدأ نقاش تجريبي</button>
+  <button id="mic" class="mic ghost">🎤 كلمة المالك</button>
+  <button id="stop" class="stop">⏹ وقّف</button>
+</div>
+
+<div class="card">
+  <b>نقاش جماعي من نص:</b>
+  <p class="mut">الصق ردود المساعدين من الغرفة، كل سطر بصيغة «الاسم: الكلام»، والمجلس هيمثّلها بالترتيب ويبيّن مين بيتكلم. مثال: «كلود: أقترح نبدأ بالمهمة الأولى»</p>
+  <textarea id="script" placeholder="كلود: ...&#10;شات جي بي تي: ...&#10;جيميناي: ..."></textarea>
+  <div class="controls"><button id="play">▶ مثّل النقاش ده</button></div>
+  <p class="mut" id="ownerline"></p>
+</div>
+
+<script src="room-logic.js"></script>
+<script src="council-logic.js"></script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var CL = window.CouncilLogic, RL = window.RoomLogic;
+  var tts = "speechSynthesis" in window;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var voice = null, hasArabic = false;
+  function pickVoice() { var p = RL.pickArabicVoice(speechSynthesis.getVoices()); voice = p.voice; hasArabic = p.hasArabic; support(); }
+  function support() {
+    var msgs = [];
+    if (!tts) msgs.push("المتصفح ده مفيهوش قراءة صوتية، فالشاشة دي هتبقى صامتة. جرّب كروم أو سفاري.");
+    else if (!hasArabic) msgs.push("مفيش صوت عربي على الجهاز ده، فالمجلس مش هيتكلم عربي هنا. افتح voice-check.html عشان تشوف الأصوات الموجودة عندك.");
+    else msgs.push("القراءة الصوتية جاهزة بصوت عربي" + (voice && /eg/i.test(voice.lang + " " + voice.name) ? " (فيه صوت مصري 👌)." : " (مش شرط يطلع مصري، الحد الصادق: الصوت بتاع الجهاز)."));
+    if (!SR) msgs.push("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا.");
+    $("#support").textContent = msgs.join(" ");
+  }
+  if (tts) { pickVoice(); if (speechSynthesis.addEventListener) try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {} } else support();
+
+  // build the cast ring
+  var castEl = $("#cast"), chips = {};
+  CL.COUNCIL.forEach(function (c) {
+    var d = document.createElement("div"); d.className = "member"; d.id = "m-" + c.id;
+    d.innerHTML = '<div class="av" style="background:' + c.color + '">' + c.name.charAt(0) + '</div><div class="mname">' + c.name + '</div><div class="mstate">بيسمع</div>';
+    castEl.appendChild(d); chips[c.id] = d;
+  });
+  function setActive(id, st) {
+    CL.COUNCIL.forEach(function (c) {
+      var d = chips[c.id], on = c.id === id;
+      d.classList.toggle("on", on);
+      d.querySelector(".mstate").textContent = on ? st : "بيسمع";
+    });
+    if (id) { var v = CL.councilVoiceFor(id); $("#big").style.background = v.color; $("#big").textContent = v.name.charAt(0); $("#bigname").textContent = v.name; $("#bigstate").textContent = st; }
+    $("#wave").classList.toggle("on", st === "بيتكلم");
+  }
+  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#big").style.background = "#8a8a8a"; $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); }
+
+  var queue = [], speaking = false, stopped = false;
+  function next() {
+    if (stopped) { speaking = false; idle(); return; }
+    var t = queue.shift();
+    if (!t) { speaking = false; idle(); return; }
+    if (!tts || !hasArabic) { speaking = false; idle(); return; }
+    var v = CL.councilVoiceFor(t.id), text = RL.ttsClean(t.body);
+    if (!text) { next(); return; }
+    setActive(t.id, "بيفكر"); speaking = true;
+    setTimeout(function () {
+      if (stopped) { speaking = false; idle(); return; }
+      setActive(t.id, "بيتكلم");
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ar-EG"; if (voice) u.voice = voice;
+      u.pitch = v.pitch; u.rate = v.rate;
+      u.onend = u.onerror = function () { next(); };
+      try { speechSynthesis.speak(u); } catch (e) { next(); }
+    }, 700);
+  }
+  function play(turns) {
+    if (!tts) { support(); return; }
+    if (!hasArabic) { support(); return; }
+    stopAll(true); stopped = false;
+    queue = turns.slice(); next();
+  }
+  function stopAll(silent) {
+    stopped = true; queue = [];
+    try { if (tts) speechSynthesis.cancel(); } catch (e) {}
+    try { if (rec) rec.stop(); } catch (e) {}
+    speaking = false; idle();
+    if (!silent) $("#ownerline").textContent = "اتوقّف النقاش.";
+  }
+  $("#stop").addEventListener("click", function () { stopAll(); });
+
+  // demo discussion: a short scripted exchange so the owner can see the full UX without any backend
+  var DEMO = [
+    { id: "claude-1", body: "يا فندم أنا راجعت المهام المفتوحة، وأقترح نبدأ بأهم واحدة." },
+    { id: "chatgpt-1", body: "موافق يا كلود، وأنا جاهز أستلم التفاصيل التقنية بعد ما نثبت الأولويات." },
+    { id: "gemini", body: "عندي ملاحظة على التوقيت: الأفضل نخلص الجزء الصغير الأول ونكسب وقت." },
+    { id: "deepseek", body: "من ناحية الكود، التعديل بسيط وأقدر أجهزه بسرعة." },
+    { id: "grok", body: "بحب أذكّركم إن القرار الأخير للمالك، إحنا بنجهزله الصورة كاملة بس." }
+  ];
+  $("#demo").addEventListener("click", function () { play(DEMO); });
+  $("#play").addEventListener("click", function () {
+    var turns = CL.parseTurns($("#script").value);
+    if (!turns.length) { $("#ownerline").textContent = "الصق سطر واحد على الأقل بصيغة «الاسم: الكلام»."; return; }
+    play(turns);
+  });
+
+  // the owner's word: push-to-talk, transcript shown for review before the council "hears" it
+  var rec = null, listening = false;
+  $("#mic").addEventListener("click", function () {
+    if (!SR) { support(); return; }
+    if (listening) { try { rec.stop(); } catch (e) {} return; }
+    rec = new SR(); rec.lang = "ar-EG"; rec.interimResults = true; rec.continuous = false;
+    rec.onresult = function (e) {
+      var txt = "";
+      for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+      $("#ownerline").textContent = "كلمة المالك (راجعها وعدّلها قبل ما تسجلها): " + txt;
+    };
+    rec.onerror = function (e2) {
+      listening = false; $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك";
+      if (e2 && e2.error === "not-allowed") $("#ownerline").textContent = "الميكروفون ممنوع. اسمح بيه للموقع ده من إعدادات المتصفح.";
+    };
+    rec.onend = function () { listening = false; $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك"; idle(); };
+    stopAll(true);
+    CL.COUNCIL.forEach(function (c) { chips[c.id].querySelector(".mstate").textContent = "بيسمع"; });
+    $("#bigname").textContent = "المالك"; $("#bigstate").textContent = "بيتكلم…"; $("#big").style.background = "#14264a"; $("#big").textContent = "م";
+    try { rec.start(); listening = true; $("#mic").classList.add("on"); $("#mic").textContent = "🔴 وقّف"; } catch (e) { $("#ownerline").textContent = "المتصفح رفض يشغّل الميكروفون."; }
+  });
+
+  idle(); support();
+})();
+</script>
+</body>
+</html>
