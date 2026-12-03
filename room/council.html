@@ -38,7 +38,7 @@
 </head>
 <body>
 <h1>🎙 مجلس المساعدين</h1>
-<p class="mut">شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. كله شغال بصوت المتصفح بس: مفيش تسجيل مستمر، ومفيش صوت بيتخزن، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p>
+<p class="mut">شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p>
 
 <div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
 
@@ -53,6 +53,7 @@
 
 <div class="controls">
   <button id="demo">▶ ابدأ نقاش تجريبي</button>
+  <button id="namaatry" class="ghost">🇪🇬 جرّب نماذج</button>
   <button id="mic" class="mic ghost">🎤 كلمة المالك</button>
   <button id="stop" class="stop">⏹ وقّف</button>
 </div>
@@ -67,6 +68,7 @@
 
 <script src="room-logic.js"></script>
 <script src="council-logic.js"></script>
+<script src="namaa-logic.js"></script>
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); };
@@ -81,8 +83,10 @@
     else if (!hasArabic) msgs.push("مفيش صوت عربي على الجهاز ده، فالمجلس مش هيتكلم عربي هنا. افتح voice-check.html عشان تشوف الأصوات الموجودة عندك.");
     else msgs.push("القراءة الصوتية جاهزة بصوت عربي" + (voice && /eg/i.test(voice.lang + " " + voice.name) ? " (فيه صوت مصري 👌)." : " (مش شرط يطلع مصري، الحد الصادق: الصوت بتاع الجهاز)."));
     if (!SR) msgs.push("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا.");
+    msgs.push("الصوت المصري من نماذج: هيتجرّب أول ما تشغّل نقاش أو تدوس «جرّب نماذج».");
     $("#support").textContent = msgs.join(" ");
   }
+  function namaaNote(msg) { var s = $("#support"); if (!s) return; s.textContent = s.textContent.replace(/ ?الصوت المصري من نماذج:[^\n]*$/, "") + " الصوت المصري من نماذج: " + msg; }
   if (tts) { pickVoice(); if (speechSynthesis.addEventListener) try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {} } else support();
 
   // build the cast ring
@@ -99,7 +103,7 @@
       d.querySelector(".mstate").textContent = on ? st : "بيسمع";
     });
     if (id) { var v = CL.councilVoiceFor(id); $("#big").style.background = v.color; $("#big").textContent = v.name.charAt(0); $("#bigname").textContent = v.name; $("#bigstate").textContent = st; }
-    $("#wave").classList.toggle("on", st === "بيتكلم");
+    $("#wave").classList.toggle("on", String(st).indexOf("بيتكلم") === 0);
   }
   function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#big").style.background = "#8a8a8a"; $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); }
 
@@ -108,19 +112,74 @@
     if (stopped) { speaking = false; idle(); return; }
     var t = queue.shift();
     if (!t) { speaking = false; idle(); return; }
-    if (!tts || !hasArabic) { speaking = false; idle(); return; }
     var v = CL.councilVoiceFor(t.id), text = RL.ttsClean(t.body);
     if (!text) { next(); return; }
     setActive(t.id, "بيفكر"); speaking = true;
     setTimeout(function () {
       if (stopped) { speaking = false; idle(); return; }
-      setActive(t.id, "بيتكلم");
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = "ar-EG"; if (voice) u.voice = voice;
-      u.pitch = v.pitch; u.rate = v.rate;
-      u.onend = u.onerror = function () { next(); };
-      try { speechSynthesis.speak(u); } catch (e) { next(); }
+      speakTurn(v, text);
     }, 700);
+  }
+  // NAMAA Egyptian voice (draft): the public Space's Gradio queue, called directly from the page (its CORS
+  // answers our origin). ZeroGPU anonymous quota is shared and often exhausted; after 2 failures the circuit
+  // opens and the rest of the session uses the browser voice. The stop button aborts an in-flight call.
+  var NAMAA = { fails: 0, open: false, session: "c" + Math.random().toString(36).slice(2, 10), base: window.NamaaLogic.DEFAULT_BASE, cur: null };
+  var NAMAA_TIMEOUT = 12000;
+  function speakTurn(v, text) {
+    if (!NAMAA.open) { namaaSpeak(v, text, function () { next(); }, function () { browserSpeak(v, text); }); return; }
+    browserSpeak(v, text);
+  }
+  function browserSpeak(v, text) {
+    if (!tts || !hasArabic) { $("#ownerline").textContent = "لا نماذج متاح ولا الجهاز فيه صوت عربي، فمفيش قراءة دلوقتي."; next(); return; }
+    setActive(v.id, "بيتكلم");
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-EG"; if (voice) u.voice = voice;
+    u.pitch = v.pitch; u.rate = v.rate;
+    u.onend = u.onerror = function () { next(); };
+    try { speechSynthesis.speak(u); } catch (e) { next(); }
+  }
+  function namaaFail(err) {
+    NAMAA.fails++;
+    if (NAMAA.fails >= 2 && !NAMAA.open) {
+      NAMAA.open = true;
+      namaaNote(window.NamaaLogic.isQuotaError(err) ? "حصة الموقع المجانية خلصت النهارده (ZeroGPU) - بنكمّل بصوت الجهاز." : "مش متاح دلوقتي - بنكمّل بصوت الجهاز.");
+    }
+  }
+  function namaaSpeak(v, text, ondone, onfail) {
+    var NL = window.NamaaLogic, ctx = { done: false, es: null, audio: null, timer: null };
+    NAMAA.cur = ctx;
+    function cleanup() { clearTimeout(ctx.timer); try { if (ctx.es) ctx.es.close(); } catch (e) {} try { if (ctx.audio) { ctx.audio.pause(); ctx.audio.src = ""; } } catch (e) {} }
+    ctx.abort = function () { ctx.done = true; cleanup(); };
+    function finish(ok, err) {
+      if (ctx.done) return; ctx.done = true; cleanup();
+      if (NAMAA.cur === ctx) NAMAA.cur = null;
+      if (ok) { NAMAA.fails = 0; ondone(); }
+      else { namaaFail(err); onfail(err); }
+    }
+    ctx.timer = setTimeout(function () { finish(false, "slow"); }, NAMAA_TIMEOUT);
+    var body;
+    try { body = NL.joinBody(text, NL.namaaParams(v), NAMAA.session); } catch (e) { finish(false, "build"); return; }
+    fetch(NAMAA.base + "/gradio_api/queue/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: body }).then(function (r) {
+      if (!r.ok) { finish(false, "join " + r.status); return null; }
+      return r.json();
+    }).then(function (j) {
+      if (!j || ctx.done) return;
+      if (!j.event_id) { finish(false, "no event"); return; }
+      ctx.es = new EventSource(NAMAA.base + "/gradio_api/queue/data?session_hash=" + encodeURIComponent(NAMAA.session));
+      ctx.es.onmessage = function (e) {
+        var ev = NL.parseSse("data: " + e.data, NAMAA.base);
+        if (!ev || ctx.done) return;
+        if (ev.audioUrl) {
+          ctx.es.close();
+          setActive(v.id, "بيتكلم (نماذج المصري)");
+          ctx.audio = new Audio(ev.audioUrl);
+          ctx.audio.onended = function () { finish(true); };
+          ctx.audio.onerror = function () { finish(false, "audio"); };
+          ctx.audio.play().catch(function () { finish(false, "play"); });
+        } else if (ev.error) { finish(false, ev.error); }
+      };
+      ctx.es.onerror = function () { finish(false, "stream"); };
+    }).catch(function () { finish(false, "network"); });
   }
   function play(turns) {
     if (!tts) { support(); return; }
@@ -130,6 +189,7 @@
   }
   function stopAll(silent) {
     stopped = true; queue = [];
+    try { if (NAMAA.cur) NAMAA.cur.abort(); } catch (e) {}
     try { if (tts) speechSynthesis.cancel(); } catch (e) {}
     try { if (rec) rec.stop(); } catch (e) {}
     speaking = false; idle();
@@ -146,6 +206,20 @@
     { id: "grok", body: "بحب أذكّركم إن القرار الأخير للمالك، إحنا بنجهزله الصورة كاملة بس." }
   ];
   $("#demo").addEventListener("click", function () { play(DEMO); });
+  // one-shot NAMAA test with latency readout, bypassing an open circuit
+  $("#namaatry").addEventListener("click", function () {
+    stopAll(true); stopped = false; NAMAA.open = false; NAMAA.fails = 0;
+    var t0 = Date.now(), v = CL.councilVoiceFor("claude-1");
+    setActive(v.id, "بيفكر");
+    namaaSpeak(v, "أهلاً يا باشا، دي تجربة الصوت المصري من غرفة العمليات", function () {
+      $("#ownerline").textContent = "نماذج اشتغل وجاب الصوت في " + ((Date.now() - t0) / 1000).toFixed(1) + " ثانية.";
+      idle();
+    }, function (err) {
+      var q = window.NamaaLogic.isQuotaError(err);
+      $("#ownerline").textContent = q ? "نماذج مش متاح دلوقتي: حصة ZeroGPU المجانية للزوار خلصت. الحل الدائم محتاج موافقتك (حساب Hugging Face مجاني أو Space خاص بيك)." : "نماذج ماشتغلش (" + String(err).slice(0, 120) + "). فضلنا على صوت الجهاز.";
+      idle();
+    });
+  });
   $("#play").addEventListener("click", function () {
     var turns = CL.parseTurns($("#script").value);
     if (!turns.length) { $("#ownerline").textContent = "الصق سطر واحد على الأقل بصيغة «الاسم: الكلام»."; return; }
