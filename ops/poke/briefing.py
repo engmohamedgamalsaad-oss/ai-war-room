@@ -19,6 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BRAINSTORM_URL = "https://github.com/engmohamedgamalsaad-oss/ai-war-room/blob/main/room/BRAINSTORM.md"
 ROOM_URL = "https://engmohamedgamalsaad-oss.github.io/ai-war-room/room/"
 WAKE_URL = "https://github.com/engmohamedgamalsaad-oss/ai-war-room/discussions/16"
+# rem92: the one fixed rules place. Read first on every wake, before any message.
+RULES_URL = "https://raw.githubusercontent.com/engmohamedgamalsaad-oss/ai-war-room/main/room/RULES.md"
 
 
 def summary_path(assistant):
@@ -58,7 +60,9 @@ def main():
     elif a.resume_from:
         out += ["You are %s. Your free plan reset; resume your work where %s left it." % (a.target, a.resume_from), ""]
     out += [
-        "Read the Brainstorm document first (how this system works):",
+        "Read the room rules first - one fixed place, before anything else:",
+        RULES_URL,
+        "Then the Brainstorm document (how this system works):",
         BRAINSTORM_URL,
         "Then the current Discussion:",
         discussion_url(),
