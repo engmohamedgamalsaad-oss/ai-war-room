@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem53", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem54", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -683,14 +683,31 @@
   function execState() { return lsj("room-exec1", {}); }
   function execHash(t) { var a = 5381; t = String(t || ""); for (var i = 0; i < t.length; i++) a = (Math.imul(a, 33) + t.charCodeAt(i)) >>> 0; return a.toString(16); }
   function execBtn(m) {
-    var k = favKey(m), b = h("button", { class: "bexec", type: "button" });
-    function ui(st) { var sent = !!execState()[k]; b.disabled = st === "busy" || sent; b.classList.toggle("sent", sent); b.textContent = st === "busy" ? "جاري الإرسال…" : sent ? "✓ اتبعت" : st === "fail" ? "فشل، حاول تاني" : "نفذ الان"; b.title = sent ? "اتبعت طلب التنفيذ. مفيش تنفيذ قبل التأكيد" : "طلب تنفيذ الحل في الرسالة دي (محتاج تأكيد منك)"; }
+    var k = favKey(m), b = h("button", { class: "bexec", type: "button" }), peer = m.author && m.author !== "owner" && /^[a-z0-9-]{1,30}$/.test(m.author) ? m.author : null;
+    function stt() { var v = execState()[k]; return v && typeof v === "object" ? v : (v ? { r: v, d: v } : {}); }
+    function ui(st) {
+      var v = stt(), done = !!v.r && (!!v.d || !peer);
+      b.disabled = st === "busy" || done; b.classList.toggle("sent", done);
+      b.textContent = st === "busy" ? "جاري الإرسال…" : done ? "✓ اتبعت" : v.r ? "كمّل الإرسال للمساعد" : st === "fail" ? "فشل، حاول تاني" : "نفذ الان";
+      b.title = done ? "اتبعت موافقتك على التنفيذ" : "موافقة تنفيذ الحل في الرسالة دي";
+    }
+    function save(p) { var a = execState(); a[k] = Object.assign(stt(), p); lss("room-exec1", a); }
     b.addEventListener("click", function (e) {
       e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
-      if (!window.confirm("تبعت طلب تنفيذ للرسالة #" + m.id + "؟ ده طلب بس، مفيش حاجة هتتنفذ لحد ما تأكد على تيليجرام.")) return;
+      var nm = brName(m.author), h8 = execHash(m.body), v0 = stt();
+      if (!v0.r && !window.confirm("نفذ الحل في الرسالة #" + m.id + (peer ? " مع " + nm : "") + "؟ دي موافقتك من الصفحة وهتتبعت على طول" + (peer ? " ويتفتح نقاش خاص مع " + nm : "") + ".")) return;
       ui("busy");
-      brCall("/brainstorm/post", { thread: BR.thread, body: "[طلب تنفيذ] نفذ الان: الحل في الرسالة #" + m.id + " (" + brName(m.author) + ") بصمة النص " + execHash(m.body) + "\nده طلب من الصفحة وغير موثّق. مفيش تنفيذ قبل تأكيد المالك على تيليجرام." }).then(function (r) {
-        if (r.status === 200 && r.j && r.j.ok) { var a = execState(); a[k] = Date.now(); lss("room-exec1", a); ui(); setTimeout(brPoll, 800); } else ui("fail");
+      var tail = " بصمة النص " + h8 + ". دي موافقة المالك من الصفحة (جاية من مفتاح المالك في الصفحة بعد تأكيد في نافذة التأكيد).";
+      function toDm() {
+        if (!peer) { ui(); return; }
+        var q = String(m.body || "").replace(/\s+/g, " ").slice(0, 300);
+        brCall("/brainstorm/dm-send", { to: peer, body: "[موافقة تنفيذ من الصفحة] نفذ الان: الحل في الرسالة #" + m.id + " (" + nm + ") في موضوع \"" + (BR.topic || BR.thread) + "\" (thread " + BR.thread + ")." + tail + "\nالنص: " + q }).then(function (r) {
+          if (r.status === 200 && r.j && r.j.ok) { save({ d: Date.now() }); ui(); dmOpen(peer); } else ui("fail");
+        }, function () { ui("fail"); });
+      }
+      if (v0.r) { toDm(); return; }
+      brCall("/brainstorm/post", { thread: BR.thread, body: "[موافقة تنفيذ من الصفحة] نفذ الان: الحل في الرسالة #" + m.id + " (" + nm + ")." + tail + (peer ? "\nالتفاصيل في النقاش الخاص مع " + nm + " (DM: " + peer + ")." : "") }).then(function (r) {
+        if (r.status === 200 && r.j && r.j.ok) { save({ r: Date.now() }); setTimeout(brPoll, 800); toDm(); } else ui("fail");
       }, function () { ui("fail"); });
     });
     ui(); return b;
@@ -1306,7 +1323,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem53"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem54"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
