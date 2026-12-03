@@ -226,9 +226,44 @@
     return { voice: r.voice, hasArabic: r.hasArabic, arabicCount: r.arabicCount, egyptian: r.hasEgyptian };
   }
 
+  // ---- Egypt time everywhere (rem91) ----------------------------------------------------------
+  // The room shows every time in Cairo time, whatever the device or browser is set to. Two reasons:
+  // the owner asked for Egypt time, and a timestamp with no zone marker (SQLite's "YYYY-MM-DD HH:MM:SS")
+  // was being read as the device's local time, which showed the wrong hour on any device not set to Cairo.
+  var TZ = "Africa/Cairo";
+  function toDate(ts) {
+    if (ts instanceof Date) return isNaN(ts.getTime()) ? null : ts;
+    if (typeof ts === "number") return isFinite(ts) ? new Date(ts) : null;
+    var s = String(ts == null ? "" : ts).trim();
+    if (!s) return null;
+    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) s = s.replace(" ", "T") + "Z"; // no zone = UTC
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmtTime(ts) {
+    var d = toDate(ts); if (!d) return "";
+    try { return d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: TZ }); }
+    catch (e) { return d.toISOString().slice(11, 16); }
+  }
+  function fmtStamp(ts) {
+    var d = toDate(ts); if (!d) return "";
+    try { return d.toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: TZ }); }
+    catch (e) { return d.toISOString().slice(0, 16).replace("T", " "); }
+  }
+  function fmtDate(ts) {
+    var d = toDate(ts); if (!d) return "";
+    try { return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short", timeZone: TZ }); }
+    catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function cairoHour(ts) {
+    var d = toDate(ts); if (!d) return null;
+    try { return Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: TZ }).format(d)); } catch (e) { return null; }
+  }
+
   root.RoomLogic = {
     WRITE_API: WRITE_API, CATEGORY_IDS: CATEGORY_IDS, discussionPayload: discussionPayload,
     ttsClean: ttsClean, ttsSpeak: ttsSpeak, stripRefs: stripRefs, pickArabicVoice: pickArabicVoice, voiceReport: voiceReport, isArabicVoice: isArabicVoice,
+    TZ: TZ, toDate: toDate, fmtTime: fmtTime, fmtStamp: fmtStamp, fmtDate: fmtDate, cairoHour: cairoHour,
     OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,
