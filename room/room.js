@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem61", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem62", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -757,24 +757,37 @@
   function brToBottom() { var box = $("#bmsgs"); if (!box) return; var go = function () { box.scrollTop = box.scrollHeight; W().scrollTo(0, DOC().documentElement.scrollHeight); }; go(); requestAnimationFrame(go); setTimeout(go, 120); }
   // System/test messages (connector and wake-hook tests): kept out of the chat, the cache and favorites; shown only in a collapsed section.
   function isSys(m) { var t = String((m && m.body) || ""); return /ignore this message/i.test(t) || /^\s*connector test/i.test(t) || /^\s*test:\s*wake hook/i.test(t); }
-  var LIKE_RE = /^\s*\uD83D\uDC4D (like|unlike) #(\d+)\s*$/;
+  var LIKE_RE = /^\s*(?:\uD83D\uDC4D (like|unlike)|\uD83D\uDC4E (dislike|undislike)) #(\d+)\s*$/;
   function isLike(m) { return LIKE_RE.test(String((m && m.body) || "")); }
   function isHid(m) { return isSys(m) || isLike(m); }
-  // Likes are tiny room messages "👍 like #N" / "👍 unlike #N" from any key (owner or assistant). Count = distinct authors whose latest marker for N is "like".
+  // Votes are tiny room messages from any key: "👍 like #N", "👍 unlike #N", "👎 dislike #N", "👎 undislike #N".
+  // One vote per author per message: the author's latest marker wins (like and dislike replace each other; unlike/undislike clear the matching vote).
   function brLikeMap() {
-    var mp = {}; BR.msgs.forEach(function (m) { var x = LIKE_RE.exec(String(m.body || "")); if (!x) return; var t = x[2]; (mp[t] = mp[t] || {})[m.author] = x[1] === "like"; });
+    var mp = {};
+    BR.msgs.forEach(function (m) {
+      var x = LIKE_RE.exec(String(m.body || "")); if (!x) return; var t = x[3], op = x[1] || x[2], cur = (mp[t] = mp[t] || {})[m.author] || "";
+      if (op === "like") cur = "up"; else if (op === "dislike") cur = "down"; else if (op === "unlike" && cur === "up") cur = ""; else if (op === "undislike" && cur === "down") cur = "";
+      mp[t][m.author] = cur;
+    });
     return mp;
   }
+  function brVotes(id, mp) { var who = (mp || brLikeMap())[id] || {}, up = [], down = []; Object.keys(who).forEach(function (a) { if (who[a] === "up") up.push(a); else if (who[a] === "down") down.push(a); }); return { up: up, down: down, mine: who[BR.me] || "" }; }
   function brLikeRefresh() {
-    var mp = brLikeMap(), q = document.querySelectorAll(".blike");
+    var mp = brLikeMap(), q = document.querySelectorAll(".bvote");
     for (var i = 0; i < q.length; i++) {
-      var id = q[i].getAttribute("data-id"), who = mp[id] || {}, n = 0, mine = false;
-      Object.keys(who).forEach(function (a) { if (who[a]) { n++; if (a === BR.me) mine = true; } });
+      var id = q[i].getAttribute("data-id"), v = brVotes(id, mp), bl = q[i].querySelector(".blike"), bd = q[i].querySelector(".bdis"), cu = q[i].querySelector(".bcnt.up"), cd = q[i].querySelector(".bcnt.down");
       if (q[i].getAttribute("data-busy") === "1") continue;
-      q[i].textContent = (mine ? "👍 " : "👍 ") + (n ? n : "") + (n ? "" : "أعجبني"); q[i].classList.toggle("on", mine);
-      q[i].setAttribute("aria-pressed", mine ? "true" : "false"); q[i].setAttribute("data-n", n);
-      q[i].title = n ? "أعجبني: " + Object.keys(who).filter(function (a) { return who[a]; }).map(brName).join("، ") : "أعجبني";
+      bl.classList.toggle("on", v.mine === "up"); bd.classList.toggle("on", v.mine === "down");
+      bl.setAttribute("aria-pressed", v.mine === "up" ? "true" : "false"); bd.setAttribute("aria-pressed", v.mine === "down" ? "true" : "false");
+      cu.textContent = v.up.length; cu.style.display = v.up.length ? "" : "none"; cd.textContent = v.down.length; cd.style.display = v.down.length ? "" : "none";
     }
+  }
+  function brVoteList(id) {
+    var v = brVotes(id), sh = $("#sheet"); sh.textContent = "";
+    function sec(t, arr) { var box = h("div", { class: "favitem" }, [h("div", { class: "favmeta", text: t + " (" + arr.length + ")" }), h("div", { class: "favbody", text: arr.length ? arr.map(brName).join("، ") : "لا أحد" })]); return box; }
+    sh.appendChild(h("h3", { text: "التقييمات على رسالة #" + id })); sh.appendChild(h("div", { class: "favlist" }, [sec("👍 أعجبني", v.up), sec("👎 لم يعجبني", v.down)]));
+    sh.appendChild(h("div", { class: "btns" }, [h("button", { class: "btn", onclick: closeSheet, text: "إغلاق" })]));
+    $("#ov").classList.add("show");
   }
   function qBtn(m) {
     var peer = m.author && m.author !== "owner" && /^[a-z0-9-]{1,30}$/.test(m.author) ? m.author : null; if (!peer) return null;
@@ -791,24 +804,30 @@
     return b;
   }
   function likeBtn(m) {
-    var b = h("button", { class: "blike", type: "button", "data-id": String(m.id), "aria-label": "أعجبني" });
-    b.addEventListener("click", function (e) {
-      e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
-      if (b.getAttribute("data-busy") === "1") return;
-      var was = b.classList.contains("on"), n = parseInt(b.getAttribute("data-n") || "0", 10) || 0;
-      b.setAttribute("data-busy", "1"); b.classList.toggle("on", !was); b.textContent = "👍 " + Math.max(0, n + (was ? -1 : 1));
-      if (!was) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); likeBurst(b); }
-      brCall("/brainstorm/post", { thread: BR.thread, body: "\uD83D\uDC4D " + (was ? "unlike" : "like") + " #" + m.id }).then(function (r) {
-        b.removeAttribute("data-busy");
-        if (r.status === 200 && r.j && r.j.ok) { brPoll(); setTimeout(brPoll, 1200); } else { toast("ما اتسجلش الإعجاب"); brLikeRefresh(); }
-      }, function () { b.removeAttribute("data-busy"); toast("ما اتسجلش الإعجاب"); brLikeRefresh(); });
-    });
-    return b;
+    var wrap = h("span", { class: "bvote", "data-id": String(m.id) });
+    var bl = h("button", { class: "blike", type: "button", "aria-label": "أعجبني", text: "👍 أعجبني" }), bd = h("button", { class: "bdis", type: "button", "aria-label": "لم يعجبني", text: "👎 لم يعجبني" });
+    var cu = h("button", { class: "bcnt up", type: "button", "aria-label": "مين أعجبه", style: "display:none", onclick: function (e) { e.stopPropagation(); brVoteList(String(m.id)); } }), cd = h("button", { class: "bcnt down", type: "button", "aria-label": "مين لم يعجبه", style: "display:none", onclick: function (e) { e.stopPropagation(); brVoteList(String(m.id)); } });
+    function vote(kind, btn) {
+      return function (e) {
+        e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+        if (wrap.getAttribute("data-busy") === "1") return;
+        var mine = brVotes(String(m.id)).mine, undo = mine === kind, op = kind === "up" ? (undo ? "\uD83D\uDC4D unlike" : "\uD83D\uDC4D like") : (undo ? "\uD83D\uDC4E undislike" : "\uD83D\uDC4E dislike");
+        wrap.setAttribute("data-busy", "1"); bl.classList.toggle("on", !undo && kind === "up"); bd.classList.toggle("on", !undo && kind === "down");
+        if (!undo) { btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop"); likeBurst(btn, kind === "up" ? ["\uD83D\uDC4D", "\u2728"] : ["\uD83D\uDC4E", "\uD83D\uDCA8"]); }
+        brCall("/brainstorm/post", { thread: BR.thread, body: op + " #" + m.id }).then(function (r) {
+          wrap.removeAttribute("data-busy");
+          if (r.status === 200 && r.j && r.j.ok) { brPoll(); setTimeout(brPoll, 1200); } else { toast("ما اتسجلش التقييم"); brLikeRefresh(); }
+        }, function () { wrap.removeAttribute("data-busy"); toast("ما اتسجلش التقييم"); brLikeRefresh(); });
+      };
+    }
+    bl.addEventListener("click", vote("up", bl)); bd.addEventListener("click", vote("down", bd));
+    wrap.appendChild(bl); wrap.appendChild(cu); wrap.appendChild(bd); wrap.appendChild(cd);
+    return wrap;
   }
-  function likeBurst(b) {
+  function likeBurst(b, gl) {
     try {
       var r = b.getBoundingClientRect(), box = h("div", { class: "lkburst", style: "left:" + (r.left + r.width / 2) + "px;top:" + (r.top + r.height / 2) + "px" });
-      ["👍", "✨", "👍", "✨", "👍"].forEach(function (t, i) { box.appendChild(h("span", { style: "--dx:" + ((i - 2) * 16) + "px;--d:" + (i * 40) + "ms", text: t })); });
+      var g = gl || ["\uD83D\uDC4D", "\u2728"]; [g[0], g[1], g[0], g[1], g[0]].forEach(function (t, i) { box.appendChild(h("span", { style: "--dx:" + ((i - 2) * 16) + "px;--d:" + (i * 40) + "ms", text: t })); });
       DOC().body.appendChild(box); setTimeout(function () { box.remove(); }, 1100);
     } catch (e) {}
   }
@@ -839,7 +858,7 @@
   // Floating "jump to last message" arrow: shown only when the chat is scrolled away from the bottom, sits just above the composer, centred on the chat column.
   function brJumpUI() {
     var box = $("#bmsgs"), comp = document.querySelector(".bcomp"), b = $("#bjump"), nb = $("#bnew");
-    if (!box || !comp || state.view !== "brain") { if (b) b.style.display = "none"; if (nb) nb.style.display = "none"; return; }
+    var ovs = $("#ov"); if (!box || !comp || state.view !== "brain" || (ovs && ovs.classList.contains("show")) || document.getElementById("dmp")) { if (b) b.style.display = "none"; if (nb) nb.style.display = "none"; return; }
     if (!b) {
       b = h("button", { id: "bjump", class: "bjump", type: "button", "aria-label": "آخر رسالة", title: "آخر رسالة", text: "↓", onclick: function () { brGoLast(); } });
       DOC().body.appendChild(b);
@@ -1426,7 +1445,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem61"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem62"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
