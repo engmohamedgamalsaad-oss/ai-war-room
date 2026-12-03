@@ -1,7 +1,7 @@
 #!/bin/bash
 # usage: poke.sh N   ChatGPT poke for chatgpt-N. Browser lease id for that target is in ./leases/gN.
 # Needs ./pk.txt (poke prompt). Prints "sent N" or FAIL-*.
-N=$1; L=$(cat ./leases/g$N); P=$(cat ./pk.txt | sed "s/chatgpt-N/chatgpt-$N/")
+N=$1; L=$(cat ./leases/g$N); P=$(cat "${POKE_PROMPT:-./pk.txt}" | sed "s/chatgpt-N/chatgpt-$N/")
 tools cloud_browser navigate --lease-id $L --url https://chatgpt.com/ >/dev/null; sleep 12
 T=$(tools cloud_browser find --lease-id $L --query 'chat message input textbox' --json | jq -r '[.[]|select(.role=="textbox")][0].ref')
 tools cloud_browser click --lease-id $L --ref $T >/dev/null
