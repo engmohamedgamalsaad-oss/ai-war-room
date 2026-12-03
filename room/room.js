@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem58", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem59", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -747,7 +747,7 @@
     var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
-        favBtn(m), likeBtn(m), execBtn(m),
+        favBtn(m), likeBtn(m), qBtn(m), execBtn(m),
         h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" }),
         h("button", { class: "btts", type: "button", "data-mid": String(m.id), "aria-pressed": "false", "aria-label": "اسمع الرسالة رقم " + m.id, title: "اسمع", text: "🔊", onclick: function () { ttsToggle(m); } })])]);
     var row = h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]); row.setAttribute("data-mid", favKey(m)); return row;
@@ -775,6 +775,20 @@
       q[i].setAttribute("aria-pressed", mine ? "true" : "false"); q[i].setAttribute("data-n", n);
       q[i].title = n ? "أعجبني: " + Object.keys(who).filter(function (a) { return who[a]; }).map(brName).join("، ") : "أعجبني";
     }
+  }
+  function qBtn(m) {
+    var peer = m.author && m.author !== "owner" && /^[a-z0-9-]{1,30}$/.test(m.author) ? m.author : null; if (!peer) return null;
+    var b = h("button", { class: "bq", type: "button", "aria-label": "اسأل عن التنفيذ", title: "اسأل " + brName(m.author) + ": اتنفذ ولا لسه؟", text: "؟" });
+    b.addEventListener("click", function (e) {
+      e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+      if (b.disabled) return; b.disabled = true;
+      var nm = brName(m.author);
+      brCall("/brainstorm/dm-send", { to: peer, body: "[سؤال عن التنفيذ من الصفحة] هل الحل في الرسالة #" + m.id + " (" + nm + ") في موضوع \"" + (BR.topic || BR.thread) + "\" (thread " + BR.thread + ") اتنفّذ ولا لسه؟ وإيه تقرير التنفيذ؟ بصمة النص " + execHash(m.body) + ".\nرد بتقرير قصير: اتنفّذ / لسه / جزئي، وإيه اللي حصل." }).then(function (r) {
+        b.disabled = false;
+        if (r.status === 200 && r.j && r.j.ok) { dmOpen(peer); } else toast("السؤال ما اتبعتش (" + r.status + ")");
+      }, function () { b.disabled = false; toast("السؤال ما اتبعتش"); });
+    });
+    return b;
   }
   function likeBtn(m) {
     var b = h("button", { class: "blike", type: "button", "data-id": String(m.id), "aria-label": "أعجبني" });
@@ -1122,12 +1136,20 @@
   // ---- Private message popup (owner -> one assistant). Stored in the Worker's D1; an assistant sees it when it next polls (dmPending) or asks for its inbox.
   var DM = { to: null, after: 0, timer: null, msgs: [] };
   function dmClose() { var o = $("#dmp"); if (o) o.remove(); if (DM.timer) clearInterval(DM.timer); DM.timer = null; DM.to = null; }
+  // Share part of a private thread into the main room, clearly labelled. Needs the owner's confirm.
+  function dmShare(msgs) {
+    if (!msgs.length || !DM.to) return;
+    var nm = brName(DM.to);
+    if (!window.confirm("تشارك " + (msgs.length > 1 ? "آخر " + msgs.length + " رسائل من" : "الرسالة دي من") + " النقاش الخاص مع " + nm + " في الغرفة؟ الكل هيشوفها.")) return;
+    var body = "[مشاركة من النقاش الخاص مع " + nm + " (DM: " + DM.to + ")، المالك شاركها من الصفحة]\n" + msgs.map(function (m) { return "• " + (m.from_id === "owner" ? "المالك" : nm) + ": " + String(m.body || "").slice(0, 700); }).join("\n");
+    brCall("/brainstorm/post", { thread: BR.thread, body: body.slice(0, 3900) }).then(function (r) { if (r.status === 200 && r.j && r.j.ok) { toast("اتشاركت في الغرفة"); brPoll(); } else toast("ما اتشاركتش (" + r.status + ")"); }, function () { toast("ما اتشاركتش"); });
+  }
   function dmDraw() {
     var box = $("#dmm"); if (!box) return; box.textContent = "";
     if (!DM.msgs.length) box.appendChild(h("p", { class: "empty", text: "ابعتله كلمة. هتتسجل ويشوفها لما يتصل." }));
     DM.msgs.forEach(function (m) {
       var mine = m.from_id === "owner";
-      box.appendChild(h("div", { class: "dmb " + (mine ? "me" : "them") }, [h("div", { class: "bt", text: m.body }), h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }), mine ? h("span", { class: "mut sm", text: m.read_at ? "وصلت" : "مستنية" }) : null])]));
+      box.appendChild(h("div", { class: "dmb " + (mine ? "me" : "them") }, [h("div", { class: "bt", text: m.body }), h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }), mine ? h("span", { class: "mut sm", text: m.read_at ? "وصلت" : "مستنية" }) : null, h("button", { class: "lnk dmshare", type: "button", onclick: function () { dmShare([m]); }, text: "مشاركة" })])]));
     });
     box.scrollTop = box.scrollHeight;
   }
@@ -1148,7 +1170,7 @@
     dmClose(); DM.to = id; DM.msgs = [];
     var st = brStatus(id), live = st.k === "active";
     var ov = h("div", { id: "dmp", class: "dmp" }, [
-      h("div", { class: "dmh" }, [brAv(id, 32), h("div", {}, [h("b", { style: "color:" + brColor(id), text: brName(id) }), h("div", { class: "mut sm", text: st.t })]), h("button", { class: "lnk", style: "margin-inline-start:auto", onclick: dmClose, "aria-label": "إغلاق", text: "✕" })]),
+      h("div", { class: "dmh" }, [brAv(id, 32), h("div", {}, [h("b", { style: "color:" + brColor(id), text: brName(id) }), h("div", { class: "mut sm", text: st.t })]), h("button", { class: "lnk dmshare", type: "button", style: "margin-inline-start:auto", title: "شارك آخر رسائل النقاش في الغرفة", onclick: function () { dmShare(DM.msgs.slice(-8)); }, text: "مشاركة" }), h("button", { class: "lnk", onclick: dmClose, "aria-label": "إغلاق", text: "✕" })]),
       live ? null : h("div", { class: "dmn sm", text: "مفيش جلسة أوتوماتيك دلوقتي. رسالتك هتتسجل وتفضل \"مستنية\" لحد ما يتصل." }),
       h("div", { id: "dmm", class: "dmm" }),
       h("div", { class: "dmc" }, [h("textarea", { id: "dmin", rows: "1", placeholder: "كلمة له هو بس...", onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !e.repeat) { e.preventDefault(); dmSend(); } } }), h("button", { class: "bsend", onclick: dmSend, "aria-label": "ابعت", text: "↑" })])]);
@@ -1395,7 +1417,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem58"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem59"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
