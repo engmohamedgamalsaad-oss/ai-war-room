@@ -530,7 +530,7 @@ body.pip-active{overflow:hidden}
 /* message id: tiny corner label so assistants' "#222" references are findable (owner ask); real D1 id, pending bubbles have none */
 .bid{font-size:9px;opacity:.55;direction:ltr;unicode-bidi:isolate}
 
-/* rem51: header scrolls away, logo button sits in the header, no left gutter */
+/* rem52: header scrolls away, logo button sits in the header, no left gutter */
 header,body.inbrain header{position:static!important}
 body.float-inhead header .hr>.logo{display:none!important}
 .bfloat.inhead{position:static!important;top:auto!important;left:auto!important;margin:0!important;width:44px;height:44px;min-width:44px!important;min-height:44px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;flex:0 0 44px;order:-1;display:flex!important;position:relative!important}
@@ -538,7 +538,7 @@ body.float-inhead header .hr>.logo{display:none!important}
 .bfloat.inhead .bfbadge{top:-4px;right:auto;left:-4px}
 body.inbrain #bmsgs{padding-left:10px!important}
 
-/* rem51: the whole page scrolls (header goes away with the content), composer stays pinned at the bottom */
+/* rem52: the whole page scrolls (header goes away with the content), composer stays pinned at the bottom */
 body.inbrain .bwrap .bchat{height:auto!important;min-height:calc(100dvh - 12px)!important}
 body.inbrain .bwrap .bms,body.inbrain #bmsgs{overflow:visible!important;max-height:none!important;flex:1 0 auto!important}
 body.inbrain .bhead{position:static!important}
@@ -549,7 +549,7 @@ body.inbrain header .ib{width:30px!important;height:30px!important;font-size:13p
 body.inbrain header .ttl b{font-size:13px!important;-webkit-line-clamp:1!important;line-height:1.2!important}
 
 
-/* rem51: navy gradient, faint pattern, glass composer */
+/* rem52: navy gradient, faint pattern, glass composer */
 :root[data-theme=dark] body{background:
  url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22220%22%20height%3D%22220%22%20viewBox%3D%22-20%20-20%20220%20220%22%20fill%3D%22none%22%20stroke%3D%22%239fb6e8%22%20stroke-opacity%3D%22.13%22%20stroke-width%3D%221%22%20stroke-linecap%3D%22round%22%3E%0A%3Cg%20opacity%3D%221%22%3E%0A%3Cpath%20d%3D%22M10%2040%20H50%20L62%2052%20H100%22/%3E%3Ccircle%20cx%3D%22104%22%20cy%3D%2252%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2240%22%20r%3D%222.5%22/%3E%0A%3Cpath%20d%3D%22M120%2020%20L140%2040%20L170%2030%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2220%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2240%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22170%22%20cy%3D%2230%22%20r%3D%223%22/%3E%0A%3Cpath%20d%3D%22M30%20120%20V150%20H70%22/%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%22120%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%2274%22%20cy%3D%22150%22%20r%3D%222.5%22/%3E%0A%3Cpath%20d%3D%22M110%20110%20L130%20130%20L160%20120%20M130%20130%20L125%20160%22/%3E%3Ccircle%20cx%3D%22110%22%20cy%3D%22110%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%22120%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22125%22%20cy%3D%22160%22%20r%3D%223%22/%3E%0A%3Cpath%20d%3D%22M85%2085%20q0%20-8%208%20-8%20q-8%200%20-8%20-8%20q0%208%20-8%208%20q8%200%208%208z%22%20fill%3D%22%239fb6e8%22%20fill-opacity%3D%22.11%22%20stroke%3D%22none%22/%3E%0A%3Cpath%20d%3D%22M150%2080%20q0%20-5%205%20-5%20q-5%200%20-5%20-5%20q0%205%20-5%205%20q5%200%205%205z%22%20fill%3D%22%239fb6e8%22%20fill-opacity%3D%22.07%22%20stroke%3D%22none%22/%3E%0A%3Crect%20x%3D%2240%22%20y%3D%2270%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%223%22/%3E%3Cpath%20d%3D%22M47%2070%20v-6%20M47%2084%20v6%20M40%2077%20h-6%20M54%2077%20h6%22/%3E%0A%3C/g%3E%3C/svg%3E") 0 0/220px 220px repeat,
  radial-gradient(900px 520px at 85% -5%,rgba(50,85,170,.2),transparent 60%),
@@ -567,10 +567,10 @@ html[data-theme=dark] body.inbrain .bcomp .bbox textarea,html[data-theme=dark] b
 @media (prefers-reduced-motion:reduce){html[data-theme=dark] body.inbrain .bcomp .bbox{animation:none!important}}
 
 
-/* rem51: owner bubbles, slightly different shade (night mode) */
+/* rem52: owner bubbles, slightly different shade (night mode) */
 html[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#3d5d9c 0%,#35538a 50%,#2e4a7d 100%)!important}
 
-/* rem51: header drawer */
+/* rem52: header drawer */
 header,body.inbrain header{position:fixed!important;top:0;left:0;right:0;z-index:40;transform:translateY(-100%);will-change:transform}
 body{overscroll-behavior-y:contain}
 body.hdr-pinned{padding-top:var(--hdr-h,100px)}
@@ -585,7 +585,7 @@ body:not(.hdr-pinned){padding-top:calc(34px + env(safe-area-inset-top))}
 header,body.inbrain header{padding-top:calc(4px + env(safe-area-inset-top))!important}
 body.hdr-open:not(.hdr-pinned)::after{content:"";position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.12);pointer-events:none}
 
-/* rem51: compact header: row 1 = logo, name, ADM, pin, round buttons; row 2 = discussion control and member circles */
+/* rem52: compact header: row 1 = logo, name, ADM, pin, round buttons; row 2 = discussion control and member circles */
 header .hr{flex-wrap:wrap!important;gap:3px!important;align-items:center}
 header .hr>.sp{display:none!important}
 header .hr>.bfloat{order:0!important}
@@ -598,15 +598,15 @@ header .hr>#filesb,header .hr>#favb,header .hr>#newd,header .hr>#discb,header .h
 header .hr>.ib{width:28px!important;height:28px!important;font-size:12px!important;flex:0 0 28px!important}
 header .hr>.bstrip{order:20!important;flex:1 1 100%!important;max-width:100%!important}
 
-/* rem51: wide screens: centred chat column */
+/* rem52: wide screens: centred chat column */
 @media(min-width:900px){body.inbrain main{max-width:1100px!important;margin-inline:auto!important;width:100%}}
 
-/* rem51: own bubbles: vivid saturated blue gradient, distinct from assistants */
+/* rem52: own bubbles: vivid saturated blue gradient, distinct from assistants */
 html .bmsg.me .bub{background:linear-gradient(135deg,#2272f0 0%,#1a5cd8 55%,#1648b8 100%)!important;color:#fff!important}
 html[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#3a8cff 0%,#2670ee 55%,#1b58d0 100%)!important;color:#fff!important}
 html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html[data-theme=dark] .bmsg.me .bm2,html[data-theme=dark] .bmsg.me .bm2 .lnk{color:rgba(255,255,255,.9)!important}
 
-/* rem51: favorites */
+/* rem52: favorites */
 .bfav{background:none!important;border:0!important;color:inherit;font-size:17px;line-height:1;padding:0 6px;min-width:30px;min-height:30px;cursor:pointer;opacity:.85}
 .bfav.on{color:#f5b301!important;opacity:1}
 header #favb{color:#f5b301}
@@ -617,3 +617,7 @@ header #favb{color:#f5b301}
 .favitem .btns{margin-top:8px}
 @keyframes favflash{0%,60%{box-shadow:0 0 0 3px #f5b301}100%{box-shadow:0 0 0 0 transparent}}
 .bmsg.favflash .bub{animation:favflash 2.2s ease-out}
+
+.bexec{background:rgba(255,255,255,.16);border:1px solid currentColor;color:inherit;border-radius:99px;font-size:12px;font-weight:700;padding:2px 10px;min-height:28px;cursor:pointer;font-family:inherit}
+.bexec.sent{opacity:.8;background:rgba(40,160,90,.28)}
+.bexec:disabled{cursor:default}
