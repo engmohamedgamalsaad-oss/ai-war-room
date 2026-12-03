@@ -39,6 +39,11 @@ assert.strictEqual(CL.clipFor("musa", CL.CLIPS[1].text).src, "audio/musa-ahmed.m
 assert.strictEqual(CL.clipFor("chatgpt-2", "  " + CL.CLIPS[3].text + "\n").src, "audio/chat-mariam.mp3");
 assert.strictEqual(CL.clipFor("claude-1", CL.CLIPS[3].text), null); // wrong speaker
 assert.strictEqual(CL.clipFor("gemini", "جملة تانية"), null);
+// Claude = Sarah: only for its own fixed line
+assert.strictEqual(CL.clipFor("claude-1", CL.CLIPS[4].text).src, "audio/claude-sarah.mp3");
+assert.strictEqual(CL.clipFor("claude-2", " " + CL.CLIPS[4].text + " ").voice, "Sarah");
+assert.strictEqual(CL.clipFor("claude-1", CL.CLIPS[1].text), null); // Musa's line, not Claude's
+assert.strictEqual(CL.CLIPS[4].id, "claude");
 CL.CLIPS.forEach(function (c) { assert.ok(require("fs").existsSync(require("path").join(__dirname, "..", "room", c.src)), c.src); });
 
 console.log("council tests passed");
