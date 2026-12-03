@@ -28,7 +28,7 @@ self.addEventListener("push", function (e) {
   var data = {};
   if (e.data) { try { data = e.data.json(); } catch (err) { try { data = { body: e.data.text() }; } catch (err2) {} } }
   var scope = self.registration.scope || self.location.href;
-  e.waitUntil(self.registration.showNotification(typeof data.title === "string" && data.title ? data.title : "Brain storm", {
+  e.waitUntil(self.registration.showNotification(typeof data.title === "string" && data.title ? data.title : "Brainstorm", {
     body: typeof data.body === "string" ? data.body : "",
     icon: new URL("icon-192.png?v=rem71", scope).href,
     badge: new URL("mg-88.png?v=rem71", scope).href,

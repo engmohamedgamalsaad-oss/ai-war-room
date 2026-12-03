@@ -106,7 +106,7 @@
       var emerg = L.sortRecent(state.data.discussions.filter(function (d) { return d.category === "الطوارئ" && L.isOpen(d); }));
       var tasks = L.sortRecent(open.filter(function (i) { return i.kind !== "discussion" && i.kind !== "pull" && !L.needsOwner(i); }));
       var chatCard = h("div", { class: "card click" }, [
-        h("div", { class: "ch" }, [h("span", { class: "ic", text: "🧠" }), h("h3", { text: "الدردشة Brain storm" })]),
+        h("div", { class: "ch" }, [h("span", { class: "ic", text: "🧠" }), h("h3", { text: "الدردشة Brainstorm" })]),
         h("p", { class: "note", text: "الشات الجماعي بينك وبين المساعدين. الغرفة متاحة من هنا." }),
         h("button", { class: "btn pr", text: "افتح الغرفة 🧠" })]);
       chatCard.addEventListener("click", function () { go("brain"); });
@@ -321,7 +321,7 @@
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
-  var BR = { seen: {}, pend: [], noTypeUntil: 0, collapsed: false, sessionNew: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false, lastNew: 0, discuss: false, to: null, atArm: null };
+  var BR = { seen: {}, pend: [], noTypeUntil: 0, collapsed: false, sessionNew: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "Brainstorm", thread: "general", threads: [], panel: false, lastNew: 0, discuss: false, to: null, atArm: null };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
   var BR_PAL = {
@@ -534,7 +534,7 @@
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = ink; ctx.font = "700 34px Cairo, Tahoma, sans-serif";
-    vpipLine(ctx, BR.topic || "Brain storm", X, 54, W - 200);
+    vpipLine(ctx, BR.topic || "Brainstorm", X, 54, W - 200);
     if (BR.sessionNew > 0) {
       ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(52, 44, 34, 0, 7); ctx.fill();
       ctx.fillStyle = dark ? "#060d1f" : "#fffdf7"; ctx.font = "700 32px Cairo, Tahoma, sans-serif"; ctx.textAlign = "center";
@@ -784,7 +784,7 @@
   // Deep link: #brain&thread=<thread>&msg=<id>. Switches to the thread, loads the whole thread if the message is older than the 40 drawn, scrolls and highlights.
   function favTime(f) { return +f.saved || Date.parse(f.ts) || 0; }
   function favLink(f) { return location.origin + location.pathname + "#brain&thread=" + encodeURIComponent(String(f.thread)) + "&msg=" + encodeURIComponent(String(f.id)); }
-  function favThreadName(f) { var t = (BR.threads || []).filter(function (x) { return String(x.thread) === String(f.thread); })[0]; return (t && t.title) || f.topic || (String(f.thread) === "general" ? "العصف الذهني" : String(f.thread)); }
+  function favThreadName(f) { var t = (BR.threads || []).filter(function (x) { return String(x.thread) === String(f.thread); })[0]; return (t && t.title) || f.topic || (String(f.thread) === "general" ? "Brainstorm" : String(f.thread)); }
   function favJump(f) {
     closeSheet();
     if (!writeReady()) { toast("ادخل بمفتاح المالك الأول وبعدين افتح الرابط"); return; }
@@ -982,7 +982,7 @@
     var hd = $("header"), bh = $(".bhead"); if (bh && hd) bh.style.top = hd.offsetHeight + "px"; a11y();
     if (hd && !BR.hdObs && window.ResizeObserver) { BR.hdObs = new ResizeObserver(function () { if (!BR.collapsed) DOC().documentElement.style.setProperty("--room-header", hd.offsetHeight + "px"); }); BR.hdObs.observe(hd); }
     if (hd && !BR.collapsed) DOC().documentElement.style.setProperty("--room-header", hd.offsetHeight + "px");
-    var ht = $("header .ttl b"); if (ht && state.view === "brain") ht.textContent = BR.topic || "Brain storm";
+    var ht = $("header .ttl b"); if (ht && state.view === "brain") ht.textContent = BR.topic || "Brainstorm";
     var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;
     var strip = $("#bstrip"); if (!strip) return;
     var sig = brRoster().map(function (r) { return r.id + brStatus(r.id).k + (BR.members[r.id] && BR.members[r.id].typing ? "t" : ""); }).join(",") + "|" + BR.card + "|" + (BR.discuss ? "d1" : "d0");
@@ -1038,8 +1038,8 @@
           BR.drawn = false; brDraw(); BR.drawn = true; if (!wasNear) W().scrollTo(0, keepY);
         }
       }
-      BR.threads = r.j.threads || BR.threads;
-      var prevMe = BR.me; BR.me = r.j.me || BR.me; if (BR.me !== prevMe) acctUI(); BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
+      BR.threads = (r.j.threads || BR.threads).map(function (x) { return x && x.title === "العصف الذهني" ? Object.assign({}, x, { title: "Brainstorm" }) : x; });
+      var prevMe = BR.me; BR.me = r.j.me || BR.me; if (BR.me !== prevMe) acctUI(); BR.now = r.j.now || null; BR.topic = (r.j.topic === "العصف الذهني" ? "Brainstorm" : r.j.topic) || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "Brainstorm"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
       var fresh = srv.filter(function (m) { if (BR.seen[m.id]) return false; BR.seen[m.id] = 1; return true; }); // two overlapping polls can return the same rows
       if (BR.drawn && (BR.collapsed || (VPIP.on && document.hidden))) { BR.sessionNew += fresh.filter(function (m) { return m.author !== BR.me && !isHid(m); }).length; brFloatUI(); }
@@ -1335,7 +1335,7 @@
   var NAV = [["brain", "💬", "الغرفة"], ["home", "🏠", "الرئيسية"], ["decisions", "⚖️", "القرارات"], ["tasks", "✅", "المهام"]];  function go(v) { if (v === "talks") v = "brain"; var changed = state.view !== v; state.view = v; try { if (changed) history.pushState({ v: v }, "", "#" + v); else history.replaceState({ v: v }, "", "#" + v); } catch (e) {} render(); window.scrollTo(0, 0); }
   function nav() {
     var side = $("#side"); side.textContent = "";
-    side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "Brain storm" })]), h("button", { class: "sideclose", "aria-label": "إغلاق القائمة", title: "إغلاق القائمة", onclick: function () { document.dispatchEvent(new CustomEvent("side-close")); }, text: "✕" })]));
+    side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "Brainstorm" })]), h("button", { class: "sideclose", "aria-label": "إغلاق القائمة", title: "إغلاق القائمة", onclick: function () { document.dispatchEvent(new CustomEvent("side-close")); }, text: "✕" })]));
     side.appendChild(h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" }));
     side.appendChild(h("button", { class: "nb", id: "ntf", type: "button", "aria-pressed": "false", onclick: pushToggle }));
     pushMark();
