@@ -5,28 +5,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مجلس المساعدين - غرفة العمليات</title>
 <style>
-  :root{--ink:#14264a;--bd:rgba(189,140,77,.38);--mut:#667085}
-  body{font-family:Tahoma,Arial,sans-serif;background:#f4efe4;color:var(--ink);margin:0;padding:18px;line-height:1.9}
+  :root{--ink:#14264a;--bd:rgba(189,140,77,.38);--mut:#667085;--bg:#f4efe4;--card:#fff;--btn:#14264a;--btntx:#fff;--pbg:#fbf7ec;--ptx:#14264a;--pbd:#e6d7ae;--pav:#fff;--pmut:#667085;--tlbg:#faf6ea;--inbg:#fffdf7}
+  html[data-theme=dark]{--ink:#e8edf7;--bd:#26324d;--mut:#9fb0cc;--bg:#0b1220;--card:#111a2e;--btn:#f0c878;--btntx:#14264a;--pbg:#0f172a;--ptx:#f8fafc;--pbd:#1e293b;--pav:#1e293b;--pmut:#cbd5e1;--tlbg:#1b2540;--inbg:#0f172a}
+  html,body{min-height:100dvh}
+  body{font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:12px 14px calc(18px + env(safe-area-inset-bottom));line-height:1.9;box-sizing:border-box}
+  .top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 6px}
+  .top h1{flex:1;margin:0;font-size:18px}
+  .top button{min-width:42px;padding:6px 10px;background:transparent;color:var(--ink);border:1px solid var(--bd);font-size:18px}
+  details.about{margin:4px 0}details.about summary{cursor:pointer;font-size:13px;opacity:.8}
   h1{font-size:20px;margin:0 0 6px}
   .mut{opacity:.75;font-size:13px}
-  .card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:10px 0}
-  button{font:inherit;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:8px 16px;min-height:40px}
-  button.ghost{background:transparent;color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:10px 0}
+  button{font:inherit;cursor:pointer;border:1px solid var(--btn);background:var(--btn);color:var(--btntx);border-radius:10px;padding:8px 16px;min-height:40px}
+  button.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
   button.stop{background:#c0392b;border-color:#c0392b}
   button:focus-visible{outline:3px solid #b98a3f;outline-offset:2px}
   /* ring look (from the claude-2 / PR 28 council draft, picked as best ring by Musa in room #363-#365):
      dark panel, assistants on a circle with colored borders, the speaker moves to the center with a glow */
-  .ringcard{background:#0f172a;color:#f8fafc;border-color:#1e293b;padding:10px 8px 14px}
+  .ringcard{background:var(--pbg);color:var(--ptx);border-color:var(--pbd);padding:10px 8px 14px}
   .ring{position:relative;height:470px;max-width:520px;margin:0 auto;direction:ltr}
   .member{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;transition:opacity .35s}
-  .av{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;border:4px solid var(--c);background:#1e293b!important;transition:transform .3s,opacity .3s}
+  .av{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;border:4px solid var(--c);background:var(--pav)!important;color:var(--ptx)!important;transition:transform .3s,opacity .3s}
   .member.on{opacity:.3}
   .mname{font-size:12px;font-weight:700;text-align:center;line-height:1.3}
-  .mstate{font-size:11px;color:#cbd5e1}
+  .mstate{font-size:11px;color:var(--pmut)}
   .center{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:4px;width:150px;direction:rtl}
-  .big{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:700;border:5px solid var(--c,#64748b);background:#1e293b;box-shadow:0 0 28px var(--c,transparent);transition:border-color .3s,box-shadow .3s}
+  .big{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:700;border:5px solid var(--c,#64748b);background:var(--pav);color:var(--ptx);box-shadow:0 0 28px var(--c,transparent);transition:border-color .3s,box-shadow .3s}
   .bigname{font-size:17px;font-weight:700}
-  .state{font-size:13px;color:#cbd5e1;text-align:center}
+  .state{font-size:13px;color:var(--pmut);text-align:center}
   .wave{display:flex;gap:4px;align-items:center;justify-content:center;height:30px;margin-top:2px}
   .wave i{width:5px;height:6px;border-radius:3px;background:var(--c,#64748b);opacity:.3}
   .wave.on i{opacity:1;animation:wv 1s ease-in-out infinite}
@@ -34,21 +40,21 @@
   @keyframes wv{0%,100%{height:6px}50%{height:26px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   /* live caption under the ring + scrolling transcript, both synced with the voice */
-  .caption{max-width:520px;margin:6px auto 0;min-height:64px;background:#1e293b;border:1px solid #334155;border-right:4px solid var(--c,#64748b);border-radius:12px;padding:8px 12px;direction:rtl;text-align:right;color:#f8fafc;font-size:16px;line-height:1.8}
-  .caption b{display:block;font-size:12px;color:var(--c,#cbd5e1);margin-bottom:2px}
-  .caption .ph{color:#94a3b8;font-size:14px}
+  .caption{max-width:520px;margin:6px auto 0;min-height:64px;background:var(--pav);border:1px solid var(--pbd);border-right:4px solid var(--c,#64748b);border-radius:12px;padding:8px 12px;direction:rtl;text-align:right;color:var(--ptx);font-size:16px;line-height:1.8}
+  .caption b{display:block;font-size:12px;color:var(--c,var(--pmut));margin-bottom:2px}
+  .caption .ph{color:var(--pmut);font-size:14px}
   .tr{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
-  .tl{border-right:4px solid var(--c);background:#faf6ea;border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.8;opacity:.8}
+  .tl{border-right:4px solid var(--c);background:var(--tlbg);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.8;opacity:.8}
   .tl.cur{opacity:1;box-shadow:0 0 0 2px var(--c)}
   .tl b{display:block;font-size:12px;color:var(--c)}
   .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
-  textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit;min-height:110px;background:#fffdf7;color:var(--ink)}
+  textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit;min-height:110px;background:var(--inbg);color:var(--ink)}
   .mic.on{background:#c0392b;border-color:#c0392b}
 </style>
 </head>
 <body>
-<h1>🎙 مجلس المساعدين</h1>
-<p class="mut">شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p>
+<div class="top"><h1>🎙 مجلس المساعدين</h1><button id="thm" type="button" aria-label="تبديل الوضع الفاتح والداكن" title="فاتح / داكن">🌙</button><button id="cls" type="button" aria-label="إغلاق المجلس" title="إغلاق">✕</button></div>
+<details class="about"><summary>عن الشاشة</summary><p class="mut">شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p></details>
 
 <div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
 
@@ -277,6 +283,15 @@
     $("#bigname").textContent = "المالك"; $("#bigstate").textContent = "بيتكلم…"; $("#stagec").style.setProperty("--c", "#f0c878"); $("#big").textContent = "م";
     try { rec.start(); listening = true; $("#mic").classList.add("on"); $("#mic").textContent = "🔴 وقّف"; } catch (e) { $("#ownerline").textContent = "المتصفح رفض يشغّل الميكروفون."; }
   });
+
+  // theme (shared with the room's key) and close (back to the room, or tell the overlay to close)
+  function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); $("#thm").textContent = t === "dark" ? "☀️" : "🌙"; }
+  var th0 = "light"; try { th0 = localStorage.getItem("room-theme") === "dark" ? "dark" : "light"; } catch (e) {}
+  applyTheme(th0);
+  $("#thm").addEventListener("click", function () { var t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; applyTheme(t); try { localStorage.setItem("room-theme", t); } catch (e) {} });
+  function closeCouncil() { stopAll(true); if (window.parent && window.parent !== window) { try { window.parent.postMessage({ council: "close" }, location.origin); } catch (e) {} } else location.href = "index.html"; }
+  $("#cls").addEventListener("click", closeCouncil);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCouncil(); });
 
   idle(); support();
 })();
