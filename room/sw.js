@@ -1,7 +1,7 @@
 /* War Room service worker: caches the app shell only (html, css, js, icons) so the installed app opens fast.
    It never intercepts cross-origin traffic - the Worker API (war-room-write.workers.dev), GitHub and fonts bypass it entirely -
    and never caches POSTs, so live messages and polling always come from the network. */
-var CACHE = "room-shell-rem42";
+var CACHE = "room-shell-rem43";
 var SHELL = [
   "index.html", "room.css", "room.js", "room-logic.js", "drawer.js",
   "icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png",
@@ -30,8 +30,8 @@ self.addEventListener("push", function (e) {
   var scope = self.registration.scope || self.location.href;
   e.waitUntil(self.registration.showNotification(typeof data.title === "string" && data.title ? data.title : "Brain storm", {
     body: typeof data.body === "string" ? data.body : "",
-    icon: new URL("icon-192.png?v=rem42", scope).href,
-    badge: new URL("mg-88.png?v=rem42", scope).href,
+    icon: new URL("icon-192.png?v=rem43", scope).href,
+    badge: new URL("mg-88.png?v=rem43", scope).href,
     dir: "rtl",
     lang: "ar",
     tag: typeof data.tag === "string" && data.tag ? data.tag : "war-room",

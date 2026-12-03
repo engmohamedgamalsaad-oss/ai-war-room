@@ -5,7 +5,7 @@
   var KEY = "room-hdr-pin", pinned = false, open = false, H = 100;
   try { pinned = localStorage.getItem(KEY) === "1"; } catch (e) {}
   var pin = document.createElement("button"); pin.className = "ib"; pin.id = "pinb"; pin.type = "button"; pin.textContent = "📌"; hr.appendChild(pin);
-  var grip = document.createElement("button"); grip.id = "hgrip"; grip.type = "button"; grip.setAttribute("aria-label", "افتح الهيدر"); grip.innerHTML = '<img src="mg-44.png?v=rem42" width="22" height="22" alt=""><span class="gbar"></span><span class="gtxt">اسحب لتحت ⌄</span>'; document.body.appendChild(grip);
+  var grip = document.createElement("button"); grip.id = "hgrip"; grip.type = "button"; grip.setAttribute("aria-label", "افتح الهيدر"); grip.innerHTML = '<img src="mg-44.png?v=rem43" width="22" height="22" alt=""><span class="gbar"></span><span class="gtxt">اسحب لتحت ⌄</span>'; document.body.appendChild(grip);
   function measure() { H = hd.offsetHeight || 100; document.documentElement.style.setProperty("--hdr-h", H + "px"); }
   function apply(y) { // y: px the header is pulled down (0..H), null = settled state
     var settled = y == null; if (settled) y = (pinned || open) ? H : 0;
@@ -17,7 +17,7 @@
     pin.title = pinned ? "إلغاء التثبيت" : "تثبيت الهيدر"; grip.hidden = pinned || (settled && open);
   }
   var tm = null;
-  function arm() { if (tm) clearTimeout(tm); tm = null; if (open && !pinned) tm = setTimeout(function () { tm = null; if (open && !pinned) setOpen(false); }, 5000); }
+  function arm() { if (tm) clearTimeout(tm); tm = null; if (open && !pinned) tm = setTimeout(function () { tm = null; if (open && !pinned) setOpen(false); }, 12000); }
   function setOpen(v) { open = v; measure(); apply(null); arm(); }
   pin.addEventListener("click", function () { pinned = !pinned; try { localStorage.setItem(KEY, pinned ? "1" : "0"); } catch (e) {} if (pinned) open = false; measure(); apply(null); arm(); });
   grip.addEventListener("click", function () { setOpen(true); });
