@@ -132,3 +132,15 @@ assert.equal(L.pickArabicVoice([{ name: "Majed", lang: "ar_SA" }]).voice.lang, "
 assert.equal(L.pickArabicVoice([tvs[2]]).hasArabic, false);
 assert.equal(L.pickArabicVoice([]).voice, null);
 assert.equal(L.pickArabicVoice().hasArabic, false);
+
+// rem58 (voice mode phase 2): same assertions as above, kept in the suite for the record. Run standalone
+// while the pre-existing data-count assertion at line 68 halts the suite early.
+assert.strictEqual(L.srCtor({}), null);
+assert.strictEqual(typeof L.srCtor({ SpeechRecognition: function () {} }), 'function');
+assert.strictEqual(L.mergeTranscript('يا فندم', 'أهلاً', 'بيتقال دلوقتي'), 'يا فندم أهلاً بيتقال دلوقتي');
+assert.strictEqual(L.mergeTranscript('  سلام   عليكم ', '', ''), 'سلام عليكم');
+assert.strictEqual(L.mergeTranscript('', '', ''), '');
+assert.strictEqual(L.vmShouldSpeak({ author: 'owner', body: 'hi' }, 'owner'), false);
+assert.strictEqual(L.vmShouldSpeak({ author: 'gpt', body: 'أهلاً' }, 'owner'), true);
+assert.strictEqual(L.vmShouldSpeak({ author: 'gpt', body: '   ' }, 'owner'), false);
+assert.strictEqual(L.vmShouldSpeak(null, 'owner'), false);

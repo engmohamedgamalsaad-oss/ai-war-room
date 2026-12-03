@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem57", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem58", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -623,6 +623,83 @@
     u.onend = u.onerror = function () { TTS.speaking = false; TTS.mid = 0; ttsUI(); };
     try { speechSynthesis.speak(u); } catch (e) { TTS.speaking = false; TTS.mid = 0; ttsUI(); toast("المتصفح منع القراءة الصوتية دلوقتي"); }
   }
+  // rem58: voice mode (phase 2). Push-to-talk mic in the composer with a live transcript you can review and
+  // edit before sending (browser speech recognition, lang ar-EG, never continuous, no audio stored - the
+  // browser does the recognition and we only ever see text). Voice mode ON reads each new assistant reply
+  // aloud with the same phase-1 Arabic voice picking; an optional auto re-listen opens the mic again after
+  // the reply finishes. The stop button is visible whenever voice mode is on and kills both mic and speech.
+  // Browsers without speech recognition or speech synthesis get a clear message instead of silent failure.
+  var VM = { on: false, auto: false, listening: false, rec: null, base: "", fin: "", queue: [], speaking: false };
+  function vmUI() {
+    var mic = $("#bmic"), bar = $("#vmbar"), vb = $("#bvmode");
+    if (mic) { mic.classList.toggle("on", VM.listening); mic.textContent = VM.listening ? "🔴" : "🎤"; mic.setAttribute("aria-pressed", VM.listening ? "true" : "false"); mic.title = VM.listening ? "وقّف المايك" : "اتكلم: دوس وابدأ الكلام، دوس تاني لوقف"; }
+    if (vb) { vb.classList.toggle("on", VM.on); vb.setAttribute("aria-pressed", VM.on ? "true" : "false"); }
+    if (bar) {
+      bar.hidden = !VM.on;
+      var st = $("#vmstate"); if (st) st.textContent = VM.listening ? "بسمعك…" : VM.speaking ? "بيقرأ الرد…" : VM.auto ? "وضع الصوت شغال · المايك هيفتح لوحده بعد كل رد" : "وضع الصوت شغال";
+      var au = $("#vmauto"); if (au) { au.classList.toggle("on", VM.auto); au.setAttribute("aria-pressed", VM.auto ? "true" : "false"); }
+    }
+  }
+  function vmTranscript(interim) {
+    var t = $("#bin"); if (!t) return;
+    t.value = RoomLogic.mergeTranscript(VM.base, VM.fin, interim || ""); brGrow();
+  }
+  function vmStartMic() {
+    var C = RoomLogic.srCtor(W());
+    if (!C) { toast("المتصفح ده مش بيدعم التعرف على الصوت. جرّب كروم على أندرويد أو سفاري على آيفون."); return; }
+    if (VM.listening) { vmStopMic(); return; }
+    try { if (W().speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    TTS.speaking = false; VM.speaking = false; VM.queue = []; ttsUI();
+    var t = $("#bin"); VM.base = t && t.value ? t.value.replace(/\s+$/, "") : ""; VM.fin = "";
+    var r; try { r = new C(); } catch (e) { toast("المتصفح رفض يشغّل الميكروفون"); return; }
+    VM.rec = r; r.lang = "ar-EG"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = function (e) {
+      var fin = "", inter = "";
+      for (var i = e.resultIndex; i < e.results.length; i++) { var res = e.results[i]; if (res.isFinal) fin += res[0].transcript; else inter += res[0].transcript; }
+      if (fin) VM.fin = RoomLogic.mergeTranscript("", VM.fin, fin);
+      vmTranscript(inter);
+    };
+    r.onerror = function (e2) {
+      VM.listening = false; vmUI();
+      if (e2 && e2.error === "not-allowed") toast("الميكروفون ممنوع. اسمح بيه للموقع ده من إعدادات المتصفح");
+      else if (e2 && e2.error === "no-speech") toast("مسمعتش حاجة. حاول تاني");
+      else if (e2 && e2.error !== "aborted") toast("التعرف على الصوت وقف: " + (e2 && e2.error ? e2.error : "مشكلة"));
+    };
+    r.onend = function () { VM.listening = false; vmUI(); vmSpeakNext(); };
+    try { r.start(); VM.listening = true; vmUI(); } catch (e) { toast("المتصفح رفض يشغّل الميكروفون"); }
+  }
+  function vmStopMic() { var r = VM.rec; VM.rec = null; if (r) { try { r.onend = null; r.stop(); } catch (e) {} } VM.listening = false; vmUI(); vmSpeakNext(); }
+  function vmSpeakNext() {
+    if (!VM.on || VM.speaking) return;
+    if (VM.listening) return; // never read aloud into an open mic
+    var m = VM.queue.shift();
+    if (!m) { VM.speaking = false; vmUI(); if (VM.auto) vmStartMic(); return; }
+    if (!W().speechSynthesis) { VM.queue = []; VM.on = false; vmUI(); toast("المتصفح ده مفيهوش قراءة صوتية. جرّب كروم أو سفاري."); return; }
+    var p = TTS.picked ? { voice: TTS.voice, hasArabic: !!TTS.voice } : ttsPick();
+    if (!p.hasArabic) { VM.queue = []; VM.on = false; vmUI(); toast("مفيش صوت عربي على الجهاز ده، فوضع الصوت مش هينفع هنا. افتح voice-check.html عشان تشوف الأصوات الموجودة عندك."); return; }
+    var text = RoomLogic.ttsClean(m.body); if (!text) { vmSpeakNext(); return; }
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-EG"; if (p.voice) u.voice = p.voice;
+    VM.speaking = true; vmUI();
+    u.onend = u.onerror = function () { VM.speaking = false; vmUI(); vmSpeakNext(); };
+    try { speechSynthesis.speak(u); } catch (e) { VM.speaking = false; vmUI(); }
+  }
+  function vmEnqueue(fresh) {
+    if (!VM.on || !fresh || !fresh.length) return;
+    var add = fresh.filter(function (m) { return !isSys(m) && RoomLogic.vmShouldSpeak(m, BR.me); });
+    if (!add.length) return;
+    VM.queue = VM.queue.concat(add); vmSpeakNext();
+  }
+  function vmToggle() {
+    VM.on = !VM.on;
+    if (!VM.on) { VM.queue = []; VM.speaking = false; vmStopMic(); ttsStop(true); }
+    else {
+      if (!W().speechSynthesis) toast("تنبيه: المتصفح ده مفيهوش قراءة صوتية، فمش هتسمع الردود هنا.");
+      if (!RoomLogic.srCtor(W())) toast("تنبيه: المتصفح ده مش بيدعم التعرف على الصوت، فالمايك مش هيشتغل هنا.");
+    }
+    vmUI();
+  }
+  function vmStopAll() { VM.queue = []; VM.speaking = false; vmStopMic(); ttsStop(true); vmUI(); toast("اتوقّف الصوت"); }
   // Favorites: saved on this device only (localStorage "room-fav1"), key = thread + ":" + message id.
   function favAll() { try { return JSON.parse(localStorage.getItem("room-fav1") || "{}") || {}; } catch (e) { return {}; } }
   function favKey(m) { return String(BR.thread) + ":" + m.id; }
@@ -883,7 +960,8 @@
       if (BR.drawn && (BR.collapsed || (VPIP.on && document.hidden))) { BR.sessionNew += fresh.filter(function (m) { return m.author !== BR.me; }).length; brFloatUI(); }
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
       if (fresh.length) BR.lastNew = Date.now();
-      if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length) brDraw(fresh);
+      var wasDrawn = BR.drawn; if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length) brDraw(fresh);
+      if (fresh.length && wasDrawn) vmEnqueue(fresh);
       if (fresh.length) brMatchPend();
       brCacheSave(); brHead(); brPanel();
     }).catch(function () {});
@@ -1056,7 +1134,7 @@
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
   }
-  function brSelect(id) { ttsStop(true); BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brSelect(id) { ttsStop(true); VM.queue = []; VM.speaking = false; BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   function brNewThread() {
     var v = W().prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
@@ -1144,14 +1222,14 @@
         h("p", { class: "note", text: "فعّل مفتاح الكتابة لرؤية الشات الخاص والكتابة فيه. تقدر تقرأ نقاشات GitHub من نفس الصفحة." }),
         h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]) ])
     ];
-    BR.me = ""; BR.reply = null; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; BR.needFull = false; var cachedOk = brCacheLoad(); setTimeout(function () { if (cachedOk) { brDraw(); BR.drawn = true; acctUI(); brHead(); brToBottom(); setTimeout(function () { BR.needFull = true; brPoll(); }, 2500); } brPoll(); }, 0); setTimeout(brPanel, 0);
+    BR.me = ""; BR.reply = null; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; BR.needFull = false; var cachedOk = brCacheLoad(); setTimeout(function () { if (cachedOk) { brDraw(); BR.drawn = true; acctUI(); brHead(); brToBottom(); setTimeout(function () { BR.needFull = true; brPoll(); }, 2500); } brPoll(); }, 0); setTimeout(brPanel, 0); setTimeout(vmUI, 0);
     return [h("div", { class: "room-layout" }, [
       h("div", { class: "bwrap" }, [isDesk() ? null : h("div", { id: "bpanel", class: "bpanel" }), h("div", { class: "bchat" }, [
         h("div", { class: "bhead" }, [h("div", { class: "btitle" }, [h("button", { class: "lnk bmenu", onclick: function () { BR.panel = !BR.panel; brPanel(); }, "aria-label": "المواضيع", text: "☰" }), h("h3", { id: "btopic", text: BR.topic }), BR.me === "owner" || !BR.me ? h("button", { class: "lnk", title: "تغيير الموضوع", onclick: brSetTopic, text: "✎" }) : null, h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })])]),
         h("div", { id: "bcard" }),
         h("div", { id: "bmsgs", class: "bms" }),
         h("div", { id: "btyping", class: "btyping" }),
-        h("div", { class: "bcomp" }, [h("div", { class: "bto" }, [h("button", { id: "bto-btn", type: "button", class: "bto-btn", "aria-haspopup": "listbox", onclick: brToPop, text: "@" })]), h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { id: "bfiles", class: "bfiles", hidden: "", "aria-live": "polite" }), h("button", { id: "battach", class: "battach", type: "button", title: "إرفاق ملف (حتى 5 ملفات، 50 ميجا للملف)", "aria-label": "إرفاق ملف", onclick: function () { var f = $("#bfile"); if (f) f.click(); } }, [brClipIcon()]), h("input", { id: "bfile", type: "file", multiple: "", hidden: "", accept: ".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.csv,.json,.zip", onchange: brFilesPick }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "3", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
+        h("div", { id: "vmbar", class: "vmbar", hidden: "" }, [h("span", { id: "vmstate", class: "vmstate", text: "وضع الصوت شغال" }), h("button", { id: "vmauto", type: "button", class: "vmauto", "aria-pressed": "false", title: "بعد ما الرد يتقرأ، المايك يفتح لوحده", text: "🔁 تلقائي", onclick: function () { VM.auto = !VM.auto; vmUI(); } }), h("button", { id: "vmstop", type: "button", class: "vmstop", title: "وقّف الصوت والمايك", "aria-label": "وقّف الصوت والمايك", text: "⏹ وقّف", onclick: vmStopAll })]), h("div", { class: "bcomp" }, [h("div", { class: "bto" }, [h("button", { id: "bto-btn", type: "button", class: "bto-btn", "aria-haspopup": "listbox", onclick: brToPop, text: "@" })]), h("div", { id: "breply", class: "breply", hidden: "", "aria-live": "polite" }), h("div", { id: "bfiles", class: "bfiles", hidden: "", "aria-live": "polite" }), h("button", { id: "battach", class: "battach", type: "button", title: "إرفاق ملف (حتى 5 ملفات، 50 ميجا للملف)", "aria-label": "إرفاق ملف", onclick: function () { var f = $("#bfile"); if (f) f.click(); } }, [brClipIcon()]), h("input", { id: "bfile", type: "file", multiple: "", hidden: "", accept: ".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.csv,.json,.zip", onchange: brFilesPick }), h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "3", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { id: "bmic", class: "bmic", type: "button", "aria-pressed": "false", "aria-label": "اتكلم بالمايك", title: "اتكلم: دوس وابدأ الكلام، دوس تاني لوقف", text: "🎤", onclick: vmStartMic }), h("button", { id: "bvmode", class: "bvmode", type: "button", "aria-pressed": "false", "aria-label": "وضع الصوت", title: "وضع الصوت: الردود تتقرأ بصوت عربي", text: "🗣", onclick: vmToggle }), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])])
     ];
   };
 
@@ -1354,7 +1432,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem57"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem58"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
