@@ -166,7 +166,7 @@
       if (it.excerpt || it.body) out.push(h("div", { class: "card sec" }, [h("p", { text: (it.body || it.excerpt || "").slice(0, 1200) })]));
       if (isD) {
         var c = h("div", { class: "card sec", style: "border-color:var(--ac)" }, [h("h3", { text: "⚖️ قرار المهندس محمد" }), h("div", { style: "margin-top:6px" }, [decBadge(d, it)])]);
-        if (d && d.result !== "PENDING") c.appendChild(h("p", { class: "note", text: "اتسجّل على GitHub من @" + d.by + " بتاريخ " + new Date(d.at).toLocaleString("ar-EG") }));
+        if (d && d.result !== "PENDING") c.appendChild(h("p", { class: "note", text: "اتسجّل على GitHub من @" + d.by + " بتاريخ " + L.fmtStamp(d.at) + " بتوقيت مصر" }));
         else c.appendChild(h("div", { class: "btns" }, [["APPROVED", "موافقة", "ok"], ["REJECTED", "رفض", "no"], ["CHANGES", "طلب تعديل", "ed"]].map(function (x) { return h("button", { class: "btn d " + x[2], onclick: function () { sheet("dec", { it: it, k: x[0], t: x[1] }); }, text: x[1] }); })));
         out.push(c);
       }
@@ -412,7 +412,7 @@
     var esc = function (e) { if (e.key === "Escape") close(); };
     onDoc("keydown", esc);
     var ov = h("div", { id: "brd", class: "brd", onclick: function (e) { if (e.target === ov) close(); } }, [h("div", { class: "brdp" }, [
-      h("div", { class: "brdh" }, [brAv(m.author, 36), h("div", {}, [h("b", { style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "mut sm", text: new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })]), h("button", { class: "lnk", style: "margin-inline-start:auto;font-size:22px", onclick: close, "aria-label": "إغلاق", text: "✕" })]),
+      h("div", { class: "brdh" }, [brAv(m.author, 36), h("div", {}, [h("b", { style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "mut sm", text: L.fmtStamp(m.ts) })]), h("button", { class: "lnk", style: "margin-inline-start:auto;font-size:22px", onclick: close, "aria-label": "إغلاق", text: "✕" })]),
       h("div", { class: "brdt", text: m.body })])]);
     DOC().body.appendChild(ov);
   }
@@ -420,7 +420,7 @@
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
     var sh = document.getElementById("sideh"); if (sh) sh.classList.toggle("dot", BR.sessionNew > 0); pushMark();
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem90", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem91", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -610,7 +610,7 @@
     for (var i = 0; i < all.length; i++) { var on = TTS.speaking && String(TTS.mid) === all[i].getAttribute("data-mid"); all[i].textContent = on ? "⏹" : "🔊"; all[i].classList.toggle("on", !!on); all[i].setAttribute("aria-pressed", on ? "true" : "false"); all[i].title = on ? "وقّف" : "اسمع"; }
   }
   function ttsStop(silent) { try { if (W().speechSynthesis) speechSynthesis.cancel(); } catch (e) {} netStop(); TTS.speaking = false; TTS.mid = 0; ttsUI(); if (!silent) toast("اتوقّفت القراءة"); }
-  // rem90: free network voice. The device voice stays first when it really has Arabic; when it has none - the
+  // rem91: free network voice. The device voice stays first when it really has Arabic; when it has none - the
   // honest limit of phase 1 - the button asks Google's public speech endpoint for audio and plays it in an
   // <audio> element: no account, no key, no payment, and nothing leaves the browser except the message text.
   // A long message is split into short pieces that play in order; the same button stops it. If the request
@@ -647,7 +647,7 @@
   }
   function deviceSpeak(m, text, p) {
     if (!W().speechSynthesis) { toast("المتصفح ده مفيهوش قراءة صوتية، والصوت البديل مش وصل. جرّب كروم أو سفاري."); return; }
-    // rem90: no Arabic voice listed -> still try lang ar (Android may use its own engine voice); if it errors or never starts, say so simply.
+    // rem91: no Arabic voice listed -> still try lang ar (Android may use its own engine voice); if it errors or never starts, say so simply.
     try { speechSynthesis.cancel(); } catch (e) {}
     var u = new SpeechSynthesisUtterance(text), started = false, noAr = !p.hasArabic;
     u.lang = noAr ? "ar" : "ar-EG"; if (p.voice) u.voice = p.voice;
@@ -725,7 +725,7 @@
     }, function () { FC.retryAt = Date.now() + 30000; cb(false); });
   }
   setInterval(function () { if (!FC.started && writeReady() && BR.me === "owner") { FC.started = true; } if (FC.started) favTick(); }, 5000);
-  // rem90: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
+  // rem91: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
   function brSafe(path, body, cb) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000), done = false;
     function fin(ok, st) { if (done) return; done = true; clearTimeout(tm); cb(ok, st); }
@@ -733,7 +733,7 @@
   }
   function mentionTo(peer, t) { var x = String(t || ""); return new RegExp("^\\s*@" + peer + "(\\s|$)").test(x) ? x : "@" + peer + " " + x; }
   function failWhy(st) { return st === 429 ? "استنى شوية (429)" : st === 0 ? "مفيش اتصال أو السيرفر مردّش" : "رفض السيرفر (" + st + ")"; }
-  // rem90: files and images in messages get a "تحميل" button and an inline preview for images.
+  // rem91: files and images in messages get a "تحميل" button and an inline preview for images.
   // Recognised: room uploads ("📎 name · size · file:ID", signed link fetched on tap), http(s) links to files or images, and small data:image/... links.
   var FL_IMG = /\.(png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i, FL_FILE = /\.(pdf|zip|txt|md|csv|json|docx?|xlsx?|pptx?|mp3|m4a|wav|mp4|webm)(?:[?#].*)?$/i, FL_SIGN = {};
   function flName(u) { try { var p = decodeURIComponent(new URL(u).pathname.split("/").pop() || ""); return p || "file"; } catch (e) { return "file"; } }
@@ -855,7 +855,7 @@
     if (!list.length) box.appendChild(h("p", { class: "note", text: "مفيش رسائل محفوظة. دوس ☆ تحت أي رسالة لحفظها." }));
     list.forEach(function (f) {
       var card = h("div", { class: "favitem" }, [
-        h("div", { class: "favthread", text: "💬 " + favThreadName(f) }), h("div", { class: "favmeta", text: brName(f.author) + " · #" + f.id + (f.ts ? " · " + new Date(f.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "") }),
+        h("div", { class: "favthread", text: "💬 " + favThreadName(f) }), h("div", { class: "favmeta", text: brName(f.author) + " · #" + f.id + (f.ts ? " · " + L.fmtStamp(f.ts) : "") }),
         h("div", { class: "favbody", text: f.body }),
         h("div", { class: "btns" }, [h("a", { class: "btn", href: favLink(f), onclick: function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); favJump(f); }, text: "روح للرسالة" }), h("button", { class: "btn", type: "button", onclick: function () { var u = favLink(f); try { navigator.clipboard.writeText(u).then(function () { toast("الرابط اتنسخ"); }, function () { W().prompt("انسخ الرابط", u); }); } catch (e) { W().prompt("انسخ الرابط", u); } }, text: "نسخ الرابط" }), h("button", { class: "btn", type: "button", onclick: function () { var a = favAll(); delete a[f.k]; lss("room-fav1", a); favEnq({ o: "d", k: f.k }); favSheet(true); favRefreshUI(); }, text: "حذف" })])]);
       box.appendChild(card);
@@ -867,7 +867,7 @@
   function brRow(m) {
     var mine = m.author === BR.me;
     var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), brBody(m.body),
-      h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
+      h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: L.fmtTime(m.ts) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         favBtn(m),
         h("button", { class: "btts", type: "button", "data-mid": String(m.id), "aria-pressed": "false", "aria-label": "اسمع الرسالة رقم " + m.id, title: "اسمع", text: "🔊", onclick: function () { ttsToggle(m); } })]),
@@ -963,7 +963,7 @@
     else if (d !== box.firstChild) box.insertBefore(d, box.firstChild);
     d.querySelector("summary").textContent = "رسائل النظام (" + sys.length + ")";
     var l = d.querySelector(".bsysl"); l.textContent = "";
-    sys.slice(-30).forEach(function (m) { l.appendChild(h("div", { class: "bsysi" }, [h("div", { class: "bsysm", text: brName(m.author) + " · #" + m.id + " · " + new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) }), h("div", { class: "bsyst", text: m.body })])); });
+    sys.slice(-30).forEach(function (m) { l.appendChild(h("div", { class: "bsysi" }, [h("div", { class: "bsysm", text: brName(m.author) + " · #" + m.id + " · " + L.fmtStamp(m.ts) }), h("div", { class: "bsyst", text: m.body })])); });
   }
   function brDraw(fresh) {
     var box = $("#bmsgs"); if (!box) return;
@@ -1028,7 +1028,7 @@
     if (hd && !BR.hdObs && window.ResizeObserver) { BR.hdObs = new ResizeObserver(function () { if (!BR.collapsed) DOC().documentElement.style.setProperty("--room-header", hd.offsetHeight + "px"); }); BR.hdObs.observe(hd); }
     if (hd && !BR.collapsed) DOC().documentElement.style.setProperty("--room-header", hd.offsetHeight + "px");
     var ht = $("header .ttl b"); if (ht && state.view === "brain") ht.textContent = BR.topic || "Brain Storm";
-    var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;
+    var tt = $("#btopic"); if (tt) tt.textContent = BR.topic + " · بتوقيت مصر";
     var strip = $("#bstrip"); if (!strip) return;
     var sig = brRoster().map(function (r) { return r.id + brStatus(r.id).k + (BR.members[r.id] && BR.members[r.id].typing ? "t" : ""); }).join(",") + "|" + BR.card + "|" + (BR.discuss ? "d1" : "d0");
     if (strip.dataset.sig === sig && $("#bcard") && $("#bcard").dataset.sig === sig) { var ty0 = $("#btyping"); if (ty0) ty0.textContent = brTypers(); return; }
@@ -1347,7 +1347,7 @@
     BR.threads.forEach(function (t) {
       var d = t.last || t.ts;
       pn.appendChild(h("button", { class: "bth" + (t.thread === BR.thread ? " on" : ""), onclick: function () { brSelect(t.thread); } }, [h("b", { text: t.title }),
-        h("span", { class: "mut sm", text: (d ? new Date(d).toLocaleDateString("ar-EG", { day: "numeric", month: "short" }) : "") + " · " + (t.n || 0) + " رسالة" })]));
+        h("span", { class: "mut sm", text: (d ? L.fmtDate(d) : "") + " · " + (t.n || 0) + " رسالة" })]));
     });
   }
   function brSetTopic() {
@@ -1370,7 +1370,7 @@
     if (!DM.msgs.length) box.appendChild(h("p", { class: "empty", text: "اكتب رسالتك. بتتبعت فوراً وهو يشوفها أول ما يفتح." }));
     DM.msgs.forEach(function (m) {
       var mine = m.from_id === "owner";
-      box.appendChild(h("div", { class: "dmb " + (mine ? "me" : "them") }, [brBody(m.body), h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }), mine ? h("span", { class: "mut sm", text: m.read_at ? "✓ اتقرت" : "اتبعتت" }) : null, h("button", { class: "lnk dmshare", type: "button", onclick: function () { dmShare([m]); }, text: "مشاركة" })])]));
+      box.appendChild(h("div", { class: "dmb " + (mine ? "me" : "them") }, [brBody(m.body), h("div", { class: "bm2" }, [h("time", { text: L.fmtTime(m.ts) }), mine ? h("span", { class: "mut sm", text: m.read_at ? "✓ اتقرت" : "اتبعتت" }) : null, h("button", { class: "lnk dmshare", type: "button", onclick: function () { dmShare([m]); }, text: "مشاركة" })])]));
     });
     box.scrollTop = box.scrollHeight;
   }
@@ -1476,7 +1476,7 @@
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
     var b = $("#sy"); b.textContent = "";
-    b.appendChild(h("i", { class: "dt " + s.s })); b.appendChild(h("span", {}, [h("b", { text: t }), h("small", { text: s.t ? "آخر نجاح " + new Date(s.t).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) + (s.src ? " · " + s.src : "") : (s.err || "") })]));
+    b.appendChild(h("i", { class: "dt " + s.s })); b.appendChild(h("span", {}, [h("b", { text: t }), h("small", { text: s.t ? "آخر نجاح " + L.fmtTime(s.t) + (s.src ? " · " + s.src : "") : (s.err || "") })]));
   }
   function a11y() { DOC().querySelectorAll("button").forEach(function (b) { if (b.getAttribute("aria-label")) return; var t = (b.textContent || "").trim(); if (!/[A-Za-z\u0600-\u06FF]/.test(t)) b.setAttribute("aria-label", b.title || "زر"); }); }
   var lastRender = null;
@@ -1663,7 +1663,7 @@
     if (V[hv] && hv !== "detail") state.view = hv;
     if (dl) { BR.thread = dl.thread; state.view = "brain"; }
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem90"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem91"); } catch (e) {} }
     render(); if (dl) setTimeout(function () { favJump(dl); }, 600); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
