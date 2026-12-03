@@ -4,3 +4,5 @@ poke-log.jsonl
 poke.log
 state.json
 leases/
+sessions/*.md
+!sessions/chatgpt-2.md
