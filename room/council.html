@@ -54,7 +54,7 @@
 </head>
 <body>
 <div class="top"><h1>🎙 مجلس المساعدين</h1><button id="thm" type="button" aria-label="تبديل الوضع الفاتح والداكن" title="فاتح / داكن">🌙</button><button id="cls" type="button" aria-label="إغلاق المجلس" title="إغلاق">✕</button></div>
-<details class="about"><summary>عن الشاشة</summary><p class="mut">شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p></details>
+<details class="about"><summary>عن الشاشة</summary><p class="mut">أصوات موسى وجيميناي وشات المسجّلة مولّدة بالذكاء الاصطناعي (VoiceTut-TTS، رخصة Apache-2.0، محمد علي)، وليست تسجيل لأشخاص حقيقيين. شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p></details>
 
 <div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
 
@@ -150,10 +150,10 @@
     if (!t) { speaking = false; idle(); return; }
     var v = CL.councilVoiceFor(t.id), text = RL.ttsClean(t.body);
     if (!text) { next(); return; }
-    setActive(t.id, "بيفكر"); speaking = true; showText(v, text);
+    setActive(t.id, "بيفكر"); speaking = true; showText(v, text); var clip = CL.clipFor(t.id, t.body);
     setTimeout(function () {
       if (stopped) { speaking = false; idle(); return; }
-      speakTurn(v, text);
+      speakTurn(v, text, clip);
     }, 700);
   }
   // NAMAA Egyptian voice (draft): the public Space's Gradio queue, called directly from the page (its CORS
@@ -161,7 +161,20 @@
   // opens and the rest of the session uses the browser voice. The stop button aborts an in-flight call.
   var NAMAA = { fails: 0, open: false, session: "c" + Math.random().toString(36).slice(2, 10), base: window.NamaaLogic.DEFAULT_BASE, cur: null };
   var NAMAA_TIMEOUT = 12000;
-  function speakTurn(v, text) {
+  // Recorded clip (VoiceTut-TTS, fixed lines only). Plays from the site's own audio/ folder. Any failure falls back to NAMAA / the browser voice.
+  var REC = { cur: null };
+  function clipSpeak(v, clip, text) {
+    var a = new Audio(clip.src), done = false;
+    REC.cur = a;
+    function fallback() { if (done) return; done = true; REC.cur = null; if (stopped) { speaking = false; idle(); return; } speakTurn(v, text, null); }
+    a.onended = function () { if (done) return; done = true; REC.cur = null; next(); };
+    a.onerror = fallback;
+    setActive(v.id, "بيتكلم (صوت مسجّل)");
+    var pr; try { pr = a.play(); } catch (e) { fallback(); return; }
+    if (pr && pr.catch) pr.catch(fallback);
+  }
+  function speakTurn(v, text, clip) {
+    if (clip) { clipSpeak(v, clip, text); return; }
     if (!NAMAA.open) { namaaSpeak(v, text, function () { next(); }, function () { browserSpeak(v, text); }); return; }
     browserSpeak(v, text);
   }
@@ -226,6 +239,7 @@
   function stopAll(silent) {
     stopped = true; queue = [];
     try { if (NAMAA.cur) NAMAA.cur.abort(); } catch (e) {}
+    try { if (REC.cur) { REC.cur.onended = null; REC.cur.onerror = null; REC.cur.pause(); REC.cur = null; } } catch (e) {}
     try { if (tts) speechSynthesis.cancel(); } catch (e) {}
     try { if (rec) rec.stop(); } catch (e) {}
     speaking = false; idle();
@@ -235,9 +249,11 @@
 
   // demo discussion: a short scripted exchange so the owner can see the full UX without any backend
   var DEMO = [
-    { id: "claude-1", body: "يا فندم أنا راجعت المهام المفتوحة، وأقترح نبدأ بأهم واحدة." },
-    { id: "chatgpt-1", body: "موافق يا كلود، وأنا جاهز أستلم التفاصيل التقنية بعد ما نثبت الأولويات." },
-    { id: "gemini", body: "عندي ملاحظة على التوقيت: الأفضل نخلص الجزء الصغير الأول ونكسب وقت." },
+    { id: "musa", body: CL.CLIPS[0].text },
+    { id: "musa", body: CL.CLIPS[1].text },
+    { id: "gemini", body: CL.CLIPS[2].text },
+    { id: "chatgpt-1", body: CL.CLIPS[3].text },
+    { id: "claude-1", body: "أنا كلود. الأولوية عندي للوضوح والتحكم والخصوصية: مفيش تسجيل مستمر ولا إرسال قبل المراجعة." },
     { id: "deepseek", body: "من ناحية الكود، التعديل بسيط وأقدر أجهزه بسرعة." },
     { id: "grok", body: "بحب أذكّركم إن القرار الأخير للمالك، إحنا بنجهزله الصورة كاملة بس." }
   ];

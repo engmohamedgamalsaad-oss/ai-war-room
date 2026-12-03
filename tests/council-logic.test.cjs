@@ -34,4 +34,11 @@ assert.strictEqual(t[3].id, "gemini"); // unknown name falls to the current spea
 assert.strictEqual(CL.parseTurns("").length, 0);
 assert.strictEqual(CL.parseTurns("سطر واحد من غير اسم")[0].id, CL.COUNCIL[0].id);
 
+// recorded clips: exact fixed line + matching assistant only
+assert.strictEqual(CL.clipFor("musa", CL.CLIPS[1].text).src, "audio/musa-ahmed.mp3");
+assert.strictEqual(CL.clipFor("chatgpt-2", "  " + CL.CLIPS[3].text + "\n").src, "audio/chat-mariam.mp3");
+assert.strictEqual(CL.clipFor("claude-1", CL.CLIPS[3].text), null); // wrong speaker
+assert.strictEqual(CL.clipFor("gemini", "جملة تانية"), null);
+CL.CLIPS.forEach(function (c) { assert.ok(require("fs").existsSync(require("path").join(__dirname, "..", "room", c.src)), c.src); });
+
 console.log("council tests passed");

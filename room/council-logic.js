@@ -58,7 +58,21 @@
     return turns;
   }
 
-  var API = { COUNCIL: COUNCIL, STATES: STATES, councilVoiceFor: councilVoiceFor, nextState: nextState, rotation: rotation, parseTurns: parseTurns };
+  // Recorded clips (VoiceTut-TTS, see audio/README.md). A clip plays only for its fixed line: the line text must match
+  // exactly (whitespace collapsed), spoken by the matching assistant. Anything else uses the normal voice.
+  var CLIPS = [
+    { id: "musa", src: "audio/welcome-ahmed.mp3", voice: "Ahmed", text: "أهلاً يا محمد — دي نسخة موسى ألفا من شاشة مجلس المساعدين. جرّب تدوس على دايرة، أو على المايك، أو على نقاش جماعي." },
+    { id: "musa", src: "audio/musa-ahmed.mp3", voice: "Ahmed", text: "أنا موسى ألفا. التصميم ده مركز على الوضوح: المتكلم في النص، والحالة مكتوبة، والمايك بمراجعة قبل الإرسال." },
+    { id: "gemini", src: "audio/gemini-hadeer.mp3", voice: "Hadeer", text: "أنا جيمي. الشاشة دي بتخلي التركيز على اللي بيتكلم، والموجة بتوضح مستوى الصوت لحظياً." },
+    { id: "chatgpt", src: "audio/chat-mariam.mp3", voice: "Mariam", text: "أنا شات. الواجهة هادية وواضحة، والحالة مكتوبة مش بس لون، وفيه زر كتم وتقليل حركة." }
+  ];
+  function normLine(t) { return String(t || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, ""); }
+  function clipFor(id, text) {
+    var f = String(id || "").replace(/-\d+$/, ""), n = normLine(text);
+    return CLIPS.filter(function (c) { return c.id === f && normLine(c.text) === n; })[0] || null;
+  }
+
+  var API = { CLIPS: CLIPS, clipFor: clipFor, COUNCIL: COUNCIL, STATES: STATES, councilVoiceFor: councilVoiceFor, nextState: nextState, rotation: rotation, parseTurns: parseTurns };
   root.CouncilLogic = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
