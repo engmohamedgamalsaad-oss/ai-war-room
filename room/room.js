@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem62", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem63", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -680,6 +680,14 @@
     }, function () { FC.retryAt = Date.now() + 30000; cb(false); });
   }
   setInterval(function () { if (!FC.started && writeReady() && BR.me === "owner") { FC.started = true; } if (FC.started) favTick(); }, 5000);
+  // rem63: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
+  function brSafe(path, body, cb) {
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000), done = false;
+    function fin(ok, st) { if (done) return; done = true; clearTimeout(tm); cb(ok, st); }
+    try { brCall(path, body, ctl ? ctl.signal : undefined).then(function (r) { fin(r.status === 200 && !!r.j && r.j.ok === true, r.status); }, function () { fin(false, 0); }); } catch (e) { fin(false, 0); }
+  }
+  function mentionTo(peer, t) { var x = String(t || ""); return new RegExp("^\\s*@" + peer + "(\\s|$)").test(x) ? x : "@" + peer + " " + x; }
+  function failWhy(st) { return st === 429 ? "استنى شوية (429)" : st === 0 ? "مفيش اتصال أو السيرفر مردّش" : "رفض السيرفر (" + st + ")"; }
   function execState() { return lsj("room-exec1", {}); }
   function execHash(t) { var a = 5381; t = String(t || ""); for (var i = 0; i < t.length; i++) a = (Math.imul(a, 33) + t.charCodeAt(i)) >>> 0; return a.toString(16); }
   function execBtn(m) {
@@ -701,14 +709,14 @@
       function toDm() {
         if (!peer) { ui(); return; }
         var q = String(m.body || "").replace(/\s+/g, " ").slice(0, 300);
-        brCall("/brainstorm/dm-send", { to: peer, body: "[موافقة تنفيذ من الصفحة] نفذ الان: الحل في الرسالة #" + m.id + " (" + nm + ") في موضوع \"" + (BR.topic || BR.thread) + "\" (thread " + BR.thread + ")." + tail + "\nالنص: " + q }).then(function (r) {
-          if (r.status === 200 && r.j && r.j.ok) { save({ d: Date.now() }); ui(); dmOpen(peer); } else ui("fail");
-        }, function () { ui("fail"); });
+        brSafe("/brainstorm/dm-send", { to: peer, body: mentionTo(peer, "[موافقة تنفيذ من الصفحة] نفذ الان: الحل في الرسالة #" + m.id + " (" + nm + ") في موضوع \"" + (BR.topic || BR.thread) + "\" (thread " + BR.thread + ")." + tail + "\nالنص: " + q) }, function (ok, st) {
+          if (ok) { save({ d: Date.now() }); ui(); dmOpen(peer); } else { ui("fail"); toast("الإرسال للمساعد فشل: " + failWhy(st)); }
+        });
       }
       if (v0.r) { toDm(); return; }
-      brCall("/brainstorm/post", { thread: BR.thread, body: "[موافقة تنفيذ من الصفحة] نفذ الان: الحل في الرسالة #" + m.id + " (" + nm + ")." + tail + (peer ? "\nالتفاصيل في النقاش الخاص مع " + nm + " (DM: " + peer + ")." : "") }).then(function (r) {
-        if (r.status === 200 && r.j && r.j.ok) { save({ r: Date.now() }); setTimeout(brPoll, 800); toDm(); } else ui("fail");
-      }, function () { ui("fail"); });
+      brSafe("/brainstorm/post", { thread: BR.thread, to: peer || undefined, body: (peer ? "@" + peer + " " : "") + "[موافقة تنفيذ من الصفحة] نفذ الان: الحل في الرسالة #" + m.id + " (" + nm + ")." + tail + (peer ? "\nالتفاصيل في النقاش الخاص مع " + nm + " (DM: " + peer + ")." : "") }, function (ok, st) {
+        if (ok) { save({ r: Date.now() }); setTimeout(brPoll, 800); toDm(); } else { ui("fail"); toast("الموافقة ما اتبعتش: " + failWhy(st)); }
+      });
     });
     ui(); return b;
   }
@@ -792,14 +800,15 @@
   function qBtn(m) {
     var peer = m.author && m.author !== "owner" && /^[a-z0-9-]{1,30}$/.test(m.author) ? m.author : null; if (!peer) return null;
     var b = h("button", { class: "bq", type: "button", "aria-label": "اسأل عن التنفيذ", title: "اسأل " + brName(m.author) + ": اتنفذ ولا لسه؟", text: "؟" });
+    function ui(st, why) { b.classList.toggle("st", !!st); b.disabled = st === "busy"; b.textContent = st === "busy" ? "جاري الإرسال…" : st === "ok" ? "✓ اتبعت" : st === "fail" ? "✕ فشل، اضغط تاني" : "؟"; if (st === "ok") setTimeout(function () { ui(); }, 3500); if (why) toast("السؤال ما اتبعتش: " + why); }
     b.addEventListener("click", function (e) {
       e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
-      if (b.disabled) return; b.disabled = true;
-      var nm = brName(m.author);
-      brCall("/brainstorm/dm-send", { to: peer, body: "[سؤال عن التنفيذ من الصفحة] هل الحل في الرسالة #" + m.id + " (" + nm + ") في موضوع \"" + (BR.topic || BR.thread) + "\" (thread " + BR.thread + ") اتنفّذ ولا لسه؟ وإيه تقرير التنفيذ؟ بصمة النص " + execHash(m.body) + ".\nرد بتقرير قصير: اتنفّذ / لسه / جزئي، وإيه اللي حصل." }).then(function (r) {
-        b.disabled = false;
-        if (r.status === 200 && r.j && r.j.ok) { dmOpen(peer); } else toast("السؤال ما اتبعتش (" + r.status + ")");
-      }, function () { b.disabled = false; toast("السؤال ما اتبعتش"); });
+      if (b.disabled) return; ui("busy");
+      var nm = brName(m.author), q = "[سؤال عن التنفيذ من الصفحة] هل الحل في الرسالة #" + m.id + " (" + nm + ") في موضوع \"" + (BR.topic || BR.thread) + "\" (thread " + BR.thread + ") اتنفّذ ولا لسه؟ وإيه تقرير التنفيذ؟ بصمة النص " + execHash(m.body) + ".\nرد بتقرير قصير: اتنفّذ / لسه / جزئي، وإيه اللي حصل.";
+      var fails = [], n = 0;
+      function one() { if (++n < 2) return; if (!fails.length) { ui("ok"); } else ui("fail", fails.join("، ")); }
+      brSafe("/brainstorm/dm-send", { to: peer, body: mentionTo(peer, q) }, function (ok, st) { if (ok) dmOpen(peer); else fails.push("الخاص: " + failWhy(st)); one(); });
+      brSafe("/brainstorm/post", { thread: BR.thread, to: peer, body: mentionTo(peer, "[سؤال من الصفحة] الرسالة #" + m.id + ": اتنفّذ ولا لسه؟ رد: اتنفّذ / لسه / جزئي. التفاصيل في الخاص.") }, function (ok, st) { if (ok) setTimeout(brPoll, 800); else fails.push("الغرفة: " + failWhy(st)); one(); });
     });
     return b;
   }
@@ -1117,7 +1126,7 @@
     var aud = brAudience();
     if (!aud && v) { // no explicit audience: a leading @word must not silently address anyone (the Worker parses a leading "@all" in the body)
       var at = /^@([A-Za-z0-9_\-]{2,20})/.exec(v);
-      if (at && !(BR.atArm && BR.atArm.t === v && Date.now() - BR.atArm.at < 8000)) {
+      if (at && !brRoster().some(function (x) { return x.id === at[1]; }) && !(BR.atArm && BR.atArm.t === v && Date.now() - BR.atArm.at < 8000)) {
         BR.atArm = { t: v, at: Date.now() };
         toast("نصك بيبدأ بـ @" + at[1] + " ومفيش توجيه مختار. اختر المساعد من زرار @ أو شغّل مفتاح النقاش، أو اضغط إرسال تاني للإرسال من غير توجيه");
         return;
@@ -1189,10 +1198,13 @@
     }).catch(function () {});
   }
   function dmSend() {
-    var t = $("#dmin"), v = (t.value || "").trim(); if (!v || !DM.to) return; t.disabled = true;
-    brCall("/brainstorm/dm-send", { to: DM.to, body: v }).then(function (r) {
-      t.disabled = false; if (r.status === 200) { t.value = ""; dmPoll(); } else toast(r.status === 429 ? "استنى شوية" : "ما اتبعتش (" + r.status + ")");
-    }).catch(function () { t.disabled = false; toast("تعذّر الاتصال"); });
+    var t = $("#dmin"), v = (t.value || "").trim(), to = DM.to; if (!v || !to || DM.busy) return; DM.busy = true;
+    var sb = document.querySelector("#dmp .bsend"); if (sb) { sb.textContent = "…"; sb.disabled = true; }
+    function end(txt) { DM.busy = false; if (sb) { sb.textContent = txt || "↑"; sb.disabled = false; } }
+    brSafe("/brainstorm/dm-send", { to: to, body: mentionTo(to, v) }, function (ok, st) {
+      if (ok) { t.value = ""; end("✓"); setTimeout(function () { end("↑"); }, 1500); dmPoll(); }
+      else { end("↑"); toast("ما اتبعتش: " + failWhy(st) + ". النص لسه في الخانة، اضغط ↑ تاني"); }
+    });
   }
   function dmOpen(id) {
     dmClose(); DM.to = id; DM.msgs = [];
@@ -1445,7 +1457,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem62"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem63"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
