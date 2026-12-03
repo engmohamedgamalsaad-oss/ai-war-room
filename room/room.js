@@ -420,7 +420,7 @@
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
     var sh = document.getElementById("sideh"); if (sh) sh.classList.toggle("dot", BR.sessionNew > 0); pushMark();
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem87", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem88", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -617,12 +617,12 @@
     if (!text) { toast("مفيش نص يتقال في الرسالة دي"); return; }
     var p = TTS.picked && TTS.voice ? { voice: TTS.voice, hasArabic: true } : ttsPick();
     if (!p.hasArabic && !TTS.waited && !ttsVoices().length) { TTS.waited = true; toast("بحمّل أصوات الجهاز..."); setTimeout(function () { TTS.picked = false; ttsToggle(m); }, 1200); return; }
-    // rem87: no Arabic voice listed -> still try lang ar (Android may use its own engine voice); if it errors or never starts, say so simply.
+    // rem88: no Arabic voice listed -> still try lang ar (Android may use its own engine voice); if it errors or never starts, say so simply.
     try { speechSynthesis.cancel(); } catch (e) {}
     var u = new SpeechSynthesisUtterance(text), started = false, noAr = !p.hasArabic;
     u.lang = noAr ? "ar" : "ar-EG"; if (p.voice) u.voice = p.voice;
     TTS.speaking = true; TTS.mid = m.id; ttsUI();
-    function fail() { if (!TTS.speaking || TTS.mid !== m.id) return; try { speechSynthesis.cancel(); } catch (e) {} TTS.speaking = false; TTS.mid = 0; ttsUI(); toast("جهازك مفيهوش صوت عربي للقراءة. ثبّت صوت عربي من إعدادات الجهاز: الإعدادات > إمكانية الوصول > تحويل النص إلى كلام > Google > تثبيت بيانات الصوت > العربية."); }
+    function fail() { if (!TTS.speaking || TTS.mid !== m.id) return; try { speechSynthesis.cancel(); } catch (e) {} TTS.speaking = false; TTS.mid = 0; ttsUI(); var seen = false; try { seen = localStorage.getItem("room-tts-note1") === "1"; localStorage.setItem("room-tts-note1", "1"); } catch (e) {} if (!seen) toast("جهازك مفيهوش صوت عربي للقراءة، فالزر مش هيتكلم هنا. الزر يفضل شغال لو اتثبّت صوت عربي.");  }
     u.onstart = function () { started = true; };
     u.onend = function () { TTS.speaking = false; TTS.mid = 0; ttsUI(); };
     u.onerror = function (ev) { if (noAr && !started) fail(); else { TTS.speaking = false; TTS.mid = 0; ttsUI(); if (ev && ev.error && ev.error !== "canceled" && ev.error !== "interrupted") toast("القراءة وقفت (" + ev.error + ")"); } };
@@ -686,7 +686,7 @@
     }, function () { FC.retryAt = Date.now() + 30000; cb(false); });
   }
   setInterval(function () { if (!FC.started && writeReady() && BR.me === "owner") { FC.started = true; } if (FC.started) favTick(); }, 5000);
-  // rem87: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
+  // rem88: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
   function brSafe(path, body, cb) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000), done = false;
     function fin(ok, st) { if (done) return; done = true; clearTimeout(tm); cb(ok, st); }
@@ -694,7 +694,7 @@
   }
   function mentionTo(peer, t) { var x = String(t || ""); return new RegExp("^\\s*@" + peer + "(\\s|$)").test(x) ? x : "@" + peer + " " + x; }
   function failWhy(st) { return st === 429 ? "استنى شوية (429)" : st === 0 ? "مفيش اتصال أو السيرفر مردّش" : "رفض السيرفر (" + st + ")"; }
-  // rem87: files and images in messages get a "تحميل" button and an inline preview for images.
+  // rem88: files and images in messages get a "تحميل" button and an inline preview for images.
   // Recognised: room uploads ("📎 name · size · file:ID", signed link fetched on tap), http(s) links to files or images, and small data:image/... links.
   var FL_IMG = /\.(png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i, FL_FILE = /\.(pdf|zip|txt|md|csv|json|docx?|xlsx?|pptx?|mp3|m4a|wav|mp4|webm)(?:[?#].*)?$/i, FL_SIGN = {};
   function flName(u) { try { var p = decodeURIComponent(new URL(u).pathname.split("/").pop() || ""); return p || "file"; } catch (e) { return "file"; } }
@@ -1624,7 +1624,7 @@
     if (V[hv] && hv !== "detail") state.view = hv;
     if (dl) { BR.thread = dl.thread; state.view = "brain"; }
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem87"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem88"); } catch (e) {} }
     render(); if (dl) setTimeout(function () { favJump(dl); }, 600); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
