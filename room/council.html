@@ -29,6 +29,9 @@
   .sheethead button{min-width:40px;padding:4px 10px}
   .stage{flex:0 0 auto;margin-top:auto}
   .controls{margin-bottom:auto}
+  /* short status line on the main screen: the sheet is hidden, so feedback has to be visible here */
+  .say{max-width:560px;margin:8px auto 0;text-align:center;font-size:13px;color:var(--mut);background:var(--glass);border:1px solid var(--glassbd);border-radius:12px;padding:4px 10px;min-height:0}
+  .say:empty{display:none}
   @media(max-height:720px){.ring{height:380px}.big{width:88px;height:88px;font-size:28px}.caption{font-size:15px;min-height:52px}}
   button.stop{background:#c0392b;border-color:#c0392b}
   button:focus-visible{outline:3px solid #b98a3f;outline-offset:2px}
@@ -36,7 +39,9 @@
      dark panel, assistants on a circle with colored borders, the speaker moves to the center with a glow */
   .ringcard{background:var(--glass);color:var(--ptx);border:1px solid var(--glassbd);border-radius:24px;padding:6px 6px 12px;box-shadow:var(--glasssh);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:6px auto 0;width:100%;max-width:600px}
   .ring{position:relative;height:470px;max-width:520px;margin:0 auto;direction:ltr}
-  .member{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;transition:opacity .35s}
+  .member{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;transition:opacity .35s;cursor:pointer;border:0;background:none;font:inherit;color:inherit;padding:0}
+  .member:focus-visible{outline:3px solid #b98a3f;outline-offset:4px;border-radius:14px}
+  .member:active .av{transform:scale(.94)}
   .av{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;border:4px solid var(--c);background:var(--pav)!important;color:var(--ptx)!important;transition:transform .3s,opacity .3s}
   .member.on{opacity:.3}
   .mname{font-size:12px;font-weight:700;text-align:center;line-height:1.3}
@@ -88,6 +93,7 @@
   <button id="mic" class="mic ghost">🎤 كلمة المالك</button>
   <button id="stop" class="stop">⏹ وقّف</button>
 </div>
+<p class="say" id="say" role="status" aria-live="polite"></p>
 
 <div class="sheet" id="sheet" hidden>
  <div class="sheetin" role="dialog" aria-modal="true" aria-label="نص النقاش والتفاصيل">
@@ -126,7 +132,11 @@
     if (!SR) msgs.push("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا.");
     msgs.push("الصوت المصري من نماذج: هيتجرّب أول ما تشغّل نقاش أو تدوس «جرّب نماذج».");
     $("#support").textContent = msgs.join(" ");
+    if (!tts) note("المتصفح ده مفيهوش قراءة صوتية، فالباقي هيتعرض نص بس. الأصوات المسجّلة شغالة عادي.");
+    else if (!hasArabic) note("مفيش صوت عربي على الجهاز ده، فالباقي هيتعرض نص بس. الأصوات المسجّلة شغالة عادي.");
   }
+  // one status message, shown on the main screen (the sheet with the details is usually closed)
+  function note(msg) { var o = $("#ownerline"), y = $("#say"); if (o) o.textContent = msg; if (y) y.textContent = msg; }
   function namaaNote(msg) { var s = $("#support"); if (!s) return; s.textContent = s.textContent.replace(/ ?الصوت المصري من نماذج:[^\n]*$/, "") + " الصوت المصري من نماذج: " + msg; }
   if (tts) { pickVoice(); if (speechSynthesis.addEventListener) try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {} } else support();
 
@@ -138,8 +148,27 @@
     d.style.setProperty("--c", c.color);
     d.style.left = (50 + 39 * Math.cos(ang)).toFixed(1) + "%"; d.style.top = (50 + 38 * Math.sin(ang)).toFixed(1) + "%";
     d.innerHTML = '<div class="av">' + c.name.charAt(0) + '</div><div class="mname">' + c.name + '</div><div class="mstate">بيسمع</div>';
+    d.setAttribute("role", "button"); d.tabIndex = 0; d.setAttribute("aria-label", "اسمع " + c.name);
+    d.addEventListener("click", function () { playMember(c.id); });
+    d.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playMember(c.id); } });
     castEl.appendChild(d); chips[c.id] = d;
   });
+  // tapping a circle plays that assistant: its recorded clip when one exists, otherwise its line on the normal voice
+  var MEMBER_LINES = {
+    claude: CL.CLIPS[4].text,
+    deepseek: "من ناحية الكود، التعديل بسيط وأقدر أجهزه بسرعة.",
+    grok: "بحب أذكّركم إن القرار الأخير للمالك، إحنا بنجهزهله الصورة كاملة بس.",
+    codex: "أنا كودكس، بكتب الكود وأراجعه قبل أي تسليم.",
+    insta: "أنا انستا، بنفّذ اللي المالك يوافق عليه وأرجع بتقرير."
+  };
+  function baseId(id) { return String(id || "").replace(/-\d+$/, ""); }
+  function clipOf(id) { var b = baseId(id); return CL.CLIPS.filter(function (c) { return c.id === b; })[0] || null; }
+  function playMember(id) {
+    var b = baseId(id), c = clipOf(b), nm = CL.councilVoiceFor(id).name;
+    var line = c ? c.text : (MEMBER_LINES[b] || ("أنا " + nm + "."));
+    play([{ id: id, body: line }]);
+    note(c ? "بشغّل الصوت المسجّل لـ" + nm + " (" + c.voice + ")." : "مفيش صوت مسجّل لـ" + nm + "، فبيتكلم بصوت الجهاز.");
+  }
   // caption (current speaker under the ring) and transcript list. Text is set with textContent only.
   var curLine = null;
   function showText(v, text) {
@@ -199,10 +228,12 @@
     browserSpeak(v, text);
   }
   function browserSpeak(v, text) {
-    if (!tts || !hasArabic) { $("#ownerline").textContent = "لا نماذج متاح ولا الجهاز فيه صوت عربي، فالنص بس بيظهر."; setActive(v.id, "بيتكلم (نص بس)"); setTimeout(next, Math.min(6000, 800 + text.length * 55)); return; }
+    if (!tts || !hasArabic) { note("لا نماذج متاح ولا الجهاز فيه صوت عربي، فالنص بس بيظهر."); setActive(v.id, "بيتكلم (نص بس)"); setTimeout(next, Math.min(6000, 800 + text.length * 55)); return; }
     setActive(v.id, "بيتكلم");
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = "ar-EG"; if (voice) u.voice = voice;
+    // a device voice object can be rejected by the utterance (wrong realm, stale list): keep the turn going without it
+    var u;
+    try { u = new SpeechSynthesisUtterance(text); u.lang = "ar-EG"; if (voice) u.voice = voice; }
+    catch (e) { u = new SpeechSynthesisUtterance(text); u.lang = "ar-EG"; }
     u.pitch = v.pitch; u.rate = v.rate;
     u.onend = u.onerror = function () { next(); };
     try { speechSynthesis.speak(u); } catch (e) { next(); }
@@ -211,7 +242,7 @@
     NAMAA.fails++;
     if (NAMAA.fails >= 2 && !NAMAA.open) {
       NAMAA.open = true;
-      namaaNote(window.NamaaLogic.isQuotaError(err) ? "حصة الموقع المجانية خلصت النهارده (ZeroGPU) - بنكمّل بصوت الجهاز." : "مش متاح دلوقتي - بنكمّل بصوت الجهاز.");
+      namaaNote(window.NamaaLogic.isQuotaError(err) ? "حصة نماذج المجانية (ZeroGPU) مش متاحة دلوقتي - الأصوات المسجّلة وصوت الجهاز شغالين عادي." : "مش متاح دلوقتي - بنكمّل بصوت الجهاز، والأصوات المسجّلة شغالة عادي.");
     }
   }
   function namaaSpeak(v, text, ondone, onfail) {
@@ -263,7 +294,7 @@
     try { if (tts) speechSynthesis.cancel(); } catch (e) {}
     try { if (rec) rec.stop(); } catch (e) {}
     speaking = false; idle();
-    if (!silent) $("#ownerline").textContent = "اتوقّف النقاش.";
+    if (!silent) note("اتوقّف النقاش.");
   }
   $("#stop").addEventListener("click", function () { stopAll(); });
 
@@ -283,41 +314,58 @@
     stopAll(true); stopped = false; NAMAA.open = false; NAMAA.fails = 0;
     var t0 = Date.now(), v = CL.councilVoiceFor("claude-1");
     setActive(v.id, "بيفكر");
+    note("بجرّب صوت نماذج المصري…");
     namaaSpeak(v, "أهلاً يا باشا، دي تجربة الصوت المصري من غرفة العمليات", function () {
-      $("#ownerline").textContent = "نماذج اشتغل وجاب الصوت في " + ((Date.now() - t0) / 1000).toFixed(1) + " ثانية.";
+      note("نماذج اشتغل وجاب الصوت في " + ((Date.now() - t0) / 1000).toFixed(1) + " ثانية.");
       idle();
     }, function (err) {
-      var q = window.NamaaLogic.isQuotaError(err);
-      $("#ownerline").textContent = q ? "نماذج مش متاح دلوقتي: حصة ZeroGPU المجانية للزوار خلصت. الحل الدائم محتاج موافقتك (حساب Hugging Face مجاني أو Space خاص بيك)." : "نماذج ماشتغلش (" + String(err).slice(0, 120) + "). فضلنا على صوت الجهاز.";
+      var q = window.NamaaLogic.isQuotaError(err), clip = clipOf("musa");
+      if (clip) { play([{ id: "musa", body: clip.text }]); note((q ? "حصة نماذج المجانية (ZeroGPU) مش متاحة دلوقتي، فشغّلت الصوت المسجّل" : "نماذج ماشتغلش، فشغّلت الصوت المسجّل") + " - الأصوات المسجّلة شغالة عادي."); return; }
+      note(q ? "نماذج مش متاح دلوقتي: حصة ZeroGPU المجانية للزوار خلصت. الحل الدائم محتاج موافقتك (حساب Hugging Face مجاني أو Space خاص بيك)." : "نماذج ماشتغلش (" + String(err).slice(0, 120) + "). فضلنا على صوت الجهاز.");
       idle();
     });
   });
   $("#play").addEventListener("click", function () {
     var turns = CL.parseTurns($("#script").value);
-    if (!turns.length) { $("#ownerline").textContent = "الصق سطر واحد على الأقل بصيغة «الاسم: الكلام»."; return; }
+    if (!turns.length) { note("الصق سطر واحد على الأقل بصيغة «الاسم: الكلام»."); return; }
     play(turns);
   });
 
   // the owner's word: push-to-talk, transcript shown for review before the council "hears" it
-  var rec = null, listening = false;
+  var rec = null, listening = false, micTimer = null;
+  function micReset() {
+    clearTimeout(micTimer); micTimer = null; listening = false;
+    $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك";
+  }
   $("#mic").addEventListener("click", function () {
-    if (!SR) { support(); return; }
+    if (!SR) { note("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا. جرّب كروم أو سفاري على الموبايل."); support(); return; }
     if (listening) { try { rec.stop(); } catch (e) {} return; }
     rec = new SR(); rec.lang = "ar-EG"; rec.interimResults = true; rec.continuous = false;
     rec.onresult = function (e) {
+      clearTimeout(micTimer); micTimer = null;
       var txt = "";
       for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-      $("#ownerline").textContent = "كلمة المالك (راجعها وعدّلها قبل ما تسجلها): " + txt;
+      note("كلمة المالك (راجعها وعدّلها قبل ما تسجلها): " + txt);
     };
     rec.onerror = function (e2) {
-      listening = false; $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك";
-      if (e2 && e2.error === "not-allowed") $("#ownerline").textContent = "الميكروفون ممنوع. اسمح بيه للموقع ده من إعدادات المتصفح.";
+      micReset();
+      if (e2 && e2.error === "not-allowed") note("الميكروفون ممنوع. اسمح بيه للموقع ده من إعدادات المتصفح.");
+      else note("الميكروفون ماشتغلش (" + String(e2 && e2.error || "خطأ") + "). جرّب تاني أو استخدم الكتابة.");
     };
-    rec.onend = function () { listening = false; $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك"; idle(); };
+    rec.onend = function () { micReset(); idle(); };
     stopAll(true);
     CL.COUNCIL.forEach(function (c) { chips[c.id].querySelector(".mstate").textContent = "بيسمع"; });
     $("#bigname").textContent = "المالك"; $("#bigstate").textContent = "بيتكلم…"; $("#stagec").style.setProperty("--c", "#f0c878"); $("#big").textContent = "م";
-    try { rec.start(); listening = true; $("#mic").classList.add("on"); $("#mic").textContent = "🔴 وقّف"; } catch (e) { $("#ownerline").textContent = "المتصفح رفض يشغّل الميكروفون."; }
+    try {
+      rec.start(); listening = true; $("#mic").classList.add("on"); $("#mic").textContent = "🔴 وقّف";
+      // a mic that never answers (permission dismissed, no device) must not leave the screen stuck on "بيتكلم…"
+      clearTimeout(micTimer);
+      micTimer = setTimeout(function () {
+        if (!listening) return;
+        micReset(); note("الميكروفون مش بيرد — اسمح بالوصول للميكروفون من المتصفح، أو استخدم زر «مثّل النقاش ده» من التفاصيل.");
+        idle();
+      }, 8000);
+    } catch (e) { note("المتصفح رفض يشغّل الميكروفون."); }
   });
 
   // theme (shared with the room's key) and close (back to the room, or tell the overlay to close)
