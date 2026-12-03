@@ -33,6 +33,14 @@
   .wave.on i:nth-child(2){animation-delay:.15s}.wave.on i:nth-child(3){animation-delay:.3s}.wave.on i:nth-child(4){animation-delay:.45s}.wave.on i:nth-child(5){animation-delay:.6s}
   @keyframes wv{0%,100%{height:6px}50%{height:26px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  /* live caption under the ring + scrolling transcript, both synced with the voice */
+  .caption{max-width:520px;margin:6px auto 0;min-height:64px;background:#1e293b;border:1px solid #334155;border-right:4px solid var(--c,#64748b);border-radius:12px;padding:8px 12px;direction:rtl;text-align:right;color:#f8fafc;font-size:16px;line-height:1.8}
+  .caption b{display:block;font-size:12px;color:var(--c,#cbd5e1);margin-bottom:2px}
+  .caption .ph{color:#94a3b8;font-size:14px}
+  .tr{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+  .tl{border-right:4px solid var(--c);background:#faf6ea;border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.8;opacity:.8}
+  .tl.cur{opacity:1;box-shadow:0 0 0 2px var(--c)}
+  .tl b{display:block;font-size:12px;color:var(--c)}
   .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
   textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit;min-height:110px;background:#fffdf7;color:var(--ink)}
   .mic.on{background:#c0392b;border-color:#c0392b}
@@ -53,6 +61,7 @@
       <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
   </div>
+  <div class="caption" id="caption" aria-live="polite"><span class="ph">النص بيظهر هنا وقت ما المساعد يتكلم.</span></div>
 </div>
 
 <div class="controls">
@@ -61,6 +70,8 @@
   <button id="mic" class="mic ghost">🎤 كلمة المالك</button>
   <button id="stop" class="stop">⏹ وقّف</button>
 </div>
+
+<div class="card"><b>نص النقاش</b><div class="tr" id="tr" role="log" aria-label="نص النقاش"><span class="mut" id="trempty">لسه مفيش كلام.</span></div></div>
 
 <div class="card">
   <b>نقاش جماعي من نص:</b>
@@ -103,6 +114,18 @@
     d.innerHTML = '<div class="av">' + c.name.charAt(0) + '</div><div class="mname">' + c.name + '</div><div class="mstate">بيسمع</div>';
     castEl.appendChild(d); chips[c.id] = d;
   });
+  // caption (current speaker under the ring) and transcript list. Text is set with textContent only.
+  var curLine = null;
+  function showText(v, text) {
+    var cap = $("#caption"); cap.style.setProperty("--c", v.color); cap.textContent = "";
+    var b = document.createElement("b"); b.textContent = v.name; cap.appendChild(b); cap.appendChild(document.createTextNode(text));
+    var tr = $("#tr"), em = $("#trempty"); if (em) em.remove();
+    if (curLine) curLine.classList.remove("cur");
+    curLine = document.createElement("div"); curLine.className = "tl cur"; curLine.style.setProperty("--c", v.color);
+    var nb = document.createElement("b"); nb.textContent = v.name; curLine.appendChild(nb); curLine.appendChild(document.createTextNode(text));
+    tr.appendChild(curLine); tr.scrollTop = tr.scrollHeight;
+  }
+  function clearCaption() { var cap = $("#caption"); cap.style.removeProperty("--c"); cap.textContent = ""; var p = document.createElement("span"); p.className = "ph"; p.textContent = "النص بيظهر هنا وقت ما المساعد يتكلم."; cap.appendChild(p); if (curLine) { curLine.classList.remove("cur"); curLine = null; } }
   function setActive(id, st) {
     CL.COUNCIL.forEach(function (c) {
       var d = chips[c.id], on = c.id === id;
@@ -112,7 +135,7 @@
     if (id) { var v = CL.councilVoiceFor(id); $("#stagec").style.setProperty("--c", v.color); $("#big").textContent = v.name.charAt(0); $("#bigname").textContent = v.name; $("#bigstate").textContent = st; }
     $("#wave").classList.toggle("on", String(st).indexOf("بيتكلم") === 0);
   }
-  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#stagec").style.removeProperty("--c"); $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); }
+  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#stagec").style.removeProperty("--c"); $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); clearCaption(); }
 
   var queue = [], speaking = false, stopped = false;
   function next() {
@@ -121,7 +144,7 @@
     if (!t) { speaking = false; idle(); return; }
     var v = CL.councilVoiceFor(t.id), text = RL.ttsClean(t.body);
     if (!text) { next(); return; }
-    setActive(t.id, "بيفكر"); speaking = true;
+    setActive(t.id, "بيفكر"); speaking = true; showText(v, text);
     setTimeout(function () {
       if (stopped) { speaking = false; idle(); return; }
       speakTurn(v, text);
@@ -137,7 +160,7 @@
     browserSpeak(v, text);
   }
   function browserSpeak(v, text) {
-    if (!tts || !hasArabic) { $("#ownerline").textContent = "لا نماذج متاح ولا الجهاز فيه صوت عربي، فمفيش قراءة دلوقتي."; next(); return; }
+    if (!tts || !hasArabic) { $("#ownerline").textContent = "لا نماذج متاح ولا الجهاز فيه صوت عربي، فالنص بس بيظهر."; setActive(v.id, "بيتكلم (نص بس)"); setTimeout(next, Math.min(6000, 800 + text.length * 55)); return; }
     setActive(v.id, "بيتكلم");
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "ar-EG"; if (voice) u.voice = voice;
@@ -190,7 +213,7 @@
   }
   function play(turns) {
     if (!tts) { support(); return; }
-    if (!hasArabic) { support(); return; }
+    if (!hasArabic) support(); // no device Arabic voice: NAMAA may still speak, otherwise the text is shown alone
     stopAll(true); stopped = false;
     queue = turns.slice(); next();
   }
