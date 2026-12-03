@@ -66,7 +66,11 @@ run_group() {
     esac
     mid=$(printf '%s' "$IDS" | python3 -c 'import json,sys;print(json.load(sys.stdin).get(sys.argv[1],""))' "$t")
 
+    isprobe=0
+    case " ${DUE:-} " in *" $t "*) isprobe=1;; esac
+
     if [ "$rc" -eq 3 ]; then
+      if [ "$isprobe" -eq 1 ]; then python3 relay.py probed "$t" >/dev/null 2>&1 || true; fi
       # Capped: hand the work to the next Claude with the state note, keep the reopen time.
       H=$(python3 relay.py handover "c$n" 2>/dev/null)
       nt=$(printf '%s' "$H" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("to",""))' 2>/dev/null)
@@ -84,6 +88,12 @@ run_group() {
 
     python3 log.py "$t" "$sc" "$start" "$out" "$mid" "$g" >/dev/null
     echo "$t $out"
+    if [ "$rc" -eq 0 ]; then
+      case "$t" in
+        g*) if [ -n "$mid" ]; then python3 relay.py ka-add "$t" "$mid" >/dev/null 2>&1 || true; fi;;
+        *)  python3 relay.py done "$t" >/dev/null 2>&1 || true;;
+      esac
+    fi
     [ "$rc" -eq 0 ] || return 1
   done
 }

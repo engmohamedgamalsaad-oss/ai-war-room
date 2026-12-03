@@ -77,6 +77,13 @@ def claims_after(after):
         sys.stderr.write('warn: room_claims unavailable, poking without claim dedupe: '+str(e)+'\n')
         return None
 
+if len(sys.argv)>2 and sys.argv[1]=='ka-check':
+    # Which authors posted after a given id? Used to stop the keep-alive nudges.
+    rows=read_after(int(sys.argv[2]))
+    authors=sorted({(m.get('author') or '').lower().lstrip('@') for m in rows})
+    print(json.dumps({'posted':authors}))
+    sys.exit(0)
+
 if len(sys.argv)>1 and sys.argv[1]=='commit':
     latest=int(sys.argv[2])
     st=json.load(open(H)) if os.path.exists(H) else {}
