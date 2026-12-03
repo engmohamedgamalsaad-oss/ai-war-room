@@ -5,24 +5,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مجلس المساعدين - غرفة العمليات</title>
 <style>
-  :root{--ink:#14264a;--bd:rgba(189,140,77,.38);--mut:#667085;--bg:#f4efe4;--card:#fff;--btn:#14264a;--btntx:#fff;--pbg:#fbf7ec;--ptx:#14264a;--pbd:#e6d7ae;--pav:#fff;--pmut:#667085;--tlbg:#faf6ea;--inbg:#fffdf7}
-  html[data-theme=dark]{--ink:#e8edf7;--bd:#26324d;--mut:#9fb0cc;--bg:#0b1220;--card:#111a2e;--btn:#f0c878;--btntx:#14264a;--pbg:#0f172a;--ptx:#f8fafc;--pbd:#1e293b;--pav:#1e293b;--pmut:#cbd5e1;--tlbg:#1b2540;--inbg:#0f172a}
-  html,body{min-height:100dvh}
-  body{font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:12px 14px calc(18px + env(safe-area-inset-bottom));line-height:1.9;box-sizing:border-box}
-  .top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 6px}
+  :root{--ink:#14264a;--bd:rgba(189,140,77,.38);--mut:#667085;--bg:#f4efe4;--card:#fff;--btn:#14264a;--btntx:#fff;--pbg:#fbf7ec;--ptx:#14264a;--pbd:#e6d7ae;--pav:#fff;--pmut:#667085;--tlbg:#faf6ea;--inbg:#fffdf7;--veil:rgba(244,239,228,.30);--glass:rgba(255,255,255,.66);--glassbd:rgba(255,255,255,.8);--glasssh:0 10px 30px rgba(10,16,30,.14);--pav:rgba(255,255,255,.8)}
+  html[data-theme=dark]{--ink:#e8edf7;--bd:#26324d;--mut:#9fb0cc;--bg:#0b1220;--card:#111a2e;--btn:#f0c878;--btntx:#14264a;--pbg:#0f172a;--ptx:#f8fafc;--pbd:#1e293b;--pav:#1e293b;--pmut:#cbd5e1;--tlbg:#1b2540;--inbg:#0f172a;--veil:rgba(11,18,32,.44);--glass:rgba(17,26,46,.62);--glassbd:rgba(148,163,184,.3);--glasssh:0 10px 30px rgba(0,0,0,.45);--pav:rgba(15,23,42,.72)}
+  html{min-height:100dvh;background:transparent}
+  html.solo{background:var(--bg)} /* opened on its own (no room behind): keep a solid page colour */
+  body{min-height:100dvh;font-family:Tahoma,Arial,sans-serif;background:transparent;color:var(--ink);margin:0;padding:8px 12px calc(14px + env(safe-area-inset-bottom));line-height:1.9;box-sizing:border-box;display:flex;flex-direction:column}
+  /* blurred glass: the room behind stays visible through it (the overlay already blurs the page) */
+  .veil{position:fixed;inset:0;z-index:-1;background:var(--veil);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25)}
+  .top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--glass);border:1px solid var(--glassbd);border-radius:16px;padding:4px 8px;margin:2px 0 6px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
   .top h1{flex:1;margin:0;font-size:18px}
   .top button{min-width:42px;padding:6px 10px;background:transparent;color:var(--ink);border:1px solid var(--bd);font-size:18px}
   details.about{margin:4px 0}details.about summary{cursor:pointer;font-size:13px;opacity:.8}
   h1{font-size:20px;margin:0 0 6px}
   .mut{opacity:.75;font-size:13px}
-  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:10px 0}
+  .card{background:var(--glass);border:1px solid var(--glassbd);border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:var(--glasssh);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   button{font:inherit;cursor:pointer;border:1px solid var(--btn);background:var(--btn);color:var(--btntx);border-radius:10px;padding:8px 16px;min-height:40px}
-  button.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+  button.ghost{background:var(--glass);color:var(--ink);border-color:var(--glassbd);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  /* the details sheet (browser support, transcript, paste box, about) stays out of the way behind one small toggle */
+  .sheet{position:fixed;inset:0;z-index:40;background:rgba(10,16,30,.28);display:flex;align-items:flex-end;justify-content:center}
+  .sheet[hidden]{display:none}
+  .sheetin{width:100%;max-width:620px;max-height:78dvh;overflow:auto;background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);border:1px solid var(--glassbd);border-bottom:0;border-radius:20px 20px 0 0;padding:10px 12px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.28)}
+  .sheethead{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:4px}
+  .sheethead button{min-width:40px;padding:4px 10px}
+  .stage{flex:0 0 auto;margin-top:auto}
+  .controls{margin-bottom:auto}
+  @media(max-height:720px){.ring{height:380px}.big{width:88px;height:88px;font-size:28px}.caption{font-size:15px;min-height:52px}}
   button.stop{background:#c0392b;border-color:#c0392b}
   button:focus-visible{outline:3px solid #b98a3f;outline-offset:2px}
   /* ring look (from the claude-2 / PR 28 council draft, picked as best ring by Musa in room #363-#365):
      dark panel, assistants on a circle with colored borders, the speaker moves to the center with a glow */
-  .ringcard{background:var(--pbg);color:var(--ptx);border-color:var(--pbd);padding:10px 8px 14px}
+  .ringcard{background:var(--glass);color:var(--ptx);border:1px solid var(--glassbd);border-radius:24px;padding:6px 6px 12px;box-shadow:var(--glasssh);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:6px auto 0;width:100%;max-width:600px}
   .ring{position:relative;height:470px;max-width:520px;margin:0 auto;direction:ltr}
   .member{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;transition:opacity .35s}
   .av{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;border:4px solid var(--c);background:var(--pav)!important;color:var(--ptx)!important;transition:transform .3s,opacity .3s}
@@ -40,7 +52,7 @@
   @keyframes wv{0%,100%{height:6px}50%{height:26px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   /* live caption under the ring + scrolling transcript, both synced with the voice */
-  .caption{max-width:520px;margin:6px auto 0;min-height:64px;background:var(--pav);border:1px solid var(--pbd);border-right:4px solid var(--c,#64748b);border-radius:12px;padding:8px 12px;direction:rtl;text-align:right;color:var(--ptx);font-size:16px;line-height:1.8}
+  .caption{max-width:520px;margin:8px auto 0;min-height:64px;background:var(--glass);border:1px solid var(--glassbd);border-right:4px solid var(--c,#64748b);border-radius:14px;padding:8px 12px;direction:rtl;text-align:right;color:var(--ptx);font-size:16px;line-height:1.8}
   .caption b{display:block;font-size:12px;color:var(--c,var(--pmut));margin-bottom:2px}
   .caption .ph{color:var(--pmut);font-size:14px}
   .tr{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
@@ -53,22 +65,22 @@
 </style>
 </head>
 <body>
-<div class="top"><h1>🎙 مجلس المساعدين</h1><button id="thm" type="button" aria-label="تبديل الوضع الفاتح والداكن" title="فاتح / داكن">🌙</button><button id="cls" type="button" aria-label="إغلاق المجلس" title="إغلاق">✕</button></div>
-<details class="about"><summary>عن الشاشة</summary><p class="mut">أصوات موسى وجيميناي وشات المسجّلة مولّدة بالذكاء الاصطناعي (VoiceTut-TTS، رخصة Apache-2.0، محمد علي)، وليست تسجيل لأشخاص حقيقيين. شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p></details>
+<div class="veil"></div>
+<div class="top"><h1>🎙 مجلس المساعدين</h1><button id="more" type="button" aria-label="نص النقاش والتفاصيل" title="نص النقاش والتفاصيل" aria-expanded="false" aria-controls="sheet">⋯</button><button id="thm" type="button" aria-label="تبديل الوضع الفاتح والداكن" title="فاتح / داكن">🌙</button><button id="cls" type="button" aria-label="إغلاق المجلس" title="إغلاق">✕</button></div>
 
-<div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
-
-<div class="card ringcard">
-  <div class="ring" id="cast">
-    <div class="center" id="stagec">
-      <div class="big" id="big">؟</div>
-      <div class="bigname" id="bigname">المجلس</div>
-      <div class="state" id="bigstate">مستني كلمة المالك</div>
-      <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+<main class="stage">
+  <div class="ringcard">
+    <div class="ring" id="cast">
+      <div class="center" id="stagec">
+        <div class="big" id="big">؟</div>
+        <div class="bigname" id="bigname">المجلس</div>
+        <div class="state" id="bigstate">مستني كلمة المالك</div>
+        <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
     </div>
+    <div class="caption" id="caption" aria-live="polite"><span class="ph">النص بيظهر هنا وقت ما المساعد يتكلم.</span></div>
   </div>
-  <div class="caption" id="caption" aria-live="polite"><span class="ph">النص بيظهر هنا وقت ما المساعد يتكلم.</span></div>
-</div>
+</main>
 
 <div class="controls">
   <button id="demo">▶ ابدأ نقاش تجريبي</button>
@@ -77,14 +89,20 @@
   <button id="stop" class="stop">⏹ وقّف</button>
 </div>
 
-<div class="card"><b>نص النقاش</b><div class="tr" id="tr" role="log" aria-label="نص النقاش"><span class="mut" id="trempty">لسه مفيش كلام.</span></div></div>
-
-<div class="card">
-  <b>نقاش جماعي من نص:</b>
-  <p class="mut">الصق ردود المساعدين من الغرفة، كل سطر بصيغة «الاسم: الكلام»، والمجلس هيمثّلها بالترتيب ويبيّن مين بيتكلم. مثال: «كلود: أقترح نبدأ بالمهمة الأولى»</p>
-  <textarea id="script" placeholder="كلود: ...&#10;شات جي بي تي: ...&#10;جيميناي: ..."></textarea>
-  <div class="controls"><button id="play">▶ مثّل النقاش ده</button></div>
-  <p class="mut" id="ownerline"></p>
+<div class="sheet" id="sheet" hidden>
+ <div class="sheetin" role="dialog" aria-modal="true" aria-label="نص النقاش والتفاصيل">
+  <div class="sheethead"><b>نص النقاش والتفاصيل</b><button id="morecls" class="ghost" type="button" aria-label="إغلاق التفاصيل">✕</button></div>
+  <div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
+  <div class="card"><b>نص النقاش</b><div class="tr" id="tr" role="log" aria-label="نص النقاش"><span class="mut" id="trempty">لسه مفيش كلام.</span></div></div>
+  <div class="card">
+    <b>نقاش جماعي من نص:</b>
+    <p class="mut">الصق ردود المساعدين من الغرفة، كل سطر بصيغة «الاسم: الكلام»، والمجلس هيمثّلها بالترتيب ويبيّن مين بيتكلم. مثال: «كلود: أقترح نبدأ بالمهمة الأولى»</p>
+    <textarea id="script" placeholder="كلود: ...&#10;شات جي بي تي: ...&#10;جيميناي: ..."></textarea>
+    <div class="controls"><button id="play">▶ مثّل النقاش ده</button></div>
+    <p class="mut" id="ownerline"></p>
+  </div>
+  <details class="about"><summary>عن الشاشة</summary><p class="mut">أصوات موسى وجيميناي وشات المسجّلة مولّدة بالذكاء الاصطناعي (VoiceTut-TTS، رخصة Apache-2.0، محمد علي)، وليست تسجيل لأشخاص حقيقيين. شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p></details>
+ </div>
 </div>
 
 <script src="room-logic.js"></script>
@@ -94,6 +112,8 @@
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var CL = window.CouncilLogic, RL = window.RoomLogic;
+  // embedded in the room overlay (?embed=1) the page stays transparent so the blurred room shows through
+  if (!/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("solo");
   var tts = "speechSynthesis" in window;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   var voice = null, hasArabic = false;
@@ -307,7 +327,13 @@
   $("#thm").addEventListener("click", function () { var t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; applyTheme(t); try { localStorage.setItem("room-theme", t); } catch (e) {} });
   function closeCouncil() { stopAll(true); if (window.parent && window.parent !== window) { try { window.parent.postMessage({ council: "close" }, location.origin); } catch (e) {} } else location.href = "index.html"; }
   $("#cls").addEventListener("click", closeCouncil);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCouncil(); });
+  // details sheet: one small toggle keeps the transcript and the about text out of the main screen
+  var sheet = $("#sheet"), moreBtn = $("#more");
+  function setSheet(on) { sheet.hidden = !on; moreBtn.setAttribute("aria-expanded", on ? "true" : "false"); }
+  moreBtn.addEventListener("click", function () { setSheet(sheet.hidden); });
+  $("#morecls").addEventListener("click", function () { setSheet(false); moreBtn.focus(); });
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) setSheet(false); });
+  document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; if (!sheet.hidden) { setSheet(false); return; } closeCouncil(); });
 
   idle(); support();
 })();

@@ -19,7 +19,9 @@
     prevFocus = document.activeElement;
     ov = document.createElement("div");
     ov.id = "cnov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "مجلس المساعدين");
-    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(10,16,30,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)";
+    // the council page is glass now: keep the veil light in light mode so the blurred room still reads through it
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:" + (dark ? "rgba(8,12,24,.55)" : "rgba(20,38,74,.14)") + ";-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)";
     var f = document.createElement("iframe");
     f.src = "council.html?embed=1"; f.title = "مجلس المساعدين"; f.setAttribute("allow", "microphone");
     f.style.cssText = "position:absolute;inset:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)) 8px;width:calc(100% - 16px);height:calc(100% - 16px - env(safe-area-inset-top,0px));border:0;border-radius:18px;background:transparent;box-shadow:0 10px 40px rgba(0,0,0,.35)";
