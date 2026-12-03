@@ -148,9 +148,9 @@
     if (stopped) { speaking = false; idle(); return; }
     var t = queue.shift();
     if (!t) { speaking = false; idle(); return; }
-    var v = CL.councilVoiceFor(t.id), text = RL.ttsClean(t.body);
+    var v = CL.councilVoiceFor(t.id), cap = RL.ttsClean(t.body), text = RL.ttsSpeak(t.body);
     if (!text) { next(); return; }
-    setActive(t.id, "بيفكر"); speaking = true; showText(v, text); var clip = CL.clipFor(t.id, t.body);
+    setActive(t.id, "بيفكر"); speaking = true; showText(v, cap || text); var clip = CL.clipFor(t.id, RL.stripRefs(t.body));
     setTimeout(function () {
       if (stopped) { speaking = false; idle(); return; }
       speakTurn(v, text, clip);

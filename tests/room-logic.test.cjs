@@ -124,6 +124,7 @@ assert.equal(L.ttsClean("# عنوان\n- نقطة\n1. رقم\n> اقتباس"), 
 assert.equal(L.ttsClean("~~مشطوب~~ و *مائل* و __ثقيل__"), "مشطوب و مائل و ثقيل");
 assert.equal(L.ttsClean(""), "");
 assert.equal(L.ttsClean(null), "");
+// spoken-text reference stripping lives in tests/voice-refs.test.cjs (it needs no data snapshot)
 var tvs = [{ name: "Microsoft Hoda", lang: "ar-EG" }, { name: "Google Arabic", lang: "ar-SA" }, { name: "Samantha", lang: "en-US" }];
 assert.equal(L.pickArabicVoice(tvs).voice.name, "Microsoft Hoda");
 assert.equal(L.pickArabicVoice([tvs[1], tvs[2]]).voice.lang, "ar-SA");
