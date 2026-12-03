@@ -189,9 +189,20 @@
     return { voice: voice, hasArabic: !!voice, arabicCount: ar.length };
   }
 
+  // rem64: attachment line in a room message body: "📎 name · size · file:<id>" (the upload flow writes these).
+  // Returns { name, size, id } or null. Names may contain " · " - the split is anchored on the last two parts.
+  function parseAttachLine(line) {
+    var m = /^\s*📎\s+(.+)\s*·\s*file:([A-Za-z0-9_\-]+)\s*$/.exec(String(line || ""));
+    if (!m) return null;
+    var parts = m[1].split(/\s*·\s*/), size = parts.length > 1 ? parts.pop().replace(/^\s+|\s+$/g, "") : "";
+    var name = parts.join(" · ").replace(/^\s+|\s+$/g, "");
+    if (!name) return null;
+    return { name: name, size: size, id: m[2] };
+  }
+
   root.RoomLogic = {
     WRITE_API: WRITE_API, CATEGORY_IDS: CATEGORY_IDS, discussionPayload: discussionPayload,
-    ttsClean: ttsClean, pickArabicVoice: pickArabicVoice,
+    ttsClean: ttsClean, pickArabicVoice: pickArabicVoice, parseAttachLine: parseAttachLine,
     OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,

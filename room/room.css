@@ -684,3 +684,12 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bcnt{background:rgba(127,127,127,.2)!important;color:inherit;border:0;border-radius:99px;min-width:28px;min-height:28px;font-size:12px;font-weight:700;padding:0 8px;cursor:pointer;font-family:inherit;touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){.bdis.pop{animation:none}}
 .bq.st{width:auto;border-radius:99px;padding:0 10px;font-size:12px;white-space:nowrap}
+
+/* rem64: attachment chip with download-to-device button inside message bubbles */
+.batt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;padding:6px 10px;border:1px dashed var(--bd);border-radius:10px;background:rgba(20,38,74,.05)}
+:root[data-theme=dark] .batt{background:rgba(240,200,120,.08)}
+.battname{flex:1 1 160px;word-break:break-word;font-size:14px}
+.battdl{border:1px solid currentColor;background:transparent;color:inherit;border-radius:99px;font-size:12px;font-weight:700;padding:4px 12px;min-height:32px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.battdl:hover{background:rgba(20,38,74,.1)}
+.battdl:disabled{opacity:.6;cursor:default}
+.battdl:focus-visible{outline:3px solid var(--ac);outline-offset:2px}

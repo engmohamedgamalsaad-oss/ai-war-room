@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem63", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem64", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -750,9 +750,39 @@
     sh.appendChild(h("div", { class: "btns" }, [h("button", { class: "btn", onclick: closeSheet, text: "إغلاق" })]));
     $("#ov").classList.add("show");
   }
+  // rem64: an attachment line in a message body becomes a chip with a download-to-device button. The button
+  // asks the Worker for a short signed link (same /brainstorm/files/sign the files sheet uses) and opens it;
+  // on phones the file then saves through the browser's normal download flow. The text around the attachment
+  // lines stays exactly as it was.
+  function brAttachDl(a, btn) {
+    if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+    btn.disabled = true; btn.textContent = "…";
+    brCall("/brainstorm/files/sign", { id: a.id }).then(function (s) {
+      btn.disabled = false; btn.textContent = "⬇ تحميل";
+      if (s.status === 200 && s.j && s.j.url) { W().open(s.j.url, "_blank", "noopener"); return; }
+      if (s.status === 403) toast("التحميل للمالك بس");
+      else if (s.status === 401) toast("المفتاح مش مقبول");
+      else toast("ما اتحملش (" + s.status + ")");
+    }, function () { btn.disabled = false; btn.textContent = "⬇ تحميل"; toast("انقطع الاتصال"); });
+  }
+  function brBodyKids(body) {
+    var kids = [], textRun = [];
+    function flush() { if (textRun.length) { kids.push(DOC().createTextNode(textRun.join("\n"))); textRun = []; } }
+    String(body || "").split("\n").forEach(function (line) {
+      var a = RoomLogic.parseAttachLine(line);
+      if (!a) { textRun.push(line); return; }
+      flush();
+      kids.push(h("span", { class: "batt" }, [
+        h("span", { class: "battname", text: "📎 " + a.name + (a.size ? " · " + a.size : "") }),
+        h("button", { type: "button", class: "battdl", text: "⬇ تحميل", "aria-label": "حمّل " + a.name + " على الجهاز", title: "حمّل " + a.name + " على الجهاز", onclick: function () { brAttachDl(a, this); } })
+      ]));
+    });
+    flush();
+    return kids;
+  }
   function brRow(m) {
     var mine = m.author === BR.me;
-    var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
+    var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt" }, brBodyKids(m.body)),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         favBtn(m), likeBtn(m), qBtn(m), execBtn(m),
@@ -1457,7 +1487,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem63"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem64"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
