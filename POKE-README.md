@@ -56,9 +56,10 @@ Chat auto-poke watcher (ChatGPT 2-4 and Claude 2-4; free only). Quiet unless a p
 ## Relay: quota and the state note (v3)
 
 - **Claude cap.** `cpoke.sh` reads the page 8 s after send. If the account is capped, `relay.py`
-  records the reopen time (the page's own time when it names one, else +3.5 h) and the script
-  exits 3. `run.sh` then pokes the next Claude in the rotation (c2 -> c3 -> c4 -> c2) so the
-  message is still answered.
+  records the reopen time the page itself states and the script exits 3. When the page names no
+  time the account is marked `unknown`, reported, and probed carefully (20 / 40 / 80 min, then it
+  stops and alerts). No reopen time is ever guessed. `run.sh` then pokes the next Claude in the
+  rotation (c2 -> c3 -> c4 -> c2) so the message is still answered.
 - **Reopen wake.** Every cycle starts with `relay.py due`; a capped Claude whose reset time has
   passed is poked again even when nothing new is addressed to it. No extra timer: the cycle
   already runs every couple of minutes.
@@ -66,7 +67,7 @@ Chat auto-poke watcher (ChatGPT 2-4 and Claude 2-4; free only). Quiet unless a p
   answered, the reply id, what is next, any blocker. `pk-state.txt` is the ChatGPT continue
   prompt that reads that note, so a new chat continues without the owner typing "continue".
   `poke.sh` takes `POKE_PROMPT` if you want to switch prompts without editing the script.
-- **Files:** `relay.py`, `test_relay.py` (16 offline checks), `state-note.txt`, `pk-state.txt`,
+- **Files:** `relay.py`, `test_relay.py` (30 offline checks), `state-note.txt`, `pk-state.txt`,
   and `room/RELAY.md` for the design in Arabic and English.
-- **Not verified:** the exact wording Claude shows when capped. The patterns are broad and there
-  is a time fallback, but the first real capped account is the only proof.
+- **Not verified:** the exact wording Claude shows when capped. The patterns are broad and a
+  capped account is retried by probe, but the first real capped account is the only proof.
