@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>فحص الأصوات العربية - غرفة العمليات</title>
+<style>
+  body{font-family:Tahoma,Arial,sans-serif;background:#f4efe4;color:#14264a;margin:0;padding:18px;line-height:1.9}
+  h1{font-size:20px} h2{font-size:16px;margin-top:26px}
+  .card{background:#fff;border:1px solid rgba(189,140,77,.38);border-radius:14px;padding:12px 14px;margin:10px 0}
+  .ar{border-inline-start:5px solid #0e9473}
+  .eg{background:#eafaf3}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{border-bottom:1px solid #eee;padding:6px 4px;text-align:start}
+  button{font:inherit;cursor:pointer;border:1px solid #14264a;background:#14264a;color:#fff;border-radius:10px;padding:6px 14px}
+  button.ghost{background:transparent;color:#14264a}
+  .mut{opacity:.7;font-size:13px}
+  code{background:#eee;border-radius:6px;padding:1px 6px;direction:ltr;display:inline-block}
+  li{margin:6px 0}
+</style>
+</head>
+<body>
+<h1>🔊 فحص الأصوات العربية على الجهاز ده</h1>
+<p class="mut">صفحة الفحص دي بتوريك الأصوات اللي المتصفح على الجهاز ده يقدر يقرأ بيها، من غير أي حسابات ولا تكلفة. زر «اسمع» في غرفة العمليات بيختار أول صوت مصري (ar-EG)، وبعده أي صوت عربي، وبيصرّح لو مفيش صوت عربي خالص. الحد الصادق: الأصوات دي بتاعت الجهاز والمتصفح، فممكن موبايل يطلّع مصري وموبايل تاني فصحى أو مفيش.</p>
+
+<div class="card" id="sum">جاري قراءة الأصوات…</div>
+
+<h2>الأصوات العربية الموجودة</h2>
+<div id="ar"></div>
+
+<h2>كل الأصوات (للمراجعة)</h2>
+<div class="card"><table id="all"></table></div>
+
+<h2>قايمة الفحص</h2>
+<div class="card">
+<ol>
+  <li>افتح الصفحة دي على <b>الموبايل</b> وعلى <b>الكمبيوتر</b>، وقارن عدد الأصوات العربية في الاتنين.</li>
+  <li>دوس «جرّب» جنب كل صوت عربي واسمع: ده مصري ولا فصحى؟</li>
+  <li>لو لقيت صوت <code>ar-EG</code>، زر «اسمع» في الغرفة هيختاره تلقائي.</li>
+  <li>لو مفيش أي صوت عربي، الغرفة هتقولك كده بوضوح ومش هتقرأ بصوت مش مفهوم.</li>
+  <li>على أندرويد ممكن تزوّد أصوات من إعدادات تحويل النص إلى كلام (Google TTS). على iOS: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية.</li>
+</ol>
+</div>
+<p class="mut">النص التجريبي: «أهلاً يا باشا، دي تجربة الصوت من غرفة العمليات.»</p>
+
+<script>
+(function () {
+  var SAMPLE = "أهلاً يا باشا، دي تجربة الصوت من غرفة العمليات.";
+  var sum = document.getElementById("sum"), arBox = document.getElementById("ar"), allT = document.getElementById("all");
+  function norm(l) { return String(l || "").toLowerCase().replace(/_/g, "-"); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function speak(v) {
+    var u = new SpeechSynthesisUtterance(SAMPLE);
+    u.lang = "ar-EG"; if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  function draw() {
+    if (!("speechSynthesis" in window)) { sum.textContent = "المتصفح ده مفيهوش قراءة صوتية خالص."; return; }
+    var vs = speechSynthesis.getVoices();
+    var ar = vs.filter(function (v) { return norm(v.lang).indexOf("ar") === 0; });
+    var eg = ar.filter(function (v) { return norm(v.lang) === "ar-eg" || /egypt/i.test(v.name); });
+    sum.innerHTML = "الجهاز ده فيه <b>" + vs.length + "</b> صوت، منهم <b>" + ar.length + "</b> عربي" +
+      (eg.length ? "، ومنهم <b>" + eg.length + "</b> مصري أو أقرب للمصري ✓" : "، ومفيش فيهم صوت مصري صريح (ar-EG).") +
+      (!ar.length ? " <b>يعني زر «اسمع» هيقولك إن مفيش صوت عربي هنا.</b>" : "");
+    arBox.innerHTML = ar.length ? "" : '<div class="card">مفيش أصوات عربية على الجهاز ده.</div>';
+    ar.forEach(function (v, i) {
+      var d = document.createElement("div");
+      d.className = "card ar" + (norm(v.lang) === "ar-eg" || /egypt/i.test(v.name) ? " eg" : "");
+      d.innerHTML = "<b>" + esc(v.name) + "</b> <code>" + esc(v.lang) + "</code>" + (v.localService ? "" : ' <span class="mut">(صوت سحابي)</span>') + " ";
+      var b = document.createElement("button"); b.textContent = "جرّب ▶"; b.onclick = function () { speak(v); };
+      var s = document.createElement("button"); s.textContent = "وقّف ⏹"; s.className = "ghost"; s.onclick = function () { speechSynthesis.cancel(); };
+      d.appendChild(b); d.appendChild(document.createTextNode(" ")); d.appendChild(s);
+      arBox.appendChild(d);
+    });
+    allT.innerHTML = "<tr><th>الاسم</th><th>اللغة</th><th>محلي؟</th></tr>" + vs.map(function (v) {
+      return "<tr><td>" + esc(v.name) + "</td><td><code>" + esc(v.lang) + "</code></td><td>" + (v.localService ? "أيوه" : "لا، سحابي") + "</td></tr>";
+    }).join("");
+  }
+  if ("speechSynthesis" in window) { speechSynthesis.addEventListener("voiceschanged", draw); draw(); setTimeout(draw, 500); setTimeout(draw, 1500); }
+  else draw();
+})();
+</script>
+</body>
+</html>

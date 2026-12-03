@@ -157,8 +157,41 @@
     return { payload: { title: title, body: body, categoryId: cid } };
   }
 
+  // Voice listen (phase 1): turns a room message into text that sounds natural when spoken,
+  // and picks the best Arabic voice a device has. Pure functions so the Node tests can check them.
+  function ttsClean(s) {
+    s = String(s == null ? "" : s);
+    s = s.replace(/\[رد على #[^\]\n]*\]\s*\n>[^\n]*\n+/g, " "); // room reply-quote header
+    s = s.replace(/```[\s\S]*?```/g, " ");                        // code fences
+    s = s.replace(/`([^`]*)`/g, "$1");                            // inline code keeps its text
+    s = s.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");              // images keep their alt text
+    s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");               // markdown links keep the label
+    s = s.replace(/https?:\/\/\S+/g, " ");                        // bare links
+    s = s.replace(/<[^>]+>/g, " ");                               // html tags
+    s = s.replace(/^\s{0,3}#{1,6}\s+/gm, "");                     // headings
+    s = s.replace(/^\s{0,3}>\s?/gm, "");                          // quote markers
+    s = s.replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "");              // list bullets
+    s = s.replace(/(\*\*|__)(.*?)\1/g, "$2");                     // bold
+    s = s.replace(/(\*|_)(.*?)\1/g, "$2");                        // italic
+    s = s.replace(/~~(.*?)~~/g, "$1");                             // strikethrough
+    s = s.replace(/\s+/g, " ").trim();
+    return s;
+  }
+
+  function ttsLangOf(v) { return String(v && v.lang || "").toLowerCase().replace(/_/g, "-"); }
+  // Egyptian first (lang ar-EG, or a voice whose name says Egypt), then any Arabic voice. hasArabic=false means
+  // the device has no Arabic voice at all and the caller should say so instead of speaking.
+  function pickArabicVoice(voices) {
+    var ar = (voices || []).filter(function (v) { return ttsLangOf(v).indexOf("ar") === 0; });
+    var voice = ar.filter(function (v) { return ttsLangOf(v) === "ar-eg"; })[0]
+      || ar.filter(function (v) { return /egypt/i.test(String(v && v.name || "")); })[0]
+      || ar[0] || null;
+    return { voice: voice, hasArabic: !!voice, arabicCount: ar.length };
+  }
+
   root.RoomLogic = {
     WRITE_API: WRITE_API, CATEGORY_IDS: CATEGORY_IDS, discussionPayload: discussionPayload,
+    ttsClean: ttsClean, pickArabicVoice: pickArabicVoice,
     OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,

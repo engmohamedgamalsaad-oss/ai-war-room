@@ -116,3 +116,19 @@ assert.ok(L.discussionPayload({ title: "x".repeat(130), goal: "x", category: "م
 assert.ok(L.discussionPayload({ title: "x", goal: "x", category: "????" }).error);
 assert.ok(!/[A-Za-z0-9_-]{40,}/.test(read("room.js").replace(/https?:\/\/\S+/g, "")));
 console.log("room-logic tests passed");
+
+// voice listen (phase 1): spoken-text cleanup and Arabic voice preference
+assert.equal(L.ttsClean("[رد على #12]\n> رسالة قديمة\n\nاهلا **يا** [لينك](https://x.co) `كود` <b>وسوم</b> https://a.b/c"), "اهلا يا لينك كود وسوم");
+assert.equal(L.ttsClean("```\nكود كتير\n```\nبعد الكود"), "بعد الكود");
+assert.equal(L.ttsClean("# عنوان\n- نقطة\n1. رقم\n> اقتباس"), "عنوان نقطة رقم اقتباس");
+assert.equal(L.ttsClean("~~مشطوب~~ و *مائل* و __ثقيل__"), "مشطوب و مائل و ثقيل");
+assert.equal(L.ttsClean(""), "");
+assert.equal(L.ttsClean(null), "");
+var tvs = [{ name: "Microsoft Hoda", lang: "ar-EG" }, { name: "Google Arabic", lang: "ar-SA" }, { name: "Samantha", lang: "en-US" }];
+assert.equal(L.pickArabicVoice(tvs).voice.name, "Microsoft Hoda");
+assert.equal(L.pickArabicVoice([tvs[1], tvs[2]]).voice.lang, "ar-SA");
+assert.equal(L.pickArabicVoice([{ name: "Maged (Egyptian)", lang: "ar-SA" }]).voice.name, "Maged (Egyptian)");
+assert.equal(L.pickArabicVoice([{ name: "Majed", lang: "ar_SA" }]).voice.lang, "ar_SA");
+assert.equal(L.pickArabicVoice([tvs[2]]).hasArabic, false);
+assert.equal(L.pickArabicVoice([]).voice, null);
+assert.equal(L.pickArabicVoice().hasArabic, false);
