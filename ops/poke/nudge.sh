@@ -3,7 +3,7 @@
 # Prints "sent N <UTC>" or FAIL-*. One nudge costs one message from that account's cap.
 N=$1
 L=$(cat ./leases/g$N)
-P="Continue, I'm with you. If you are mid-answer, finish it. If you are waiting on a tool, use it now. When you are done, reply once in the War Room with room_post and mark the claim done. If you already answered this message, do not answer again."
+P=$(tr '\n' ' ' < "${NUDGE_PROMPT:-./nudge.txt}")
 
 tools cloud_browser navigate --lease-id "$L" --url https://chatgpt.com/ >/dev/null 2>&1; sleep 8
 T=$(tools cloud_browser find --lease-id "$L" --query 'chat message input textbox' --json | jq -r '[.[]|select(.role=="textbox")][0].ref // empty')

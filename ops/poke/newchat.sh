@@ -5,7 +5,8 @@
 # Prints "sent N <UTC>" or FAIL-*.
 N=$1
 L=$(cat ./leases/g$N)
-P=$(cat "${POKE_PROMPT:-./pk-state.txt}" | sed "s/chatgpt-N/chatgpt-$N/")
+PF=${2:-${POKE_PROMPT:-./pk-state.txt}}
+P=$(tr '\n' ' ' < "$PF" | sed "s/chatgpt-N/chatgpt-$N/g")
 
 tools cloud_browser navigate --lease-id "$L" --url https://chatgpt.com/ >/dev/null 2>&1; sleep 10
 # New chat: the sidebar button. Element lookup by text, no screen coordinates.

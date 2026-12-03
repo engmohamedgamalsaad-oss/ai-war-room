@@ -17,6 +17,24 @@ cd "$(dirname "$0")" || exit 1
 CYCLE_LOG=${POKE_CYCLE_LOG:-./poke.log}
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
+# New chat flags: `touch new-chat-g2` means the operator opened (or is about to open) a new
+# chat for that target. The watcher cannot see a new chat by itself, so the flag is the signal.
+# The briefing (Brainstorm link, current Discussion, session summary) becomes the first message.
+for flag in ./new-chat-*; do
+  [ -e "$flag" ] || continue
+  T=${flag#./new-chat-}
+  if python3 briefing.py "$T" > "./brief-$T.txt" 2>/dev/null; then
+    case "$T" in
+      g*) ./newchat.sh "${T#g}" "./brief-$T.txt" >> "$CYCLE_LOG" 2>&1;;
+      c*) CPOKE_TAKEOVER_FROM="" ./cpoke.sh "${T#c}" "./brief-$T.txt" >> "$CYCLE_LOG" 2>&1;;
+    esac
+    echo "$(ts) briefing sent for $T" >> "$CYCLE_LOG"
+    rm -f "$flag"
+  else
+    echo "$(ts) briefing failed for $T (flag kept)" >> "$CYCLE_LOG"
+  fi
+done
+
 OUT=$(./run.sh 2>&1)
 RC=$?
 echo "$(ts) cycle rc=$RC :: $(printf '%s' "$OUT" | tr '\n' '|')" >> "$CYCLE_LOG"
