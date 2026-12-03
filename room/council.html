@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مجلس المساعدين - غرفة العمليات</title>
+<style>
+  :root{--ink:#14264a;--bd:rgba(189,140,77,.38);--mut:#667085;--bg:#f4efe4;--card:#fff;--btn:#14264a;--btntx:#fff;--pbg:#fbf7ec;--ptx:#14264a;--pbd:#e6d7ae;--pav:#fff;--pmut:#667085;--tlbg:#faf6ea;--inbg:#fffdf7}
+  html[data-theme=dark]{--ink:#e8edf7;--bd:#26324d;--mut:#9fb0cc;--bg:#0b1220;--card:#111a2e;--btn:#f0c878;--btntx:#14264a;--pbg:#0f172a;--ptx:#f8fafc;--pbd:#1e293b;--pav:#1e293b;--pmut:#cbd5e1;--tlbg:#1b2540;--inbg:#0f172a}
+  html,body{min-height:100dvh}
+  body{font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:12px 14px calc(18px + env(safe-area-inset-bottom));line-height:1.9;box-sizing:border-box}
+  .top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 6px}
+  .top h1{flex:1;margin:0;font-size:18px}
+  .top button{min-width:42px;padding:6px 10px;background:transparent;color:var(--ink);border:1px solid var(--bd);font-size:18px}
+  details.about{margin:4px 0}details.about summary{cursor:pointer;font-size:13px;opacity:.8}
+  h1{font-size:20px;margin:0 0 6px}
+  .mut{opacity:.75;font-size:13px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:10px 0}
+  button{font:inherit;cursor:pointer;border:1px solid var(--btn);background:var(--btn);color:var(--btntx);border-radius:10px;padding:8px 16px;min-height:40px}
+  button.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+  button.stop{background:#c0392b;border-color:#c0392b}
+  button:focus-visible{outline:3px solid #b98a3f;outline-offset:2px}
+  /* ring look (from the claude-2 / PR 28 council draft, picked as best ring by Musa in room #363-#365):
+     dark panel, assistants on a circle with colored borders, the speaker moves to the center with a glow */
+  .ringcard{background:var(--pbg);color:var(--ptx);border-color:var(--pbd);padding:10px 8px 14px}
+  .ring{position:relative;height:470px;max-width:520px;margin:0 auto;direction:ltr}
+  .member{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;transition:opacity .35s}
+  .av{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;border:4px solid var(--c);background:var(--pav)!important;color:var(--ptx)!important;transition:transform .3s,opacity .3s}
+  .member.on{opacity:.3}
+  .mname{font-size:12px;font-weight:700;text-align:center;line-height:1.3}
+  .mstate{font-size:11px;color:var(--pmut)}
+  .center{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:4px;width:150px;direction:rtl}
+  .big{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:700;border:5px solid var(--c,#64748b);background:var(--pav);color:var(--ptx);box-shadow:0 0 28px var(--c,transparent);transition:border-color .3s,box-shadow .3s}
+  .bigname{font-size:17px;font-weight:700}
+  .state{font-size:13px;color:var(--pmut);text-align:center}
+  .wave{display:flex;gap:4px;align-items:center;justify-content:center;height:30px;margin-top:2px}
+  .wave i{width:5px;height:6px;border-radius:3px;background:var(--c,#64748b);opacity:.3}
+  .wave.on i{opacity:1;animation:wv 1s ease-in-out infinite}
+  .wave.on i:nth-child(2){animation-delay:.15s}.wave.on i:nth-child(3){animation-delay:.3s}.wave.on i:nth-child(4){animation-delay:.45s}.wave.on i:nth-child(5){animation-delay:.6s}
+  @keyframes wv{0%,100%{height:6px}50%{height:26px}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  /* live caption under the ring + scrolling transcript, both synced with the voice */
+  .caption{max-width:520px;margin:6px auto 0;min-height:64px;background:var(--pav);border:1px solid var(--pbd);border-right:4px solid var(--c,#64748b);border-radius:12px;padding:8px 12px;direction:rtl;text-align:right;color:var(--ptx);font-size:16px;line-height:1.8}
+  .caption b{display:block;font-size:12px;color:var(--c,var(--pmut));margin-bottom:2px}
+  .caption .ph{color:var(--pmut);font-size:14px}
+  .tr{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+  .tl{border-right:4px solid var(--c);background:var(--tlbg);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.8;opacity:.8}
+  .tl.cur{opacity:1;box-shadow:0 0 0 2px var(--c)}
+  .tl b{display:block;font-size:12px;color:var(--c)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+  textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit;min-height:110px;background:var(--inbg);color:var(--ink)}
+  .mic.on{background:#c0392b;border-color:#c0392b}
+</style>
+</head>
+<body>
+<div class="top"><h1>🎙 مجلس المساعدين</h1><button id="thm" type="button" aria-label="تبديل الوضع الفاتح والداكن" title="فاتح / داكن">🌙</button><button id="cls" type="button" aria-label="إغلاق المجلس" title="إغلاق">✕</button></div>
+<details class="about"><summary>عن الشاشة</summary><p class="mut">شاشة صوتية للمجلس: كل مساعد ليه دائرة بلون ثابت واسم، واللي بيتكلم يطلع في النص مع موجة صوت وحالة (بيسمع / بيفكر / بيتكلم). كل مساعد ليه طبقة وسرعة صوت مختلفة. الصوت المصري بييجي من نماذج (NAMAA) لو متاح، ولو فشل أو اتأخر بنرجع تلقائي لصوت الجهاز. مفيش تسجيل مستمر، ومفيش صوت بيتخزن عندنا، ومفيش حسابات ولا تكلفة. <a href="index.html">← رجوع للغرفة</a></p></details>
+
+<div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
+
+<div class="card ringcard">
+  <div class="ring" id="cast">
+    <div class="center" id="stagec">
+      <div class="big" id="big">؟</div>
+      <div class="bigname" id="bigname">المجلس</div>
+      <div class="state" id="bigstate">مستني كلمة المالك</div>
+      <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div class="caption" id="caption" aria-live="polite"><span class="ph">النص بيظهر هنا وقت ما المساعد يتكلم.</span></div>
+</div>
+
+<div class="controls">
+  <button id="demo">▶ ابدأ نقاش تجريبي</button>
+  <button id="namaatry" class="ghost">🇪🇬 جرّب نماذج</button>
+  <button id="mic" class="mic ghost">🎤 كلمة المالك</button>
+  <button id="stop" class="stop">⏹ وقّف</button>
+</div>
+
+<div class="card"><b>نص النقاش</b><div class="tr" id="tr" role="log" aria-label="نص النقاش"><span class="mut" id="trempty">لسه مفيش كلام.</span></div></div>
+
+<div class="card">
+  <b>نقاش جماعي من نص:</b>
+  <p class="mut">الصق ردود المساعدين من الغرفة، كل سطر بصيغة «الاسم: الكلام»، والمجلس هيمثّلها بالترتيب ويبيّن مين بيتكلم. مثال: «كلود: أقترح نبدأ بالمهمة الأولى»</p>
+  <textarea id="script" placeholder="كلود: ...&#10;شات جي بي تي: ...&#10;جيميناي: ..."></textarea>
+  <div class="controls"><button id="play">▶ مثّل النقاش ده</button></div>
+  <p class="mut" id="ownerline"></p>
+</div>
+
+<script src="room-logic.js"></script>
+<script src="council-logic.js"></script>
+<script src="namaa-logic.js"></script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var CL = window.CouncilLogic, RL = window.RoomLogic;
+  var tts = "speechSynthesis" in window;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var voice = null, hasArabic = false;
+  function pickVoice() { var p = RL.pickArabicVoice(speechSynthesis.getVoices()); voice = p.voice; hasArabic = p.hasArabic; support(); }
+  function support() {
+    var msgs = [];
+    if (!tts) msgs.push("المتصفح ده مفيهوش قراءة صوتية، فالشاشة دي هتبقى صامتة. جرّب كروم أو سفاري.");
+    else if (!hasArabic) msgs.push("مفيش صوت عربي على الجهاز ده، فالمجلس مش هيتكلم عربي هنا. افتح voice-check.html عشان تشوف الأصوات الموجودة عندك.");
+    else msgs.push("القراءة الصوتية جاهزة بصوت عربي" + (voice && /eg/i.test(voice.lang + " " + voice.name) ? " (فيه صوت مصري 👌)." : " (مش شرط يطلع مصري، الحد الصادق: الصوت بتاع الجهاز)."));
+    if (!SR) msgs.push("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا.");
+    msgs.push("الصوت المصري من نماذج: هيتجرّب أول ما تشغّل نقاش أو تدوس «جرّب نماذج».");
+    $("#support").textContent = msgs.join(" ");
+  }
+  function namaaNote(msg) { var s = $("#support"); if (!s) return; s.textContent = s.textContent.replace(/ ?الصوت المصري من نماذج:[^\n]*$/, "") + " الصوت المصري من نماذج: " + msg; }
+  if (tts) { pickVoice(); if (speechSynthesis.addEventListener) try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {} } else support();
+
+  // build the cast ring
+  var castEl = $("#cast"), chips = {};
+  CL.COUNCIL.forEach(function (c, i) {
+    var n = CL.COUNCIL.length, ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+    var d = document.createElement("div"); d.className = "member"; d.id = "m-" + c.id;
+    d.style.setProperty("--c", c.color);
+    d.style.left = (50 + 39 * Math.cos(ang)).toFixed(1) + "%"; d.style.top = (50 + 38 * Math.sin(ang)).toFixed(1) + "%";
+    d.innerHTML = '<div class="av">' + c.name.charAt(0) + '</div><div class="mname">' + c.name + '</div><div class="mstate">بيسمع</div>';
+    castEl.appendChild(d); chips[c.id] = d;
+  });
+  // caption (current speaker under the ring) and transcript list. Text is set with textContent only.
+  var curLine = null;
+  function showText(v, text) {
+    var cap = $("#caption"); cap.style.setProperty("--c", v.color); cap.textContent = "";
+    var b = document.createElement("b"); b.textContent = v.name; cap.appendChild(b); cap.appendChild(document.createTextNode(text));
+    var tr = $("#tr"), em = $("#trempty"); if (em) em.remove();
+    if (curLine) curLine.classList.remove("cur");
+    curLine = document.createElement("div"); curLine.className = "tl cur"; curLine.style.setProperty("--c", v.color);
+    var nb = document.createElement("b"); nb.textContent = v.name; curLine.appendChild(nb); curLine.appendChild(document.createTextNode(text));
+    tr.appendChild(curLine); tr.scrollTop = tr.scrollHeight;
+  }
+  function clearCaption() { var cap = $("#caption"); cap.style.removeProperty("--c"); cap.textContent = ""; var p = document.createElement("span"); p.className = "ph"; p.textContent = "النص بيظهر هنا وقت ما المساعد يتكلم."; cap.appendChild(p); if (curLine) { curLine.classList.remove("cur"); curLine = null; } }
+  function setActive(id, st) {
+    CL.COUNCIL.forEach(function (c) {
+      var d = chips[c.id], on = c.id === id;
+      d.classList.toggle("on", on);
+      d.querySelector(".mstate").textContent = on ? st : "بيسمع";
+    });
+    if (id) { var v = CL.councilVoiceFor(id); $("#stagec").style.setProperty("--c", v.color); $("#big").textContent = v.name.charAt(0); $("#bigname").textContent = v.name; $("#bigstate").textContent = st; }
+    $("#wave").classList.toggle("on", String(st).indexOf("بيتكلم") === 0);
+  }
+  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#stagec").style.removeProperty("--c"); $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); clearCaption(); }
+
+  var queue = [], speaking = false, stopped = false;
+  function next() {
+    if (stopped) { speaking = false; idle(); return; }
+    var t = queue.shift();
+    if (!t) { speaking = false; idle(); return; }
+    var v = CL.councilVoiceFor(t.id), text = RL.ttsClean(t.body);
+    if (!text) { next(); return; }
+    setActive(t.id, "بيفكر"); speaking = true; showText(v, text);
+    setTimeout(function () {
+      if (stopped) { speaking = false; idle(); return; }
+      speakTurn(v, text);
+    }, 700);
+  }
+  // NAMAA Egyptian voice (draft): the public Space's Gradio queue, called directly from the page (its CORS
+  // answers our origin). ZeroGPU anonymous quota is shared and often exhausted; after 2 failures the circuit
+  // opens and the rest of the session uses the browser voice. The stop button aborts an in-flight call.
+  var NAMAA = { fails: 0, open: false, session: "c" + Math.random().toString(36).slice(2, 10), base: window.NamaaLogic.DEFAULT_BASE, cur: null };
+  var NAMAA_TIMEOUT = 12000;
+  function speakTurn(v, text) {
+    if (!NAMAA.open) { namaaSpeak(v, text, function () { next(); }, function () { browserSpeak(v, text); }); return; }
+    browserSpeak(v, text);
+  }
+  function browserSpeak(v, text) {
+    if (!tts || !hasArabic) { $("#ownerline").textContent = "لا نماذج متاح ولا الجهاز فيه صوت عربي، فالنص بس بيظهر."; setActive(v.id, "بيتكلم (نص بس)"); setTimeout(next, Math.min(6000, 800 + text.length * 55)); return; }
+    setActive(v.id, "بيتكلم");
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-EG"; if (voice) u.voice = voice;
+    u.pitch = v.pitch; u.rate = v.rate;
+    u.onend = u.onerror = function () { next(); };
+    try { speechSynthesis.speak(u); } catch (e) { next(); }
+  }
+  function namaaFail(err) {
+    NAMAA.fails++;
+    if (NAMAA.fails >= 2 && !NAMAA.open) {
+      NAMAA.open = true;
+      namaaNote(window.NamaaLogic.isQuotaError(err) ? "حصة الموقع المجانية خلصت النهارده (ZeroGPU) - بنكمّل بصوت الجهاز." : "مش متاح دلوقتي - بنكمّل بصوت الجهاز.");
+    }
+  }
+  function namaaSpeak(v, text, ondone, onfail) {
+    var NL = window.NamaaLogic, ctx = { done: false, es: null, audio: null, timer: null };
+    NAMAA.cur = ctx;
+    function cleanup() { clearTimeout(ctx.timer); try { if (ctx.es) ctx.es.close(); } catch (e) {} try { if (ctx.audio) { ctx.audio.pause(); ctx.audio.src = ""; } } catch (e) {} }
+    ctx.abort = function () { ctx.done = true; cleanup(); };
+    function finish(ok, err) {
+      if (ctx.done) return; ctx.done = true; cleanup();
+      if (NAMAA.cur === ctx) NAMAA.cur = null;
+      if (ok) { NAMAA.fails = 0; ondone(); }
+      else { namaaFail(err); onfail(err); }
+    }
+    ctx.timer = setTimeout(function () { finish(false, "slow"); }, NAMAA_TIMEOUT);
+    var body;
+    try { body = NL.joinBody(text, NL.namaaParams(v), NAMAA.session); } catch (e) { finish(false, "build"); return; }
+    fetch(NAMAA.base + "/gradio_api/queue/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: body }).then(function (r) {
+      if (!r.ok) { finish(false, "join " + r.status); return null; }
+      return r.json();
+    }).then(function (j) {
+      if (!j || ctx.done) return;
+      if (!j.event_id) { finish(false, "no event"); return; }
+      ctx.es = new EventSource(NAMAA.base + "/gradio_api/queue/data?session_hash=" + encodeURIComponent(NAMAA.session));
+      ctx.es.onmessage = function (e) {
+        var ev = NL.parseSse("data: " + e.data, NAMAA.base);
+        if (!ev || ctx.done) return;
+        if (ev.audioUrl) {
+          ctx.es.close();
+          setActive(v.id, "بيتكلم (نماذج المصري)");
+          ctx.audio = new Audio(ev.audioUrl);
+          ctx.audio.onended = function () { finish(true); };
+          ctx.audio.onerror = function () { finish(false, "audio"); };
+          ctx.audio.play().catch(function () { finish(false, "play"); });
+        } else if (ev.error) { finish(false, ev.error); }
+      };
+      ctx.es.onerror = function () { finish(false, "stream"); };
+    }).catch(function () { finish(false, "network"); });
+  }
+  function play(turns) {
+    if (!tts) { support(); return; }
+    if (!hasArabic) support(); // no device Arabic voice: NAMAA may still speak, otherwise the text is shown alone
+    stopAll(true); stopped = false;
+    queue = turns.slice(); next();
+  }
+  function stopAll(silent) {
+    stopped = true; queue = [];
+    try { if (NAMAA.cur) NAMAA.cur.abort(); } catch (e) {}
+    try { if (tts) speechSynthesis.cancel(); } catch (e) {}
+    try { if (rec) rec.stop(); } catch (e) {}
+    speaking = false; idle();
+    if (!silent) $("#ownerline").textContent = "اتوقّف النقاش.";
+  }
+  $("#stop").addEventListener("click", function () { stopAll(); });
+
+  // demo discussion: a short scripted exchange so the owner can see the full UX without any backend
+  var DEMO = [
+    { id: "claude-1", body: "يا فندم أنا راجعت المهام المفتوحة، وأقترح نبدأ بأهم واحدة." },
+    { id: "chatgpt-1", body: "موافق يا كلود، وأنا جاهز أستلم التفاصيل التقنية بعد ما نثبت الأولويات." },
+    { id: "gemini", body: "عندي ملاحظة على التوقيت: الأفضل نخلص الجزء الصغير الأول ونكسب وقت." },
+    { id: "deepseek", body: "من ناحية الكود، التعديل بسيط وأقدر أجهزه بسرعة." },
+    { id: "grok", body: "بحب أذكّركم إن القرار الأخير للمالك، إحنا بنجهزله الصورة كاملة بس." }
+  ];
+  $("#demo").addEventListener("click", function () { play(DEMO); });
+  // one-shot NAMAA test with latency readout, bypassing an open circuit
+  $("#namaatry").addEventListener("click", function () {
+    stopAll(true); stopped = false; NAMAA.open = false; NAMAA.fails = 0;
+    var t0 = Date.now(), v = CL.councilVoiceFor("claude-1");
+    setActive(v.id, "بيفكر");
+    namaaSpeak(v, "أهلاً يا باشا، دي تجربة الصوت المصري من غرفة العمليات", function () {
+      $("#ownerline").textContent = "نماذج اشتغل وجاب الصوت في " + ((Date.now() - t0) / 1000).toFixed(1) + " ثانية.";
+      idle();
+    }, function (err) {
+      var q = window.NamaaLogic.isQuotaError(err);
+      $("#ownerline").textContent = q ? "نماذج مش متاح دلوقتي: حصة ZeroGPU المجانية للزوار خلصت. الحل الدائم محتاج موافقتك (حساب Hugging Face مجاني أو Space خاص بيك)." : "نماذج ماشتغلش (" + String(err).slice(0, 120) + "). فضلنا على صوت الجهاز.";
+      idle();
+    });
+  });
+  $("#play").addEventListener("click", function () {
+    var turns = CL.parseTurns($("#script").value);
+    if (!turns.length) { $("#ownerline").textContent = "الصق سطر واحد على الأقل بصيغة «الاسم: الكلام»."; return; }
+    play(turns);
+  });
+
+  // the owner's word: push-to-talk, transcript shown for review before the council "hears" it
+  var rec = null, listening = false;
+  $("#mic").addEventListener("click", function () {
+    if (!SR) { support(); return; }
+    if (listening) { try { rec.stop(); } catch (e) {} return; }
+    rec = new SR(); rec.lang = "ar-EG"; rec.interimResults = true; rec.continuous = false;
+    rec.onresult = function (e) {
+      var txt = "";
+      for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+      $("#ownerline").textContent = "كلمة المالك (راجعها وعدّلها قبل ما تسجلها): " + txt;
+    };
+    rec.onerror = function (e2) {
+      listening = false; $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك";
+      if (e2 && e2.error === "not-allowed") $("#ownerline").textContent = "الميكروفون ممنوع. اسمح بيه للموقع ده من إعدادات المتصفح.";
+    };
+    rec.onend = function () { listening = false; $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك"; idle(); };
+    stopAll(true);
+    CL.COUNCIL.forEach(function (c) { chips[c.id].querySelector(".mstate").textContent = "بيسمع"; });
+    $("#bigname").textContent = "المالك"; $("#bigstate").textContent = "بيتكلم…"; $("#stagec").style.setProperty("--c", "#f0c878"); $("#big").textContent = "م";
+    try { rec.start(); listening = true; $("#mic").classList.add("on"); $("#mic").textContent = "🔴 وقّف"; } catch (e) { $("#ownerline").textContent = "المتصفح رفض يشغّل الميكروفون."; }
+  });
+
+  // theme (shared with the room's key) and close (back to the room, or tell the overlay to close)
+  function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); $("#thm").textContent = t === "dark" ? "☀️" : "🌙"; }
+  var th0 = "light"; try { th0 = localStorage.getItem("room-theme") === "dark" ? "dark" : "light"; } catch (e) {}
+  applyTheme(th0);
+  $("#thm").addEventListener("click", function () { var t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; applyTheme(t); try { localStorage.setItem("room-theme", t); } catch (e) {} });
+  function closeCouncil() { stopAll(true); if (window.parent && window.parent !== window) { try { window.parent.postMessage({ council: "close" }, location.origin); } catch (e) {} } else location.href = "index.html"; }
+  $("#cls").addEventListener("click", closeCouncil);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCouncil(); });
+
+  idle(); support();
+})();
+</script>
+</body>
+</html>
