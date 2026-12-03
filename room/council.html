@@ -14,23 +14,25 @@
   button.ghost{background:transparent;color:var(--ink)}
   button.stop{background:#c0392b;border-color:#c0392b}
   button:focus-visible{outline:3px solid #b98a3f;outline-offset:2px}
-  /* stage: the active speaker sits in the center */
-  .stage{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 10px}
-  .big{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:700;box-shadow:0 4px 18px rgba(20,38,74,.25);transition:background .3s}
-  .bigname{font-size:18px;font-weight:700}
-  .state{font-size:13px;color:var(--mut)}
-  .wave{display:flex;gap:4px;align-items:center;height:28px}
-  .wave i{width:5px;height:6px;border-radius:3px;background:var(--ink);opacity:.25}
+  /* ring look (from the claude-2 / PR 28 council draft, picked as best ring by Musa in room #363-#365):
+     dark panel, assistants on a circle with colored borders, the speaker moves to the center with a glow */
+  .ringcard{background:#0f172a;color:#f8fafc;border-color:#1e293b;padding:10px 8px 14px}
+  .ring{position:relative;height:470px;max-width:520px;margin:0 auto;direction:ltr}
+  .member{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;transition:opacity .35s}
+  .av{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;border:4px solid var(--c);background:#1e293b!important;transition:transform .3s,opacity .3s}
+  .member.on{opacity:.3}
+  .mname{font-size:12px;font-weight:700;text-align:center;line-height:1.3}
+  .mstate{font-size:11px;color:#cbd5e1}
+  .center{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:4px;width:150px;direction:rtl}
+  .big{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:700;border:5px solid var(--c,#64748b);background:#1e293b;box-shadow:0 0 28px var(--c,transparent);transition:border-color .3s,box-shadow .3s}
+  .bigname{font-size:17px;font-weight:700}
+  .state{font-size:13px;color:#cbd5e1;text-align:center}
+  .wave{display:flex;gap:4px;align-items:center;justify-content:center;height:30px;margin-top:2px}
+  .wave i{width:5px;height:6px;border-radius:3px;background:var(--c,#64748b);opacity:.3}
   .wave.on i{opacity:1;animation:wv 1s ease-in-out infinite}
   .wave.on i:nth-child(2){animation-delay:.15s}.wave.on i:nth-child(3){animation-delay:.3s}.wave.on i:nth-child(4){animation-delay:.45s}.wave.on i:nth-child(5){animation-delay:.6s}
   @keyframes wv{0%,100%{height:6px}50%{height:26px}}
-  /* the cast ring */
-  .cast{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;padding:14px 6px}
-  .member{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px}
-  .av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;border:3px solid transparent;transition:transform .2s,border-color .2s}
-  .member.on .av{transform:scale(1.15);border-color:#b98a3f;box-shadow:0 0 0 4px rgba(185,138,63,.25)}
-  .mname{font-size:12px;font-weight:700;text-align:center}
-  .mstate{font-size:11px;color:var(--mut)}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
   textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit;min-height:110px;background:#fffdf7;color:var(--ink)}
   .mic.on{background:#c0392b;border-color:#c0392b}
@@ -42,14 +44,16 @@
 
 <div class="card" id="support">جاري فحص إمكانيات المتصفح…</div>
 
-<div class="card stage">
-  <div class="big" id="big">؟</div>
-  <div class="bigname" id="bigname">المجلس</div>
-  <div class="state" id="bigstate">مستني كلمة المالك</div>
-  <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="card ringcard">
+  <div class="ring" id="cast">
+    <div class="center" id="stagec">
+      <div class="big" id="big">؟</div>
+      <div class="bigname" id="bigname">المجلس</div>
+      <div class="state" id="bigstate">مستني كلمة المالك</div>
+      <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
 </div>
-
-<div class="card cast" id="cast"></div>
 
 <div class="controls">
   <button id="demo">▶ ابدأ نقاش تجريبي</button>
@@ -91,9 +95,12 @@
 
   // build the cast ring
   var castEl = $("#cast"), chips = {};
-  CL.COUNCIL.forEach(function (c) {
+  CL.COUNCIL.forEach(function (c, i) {
+    var n = CL.COUNCIL.length, ang = -Math.PI / 2 + i * 2 * Math.PI / n;
     var d = document.createElement("div"); d.className = "member"; d.id = "m-" + c.id;
-    d.innerHTML = '<div class="av" style="background:' + c.color + '">' + c.name.charAt(0) + '</div><div class="mname">' + c.name + '</div><div class="mstate">بيسمع</div>';
+    d.style.setProperty("--c", c.color);
+    d.style.left = (50 + 39 * Math.cos(ang)).toFixed(1) + "%"; d.style.top = (50 + 38 * Math.sin(ang)).toFixed(1) + "%";
+    d.innerHTML = '<div class="av">' + c.name.charAt(0) + '</div><div class="mname">' + c.name + '</div><div class="mstate">بيسمع</div>';
     castEl.appendChild(d); chips[c.id] = d;
   });
   function setActive(id, st) {
@@ -102,10 +109,10 @@
       d.classList.toggle("on", on);
       d.querySelector(".mstate").textContent = on ? st : "بيسمع";
     });
-    if (id) { var v = CL.councilVoiceFor(id); $("#big").style.background = v.color; $("#big").textContent = v.name.charAt(0); $("#bigname").textContent = v.name; $("#bigstate").textContent = st; }
+    if (id) { var v = CL.councilVoiceFor(id); $("#stagec").style.setProperty("--c", v.color); $("#big").textContent = v.name.charAt(0); $("#bigname").textContent = v.name; $("#bigstate").textContent = st; }
     $("#wave").classList.toggle("on", String(st).indexOf("بيتكلم") === 0);
   }
-  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#big").style.background = "#8a8a8a"; $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); }
+  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#stagec").style.removeProperty("--c"); $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); }
 
   var queue = [], speaking = false, stopped = false;
   function next() {
@@ -244,7 +251,7 @@
     rec.onend = function () { listening = false; $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك"; idle(); };
     stopAll(true);
     CL.COUNCIL.forEach(function (c) { chips[c.id].querySelector(".mstate").textContent = "بيسمع"; });
-    $("#bigname").textContent = "المالك"; $("#bigstate").textContent = "بيتكلم…"; $("#big").style.background = "#14264a"; $("#big").textContent = "م";
+    $("#bigname").textContent = "المالك"; $("#bigstate").textContent = "بيتكلم…"; $("#stagec").style.setProperty("--c", "#f0c878"); $("#big").textContent = "م";
     try { rec.start(); listening = true; $("#mic").classList.add("on"); $("#mic").textContent = "🔴 وقّف"; } catch (e) { $("#ownerline").textContent = "المتصفح رفض يشغّل الميكروفون."; }
   });
 
