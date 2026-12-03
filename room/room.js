@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem60", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem61", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -838,25 +838,34 @@
   }
   // Floating "jump to last message" arrow: shown only when the chat is scrolled away from the bottom, sits just above the composer, centred on the chat column.
   function brJumpUI() {
-    var box = $("#bmsgs"), comp = document.querySelector(".bcomp"), b = $("#bjump");
-    if (!box || !comp || state.view !== "brain") { if (b) b.style.display = "none"; return; }
+    var box = $("#bmsgs"), comp = document.querySelector(".bcomp"), b = $("#bjump"), nb = $("#bnew");
+    if (!box || !comp || state.view !== "brain") { if (b) b.style.display = "none"; if (nb) nb.style.display = "none"; return; }
     if (!b) {
-      b = h("button", { id: "bjump", class: "bjump", type: "button", "aria-label": "آخر رسالة", title: "آخر رسالة", text: "↓", onclick: function () {
-        var reduce = W().matchMedia && W().matchMedia("(prefers-reduced-motion: reduce)").matches, bx = $("#bmsgs");
-        try { W().scrollTo({ top: DOC().documentElement.scrollHeight, behavior: reduce ? "auto" : "smooth" }); if (bx && bx.scrollHeight > bx.clientHeight + 4) bx.scrollTo({ top: bx.scrollHeight, behavior: reduce ? "auto" : "smooth" }); } catch (e) { brToBottom(); }
-        setTimeout(function () { var x = $("#bmsgs"); if (x && !brNearBottom(x)) brToBottom(); brJumpUI(); }, 700); brNewBtn(false);
-      } });
+      b = h("button", { id: "bjump", class: "bjump", type: "button", "aria-label": "آخر رسالة", title: "آخر رسالة", text: "↓", onclick: function () { brGoLast(); } });
       DOC().body.appendChild(b);
     }
-    var far = !brNearBottom(box), r = comp.getBoundingClientRect(), m = box.getBoundingClientRect();
-    b.style.display = far ? "flex" : "none";
-    b.style.bottom = Math.max(8, W().innerHeight - r.top + 10) + "px";
-    b.style.left = (m.left + m.width / 2) + "px";
+    var far = !brNearBottom(box), vv = W().visualViewport, vh = vv ? vv.height : W().innerHeight, vt = vv ? vv.offsetTop : 0, vl = vv ? vv.offsetLeft : 0, vw = vv ? vv.width : W().innerWidth;
+    var r = comp.getBoundingClientRect(), m = box.getBoundingClientRect();
+    var top = Math.min(r.top - 58, vt + vh - 58), left = Math.max(vl + 34, Math.min(vl + vw - 34, m.left + m.width / 2));
+    b.style.display = far ? "flex" : "none"; b.style.top = Math.max(vt + 60, top) + "px"; b.style.left = left + "px";
+    if (nb) { // the new-message pill floats too, stacked above the arrow; it goes away once the user is at the bottom
+      if (!far) nb.style.display = "none";
+      else if (nb.getAttribute("data-want") === "1") { nb.style.display = "block"; nb.style.top = Math.max(vt + 60, top - 52) + "px"; nb.style.left = left + "px"; }
+    }
   }
-  W().addEventListener("scroll", brJumpUI, { passive: true }); W().addEventListener("resize", brJumpUI); setInterval(brJumpUI, 600);
+  function brGoLast() {
+    var reduce = W().matchMedia && W().matchMedia("(prefers-reduced-motion: reduce)").matches, bx = $("#bmsgs");
+    try { W().scrollTo({ top: DOC().documentElement.scrollHeight, behavior: reduce ? "auto" : "smooth" }); if (bx && bx.scrollHeight > bx.clientHeight + 4) bx.scrollTo({ top: bx.scrollHeight, behavior: reduce ? "auto" : "smooth" }); } catch (e) { brToBottom(); }
+    setTimeout(function () { var x = $("#bmsgs"); if (x && !brNearBottom(x)) brToBottom(); brNewBtn(false); brJumpUI(); }, 600);
+  }
+  var jumpRaf = 0; function brJumpSoon() { if (jumpRaf) return; jumpRaf = requestAnimationFrame(function () { jumpRaf = 0; brJumpUI(); }); }
+  W().addEventListener("scroll", brJumpSoon, { passive: true }); W().addEventListener("resize", brJumpSoon, { passive: true }); W().addEventListener("orientationchange", brJumpSoon);
+  if (W().visualViewport) { W().visualViewport.addEventListener("resize", brJumpSoon); W().visualViewport.addEventListener("scroll", brJumpSoon); }
+  DOC().addEventListener("touchend", function () { setTimeout(brJumpSoon, 120); setTimeout(brJumpSoon, 500); }, { passive: true }); DOC().addEventListener("focusin", function () { setTimeout(brJumpSoon, 300); }); DOC().addEventListener("focusout", function () { setTimeout(brJumpSoon, 300); });
+  setInterval(brJumpUI, 500);
   function brNewBtn(show) {
-    var b = $("#bnew"); if (!b) { var box = $("#bmsgs"); if (!box || !box.parentNode) return; b = h("button", { id: "bnew", class: "bnew", onclick: function () { brToBottom(); brNewBtn(false); }, text: "↓ رسالة جديدة" }); box.parentNode.insertBefore(b, box.nextSibling); box.addEventListener("scroll", function () { if (brNearBottom(box)) brNewBtn(false); }, { passive: true }); }
-    b.style.display = show ? "block" : "none";
+    var b = $("#bnew"); if (!b) { b = h("button", { id: "bnew", class: "bnew", type: "button", onclick: function () { brGoLast(); }, text: "↓ رسالة جديدة" }); DOC().body.appendChild(b); }
+    b.setAttribute("data-want", show ? "1" : "0"); if (!show) b.style.display = "none"; else brJumpUI();
   }
   function brTypers() {
     var t = []; brRoster().forEach(function (r) { var m = BR.members[r.id]; if (m && m.typing) t.push(r.name); });
@@ -1417,7 +1426,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem60"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem61"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
