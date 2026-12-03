@@ -5,6 +5,7 @@ usage: python3 test_relay.py
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -114,6 +115,48 @@ def main():
     # --- state note ----------------------------------------------------------
     note = run("note", "claude-2", "512", "posted reply", "read #513")
     check("state note starts with [state]", note.startswith("[state] claude-2 :: "), note)
+
+    # --- every relay.py call in the scripts resolves --------------------------
+    src = open(os.path.join(HERE, "relay.py"), encoding="utf-8").read()
+    dispatch = set(re.findall(r'cmd == "([a-z-]+)"', src))
+    used = set()
+    for script in ("run.sh", "watch-run.sh", "cpoke.sh"):
+        body = open(os.path.join(HERE, script), encoding="utf-8").read()
+        # only real invocations: `python3 relay.py <cmd>`, never a comment that mentions it
+        code = "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
+        used |= set(re.findall(r"python3 relay\.py ([a-z][a-z-]*)", code))
+    missing = sorted(used - dispatch)
+    check("every relay.py call in the scripts is a real subcommand", not missing, str(missing))
+    documented = set(re.findall(r"^\s+relay\.py ([a-z][a-z-]*)", src, re.M))
+    check("every documented subcommand exists", documented <= dispatch, str(sorted(documented - dispatch)))
+    check("the scripts use the relay commands", len(used) >= 8, str(sorted(used)))
+
+    # --- handover (what run.sh calls when a Claude is capped) ----------------
+    def reset_quota():
+        st = json.load(open(ENV["RELAY_STATE"]))
+        st["quota"] = {}
+        st["handovers"] = []
+        st["alerts"] = []
+        json.dump(st, open(ENV["RELAY_STATE"], "w"))
+
+    reset_quota()
+    h = json.loads(run("handover", "c4"))
+    check("handover c4 wraps to c2", h.get("to") == "c2", str(h))
+    reset_quota()
+    h = json.loads(run("handover", "c2"))
+    check("handover c2 -> c3", h.get("to") == "c3", str(h))
+    st = json.load(open(ENV["RELAY_STATE"]))
+    check("handover keeps the capped account recorded", st["quota"].get("c2", {}).get("covered_by") == "c3", str(st["quota"]))
+    check("handover is logged", len(st.get("handovers", [])) == 1, str(st.get("handovers")))
+    reset_quota()
+    run("quota", "c3", page("You've reached your message limit. Resets at 11:59 PM."), "512")
+    h = json.loads(run("handover", "c2"))
+    check("handover skips a Claude that is already capped", h.get("to") == "c4", str(h))
+    run("quota", "c4", page("You've reached your message limit."), "513")
+    h = json.loads(run("handover", "c2"))
+    check("no free account gives no target", h.get("to") is None, str(h))
+    check("no free account raises an alert", "nothing to hand over to" in run("alerts"), "no alert")
+    reset_quota()
 
     print("RESULT", "PASS" if ok else "FAIL")
     return 0 if ok else 1

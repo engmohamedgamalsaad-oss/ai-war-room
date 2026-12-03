@@ -22,6 +22,7 @@ CLI:
   relay.py ka-due                                ChatGPT targets due for a nudge
   relay.py ka-sent <target>                      record a nudge
   relay.py ka-done <target>                      stop nudging a target
+  relay.py handover <from> [src_id]              next free Claude in the rotation (JSON: to)
   relay.py takeover <from> <to> <src_id>         print the takeover prompt for the next Claude
   relay.py note <assistant> <src_id> <done> <next>   print a state note line
   relay.py alerts                                pending alerts for the owner (JSON lines)
@@ -106,6 +107,23 @@ def next_target(target):
     if target not in CLAUDE_ROTATION:
         return None
     return CLAUDE_ROTATION[(CLAUDE_ROTATION.index(target) + 1) % len(CLAUDE_ROTATION)]
+
+
+def next_available(target, quota):
+    """The next Claude in the rotation that is not already capped.
+
+    `quota` is the state's quota map: an account with a record is capped (known, unknown or
+    given up), so it cannot take a handover. `relay.py done <target>` clears the record.
+    """
+    if target not in CLAUDE_ROTATION:
+        return None
+    i = CLAUDE_ROTATION.index(target)
+    for step in range(1, len(CLAUDE_ROTATION)):
+        cand = CLAUDE_ROTATION[(i + step) % len(CLAUDE_ROTATION)]
+        if cand in (quota or {}):
+            continue
+        return cand
+    return None
 
 
 def plan_markdown(data):
@@ -287,6 +305,34 @@ def main(argv):
         data["keepalive"].pop(target, None)
         save(data)
         print(json.dumps({"stopped": target}))
+        return 0
+
+    if cmd == "handover":
+        # run.sh calls this when cpoke.sh exits 3 (the account is capped): who takes the message.
+        # The capped account keeps its reopen time; the cover is recorded so the plan and the
+        # briefing can say who answered while it waited.
+        frm = argv[2]
+        src = argv[3] if len(argv) > 3 else None
+        to = next_available(frm, data["quota"])
+        out = {"from": frm, "to": to}
+        rec = data["quota"].setdefault(frm, {})
+        rec.setdefault("detected_at", iso(now()))
+        if not rec.get("state"):
+            rec["state"] = "known" if rec.get("resume_at") else "unknown"
+        rec.setdefault("probes", 0)
+        rec.setdefault("next_probe_at", None)
+        if src and not rec.get("src_id"):
+            rec["src_id"] = src
+        if to:
+            rec["covered_by"] = to
+            out["src_id"] = rec.get("src_id")
+            data["handovers"].append({"from": frm, "to": to, "at": iso(now()), "src_id": rec.get("src_id")})
+        else:
+            out["error"] = "no free Claude account to take over " + str(frm)
+            data["alerts"].append({"at": iso(now()),
+                                   "text": "%s is capped and every other Claude account is capped too; nothing to hand over to" % frm})
+        save(data)
+        print(json.dumps(out))
         return 0
 
     if cmd == "takeover":
