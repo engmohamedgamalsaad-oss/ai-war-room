@@ -207,19 +207,28 @@
   function ttsSpeak(s) { return stripRefs(ttsClean(s)); }
 
   function ttsLangOf(v) { return String(v && v.lang || "").toLowerCase().replace(/_/g, "-"); }
-  // Egyptian first (lang ar-EG, or a voice whose name says Egypt), then any Arabic voice. hasArabic=false means
-  // the device has no Arabic voice at all and the caller should say so instead of speaking.
+  // An Arabic voice: lang ar / ar-EG / ar_SA / AR-eg (some engines report no lang at all and only a name).
+  function isArabicVoice(v) {
+    var lang = ttsLangOf(v), name = String(v && v.name || "");
+    if (lang.indexOf("ar") === 0) return true;
+    if (!lang) return /arab|عرب|مصر|egypt/i.test(name);
+    return false;
+  }
+  // Egyptian first (ar-EG, or a name that says Egypt/Arabic), then any Arabic voice.
+  function voiceReport(voices) {
+    var list = voices || [], ar = list.filter(isArabicVoice);
+    var eg = ar.filter(function (v) { return ttsLangOf(v) === "ar-eg" || /egypt|مصري|مصر/i.test(String(v && v.name || "")); });
+    return { count: list.length, arabicCount: ar.length, egyptianCount: eg.length, hasArabic: !!ar.length, hasEgyptian: !!eg.length, voice: (eg[0] || ar[0] || null) };
+  }
+  // hasArabic=false means the device has no Arabic voice at all and the caller should say so instead of speaking.
   function pickArabicVoice(voices) {
-    var ar = (voices || []).filter(function (v) { return ttsLangOf(v).indexOf("ar") === 0; });
-    var voice = ar.filter(function (v) { return ttsLangOf(v) === "ar-eg"; })[0]
-      || ar.filter(function (v) { return /egypt/i.test(String(v && v.name || "")); })[0]
-      || ar[0] || null;
-    return { voice: voice, hasArabic: !!voice, arabicCount: ar.length };
+    var r = voiceReport(voices);
+    return { voice: r.voice, hasArabic: r.hasArabic, arabicCount: r.arabicCount, egyptian: r.hasEgyptian };
   }
 
   root.RoomLogic = {
     WRITE_API: WRITE_API, CATEGORY_IDS: CATEGORY_IDS, discussionPayload: discussionPayload,
-    ttsClean: ttsClean, ttsSpeak: ttsSpeak, stripRefs: stripRefs, pickArabicVoice: pickArabicVoice,
+    ttsClean: ttsClean, ttsSpeak: ttsSpeak, stripRefs: stripRefs, pickArabicVoice: pickArabicVoice, voiceReport: voiceReport, isArabicVoice: isArabicVoice,
     OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,

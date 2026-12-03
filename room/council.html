@@ -123,22 +123,34 @@
   var tts = "speechSynthesis" in window;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   var voice = null, hasArabic = false;
-  function pickVoice() { var p = RL.pickArabicVoice(speechSynthesis.getVoices()); voice = p.voice; hasArabic = p.hasArabic; support(); }
+  // Chrome on Android can report an empty voice list until the engine loads or the page is touched, so keep
+  // asking: on voiceschanged, on a short retry ladder, and on the first touch/keypress.
+  var voiceTries = [0, 250, 600, 1200, 2500, 4000, 6000, 9000];
+  function pickVoice() {
+    var p = RL.pickArabicVoice(speechSynthesis.getVoices());
+    voice = p.voice; hasArabic = p.hasArabic; support();
+  }
+  function watchVoices() {
+    voiceTries.forEach(function (ms) { setTimeout(function () { if (!hasArabic) pickVoice(); }, ms); });
+    if (speechSynthesis.addEventListener) try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {}
+    var once = function () { document.removeEventListener("pointerdown", once); document.removeEventListener("keydown", once); setTimeout(pickVoice, 150); };
+    document.addEventListener("pointerdown", once); document.addEventListener("keydown", once);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) pickVoice(); });
+  }
   function support() {
     var msgs = [];
     if (!tts) msgs.push("المتصفح ده مفيهوش قراءة صوتية، فالشاشة دي هتبقى صامتة. جرّب كروم أو سفاري.");
-    else if (!hasArabic) msgs.push("مفيش صوت عربي على الجهاز ده، فالمجلس مش هيتكلم عربي هنا. افتح voice-check.html عشان تشوف الأصوات الموجودة عندك.");
+    else if (!hasArabic) msgs.push("الجهاز لسه مبيعلنش صوت عربي. الأصوات المسجّلة شغالة، والباقي هيتعرض نص. لو حبيت تتأكد افتح voice-check.html.");
     else msgs.push("القراءة الصوتية جاهزة بصوت عربي" + (voice && /eg/i.test(voice.lang + " " + voice.name) ? " (فيه صوت مصري 👌)." : " (مش شرط يطلع مصري، الحد الصادق: الصوت بتاع الجهاز)."));
     if (!SR) msgs.push("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا.");
     msgs.push("الصوت المصري من نماذج: هيتجرّب أول ما تشغّل نقاش أو تدوس «جرّب نماذج».");
     $("#support").textContent = msgs.join(" ");
-    if (!tts) note("المتصفح ده مفيهوش قراءة صوتية، فالباقي هيتعرض نص بس. الأصوات المسجّلة شغالة عادي.");
-    else if (!hasArabic) note("مفيش صوت عربي على الجهاز ده، فالباقي هيتعرض نص بس. الأصوات المسجّلة شغالة عادي.");
+    // no notice on load: the recorded clips cover most lines, so a warning here would only worry him
   }
   // one status message, shown on the main screen (the sheet with the details is usually closed)
   function note(msg) { var o = $("#ownerline"), y = $("#say"); if (o) o.textContent = msg; if (y) y.textContent = msg; }
   function namaaNote(msg) { var s = $("#support"); if (!s) return; s.textContent = s.textContent.replace(/ ?الصوت المصري من نماذج:[^\n]*$/, "") + " الصوت المصري من نماذج: " + msg; }
-  if (tts) { pickVoice(); if (speechSynthesis.addEventListener) try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {} } else support();
+  if (tts) { pickVoice(); watchVoices(); } else support();
 
   // build the cast ring
   var castEl = $("#cast"), chips = {};
@@ -227,8 +239,12 @@
     if (!NAMAA.open) { namaaSpeak(v, text, function () { next(); }, function () { browserSpeak(v, text); }); return; }
     browserSpeak(v, text);
   }
+  var warnedNoVoice = false;
   function browserSpeak(v, text) {
-    if (!tts || !hasArabic) { note("لا نماذج متاح ولا الجهاز فيه صوت عربي، فالنص بس بيظهر."); setActive(v.id, "بيتكلم (نص بس)"); setTimeout(next, Math.min(6000, 800 + text.length * 55)); return; }
+    if (!tts || !hasArabic) {
+      if (!warnedNoVoice) { warnedNoVoice = true; note("الجهاز مش بيعلن صوت عربي — بنكمّل بالأصوات المسجّلة والنص."); }
+      setActive(v.id, "بيتكلم (نص بس)"); setTimeout(next, Math.min(6000, 800 + text.length * 55)); return;
+    }
     setActive(v.id, "بيتكلم");
     // a device voice object can be rejected by the utterance (wrong realm, stale list): keep the turn going without it
     var u;
