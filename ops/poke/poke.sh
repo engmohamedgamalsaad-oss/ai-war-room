@@ -7,9 +7,9 @@ T=$(tools cloud_browser find --lease-id $L --query 'chat message input textbox' 
 tools cloud_browser click --lease-id $L --ref $T >/dev/null
 tools cloud_browser form-input --lease-id $L --mode keystrokes --ref $T --value '@War Room' >/dev/null; sleep 2
 S=$(tools cloud_browser read-page --lease-id $L | grep "button \"War Room (chatgpt-$N)" | grep -o 'ref=n[0-9]*' | head -1 | cut -d= -f2)
-[ -z "$S" ] && { echo FAIL-nochip $N; exit 1; }
+[ -z "$S" ] && { echo "FAIL-nochip $N $(date -u +%Y-%m-%dT%H:%M:%SZ)"; exit 1; }
 tools cloud_browser click --lease-id $L --ref $S >/dev/null; sleep 1
 tools cloud_browser form-input --lease-id $L --mode keystrokes --value " $P" --tab-id 1 >/dev/null; sleep 1
 B=$(tools cloud_browser read-page --lease-id $L | grep 'button "Send"' | grep -o 'ref=n[0-9]*' | head -1 | cut -d= -f2)
-[ -z "$B" ] && { echo FAIL-nosend $N; exit 1; }
-tools cloud_browser click --lease-id $L --ref $B >/dev/null; echo sent $N
+[ -z "$B" ] && { echo "FAIL-nosend $N $(date -u +%Y-%m-%dT%H:%M:%SZ)"; exit 1; }
+tools cloud_browser click --lease-id $L --ref $B >/dev/null; echo "sent $N $(date -u +%Y-%m-%dT%H:%M:%SZ)"
