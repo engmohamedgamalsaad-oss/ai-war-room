@@ -420,7 +420,7 @@
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
     var sh = document.getElementById("sideh"); if (sh) sh.classList.toggle("dot", BR.sessionNew > 0); pushMark();
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem76", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem77", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -681,7 +681,7 @@
     }, function () { FC.retryAt = Date.now() + 30000; cb(false); });
   }
   setInterval(function () { if (!FC.started && writeReady() && BR.me === "owner") { FC.started = true; } if (FC.started) favTick(); }, 5000);
-  // rem76: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
+  // rem77: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
   function brSafe(path, body, cb) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000), done = false;
     function fin(ok, st) { if (done) return; done = true; clearTimeout(tm); cb(ok, st); }
@@ -689,7 +689,7 @@
   }
   function mentionTo(peer, t) { var x = String(t || ""); return new RegExp("^\\s*@" + peer + "(\\s|$)").test(x) ? x : "@" + peer + " " + x; }
   function failWhy(st) { return st === 429 ? "استنى شوية (429)" : st === 0 ? "مفيش اتصال أو السيرفر مردّش" : "رفض السيرفر (" + st + ")"; }
-  // rem76: files and images in messages get a "تحميل" button and an inline preview for images.
+  // rem77: files and images in messages get a "تحميل" button and an inline preview for images.
   // Recognised: room uploads ("📎 name · size · file:ID", signed link fetched on tap), http(s) links to files or images, and small data:image/... links.
   var FL_IMG = /\.(png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i, FL_FILE = /\.(pdf|zip|txt|md|csv|json|docx?|xlsx?|pptx?|mp3|m4a|wav|mp4|webm)(?:[?#].*)?$/i, FL_SIGN = {};
   function flName(u) { try { var p = decodeURIComponent(new URL(u).pathname.split("/").pop() || ""); return p || "file"; } catch (e) { return "file"; } }
@@ -1270,9 +1270,26 @@
     brTrySend(p);
   }
   function brSelect(id) { ttsStop(true); BR.showAll = false; BR.files = []; brFilesUI(); BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.hasMore = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  // "نقاش جديد": opens a new, empty chat (Worker thread) and selects it. Uses an in-page form, not prompt(), which Android Chrome can block.
   function brNewThread() {
-    var v = W().prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
-    brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
+    if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+    var sh = $("#sheet"); sh.textContent = ""; var busy = false;
+    var inp = h("input", { id: "f_nt", maxlength: "120", placeholder: "اسم النقاش الجديد", autocomplete: "off" }), okb = h("button", { class: "btn pr", type: "button", text: "ابدأ" }), msg = h("p", { class: "note", style: "min-height:1.2em" });
+    function make() {
+      if (busy) return; var v = (inp.value || "").trim(); if (!v) { msg.textContent = "اكتب اسم النقاش الأول"; return; }
+      busy = true; okb.disabled = true; okb.textContent = "جاري الإنشاء…"; msg.textContent = "";
+      brSafeJ("/brainstorm/new-thread", { title: v }, function (ok, st, j) {
+        busy = false; okb.disabled = false; okb.textContent = "ابدأ";
+        if (!ok || !j || !j.thread) { msg.textContent = st === 403 ? "النقاشات الجديدة للمالك بس" : "ما اتعملش (" + (st || "مفيش اتصال") + "). حاول تاني"; return; }
+        BR.threads.unshift({ thread: j.thread, title: v, ts: new Date().toISOString(), n: 0 }); closeSheet(); document.dispatchEvent(new CustomEvent("side-close"));
+        if (state.view === "brain") { BR.topic = v; brSelect(j.thread); brHead(); } else { BR.thread = j.thread; BR.topic = v; go("brain"); }
+        toast("اتفتح نقاش جديد: " + v);
+      });
+    }
+    okb.addEventListener("click", make); inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); make(); } });
+    sh.appendChild(h("h3", { text: "＋ نقاش جديد" })); sh.appendChild(h("label", { text: "اسم النقاش" })); sh.appendChild(inp); sh.appendChild(msg);
+    sh.appendChild(h("div", { class: "btns" }, [okb, h("button", { class: "btn", type: "button", onclick: closeSheet, text: "إلغاء" })]));
+    $("#ov").classList.add("show"); setTimeout(function () { inp.focus(); }, 60);
   }
   function isDesk() { return W().matchMedia("(min-width:900px)").matches; }
   function brPanel() {
@@ -1383,7 +1400,7 @@
   function nav() {
     var side = $("#side"); side.textContent = "";
     side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "Brain Storm" })]), h("button", { class: "sideclose", "aria-label": "إغلاق القائمة", title: "إغلاق القائمة", onclick: function () { document.dispatchEvent(new CustomEvent("side-close")); }, text: "✕" })]));
-    side.appendChild(h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" }));
+    side.appendChild(h("button", { class: "btn pr", onclick: brNewThread, text: "＋ نقاش جديد" }));
     side.appendChild(h("button", { class: "nb", id: "discb", type: "button", onclick: function () { document.dispatchEvent(new CustomEvent("side-close")); dsOpen(); } }, [h("span", { text: "💬" }), "النقاشات"]));
     side.appendChild(h("button", { class: "nb", id: "ntf", type: "button", "aria-pressed": "false", onclick: pushToggle }));
     pushMark();
@@ -1580,13 +1597,13 @@
     $("#tg").addEventListener("click", theme); $("#rf").addEventListener("click", load);
     pushReflect();
     onDoc("keydown", function (e) { if (e.key === "Escape") dsClose(); });
-    $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#filesb").addEventListener("click", brFilesSheet); $("#favb").addEventListener("click", function () { favSheet(false); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
+    $("#newd").addEventListener("click", brNewThread); $("#filesb").addEventListener("click", brFilesSheet); $("#favb").addEventListener("click", function () { favSheet(false); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1), dl = null; (function () { var mt = /(?:^|&)thread=([^&]+)/.exec(hv), mm = /(?:^|&)msg=(\d+)/.exec(hv); if (mt && mm) { try { dl = { thread: decodeURIComponent(mt[1]), id: mm[1] }; } catch (e) {} } hv = hv.split("&")[0]; if (/=/.test(hv)) hv = "brain"; if (dl) hv = "brain"; })();
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     if (dl) { BR.thread = dl.thread; state.view = "brain"; }
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem76"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem77"); } catch (e) {} }
     render(); if (dl) setTimeout(function () { favJump(dl); }, 600); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
