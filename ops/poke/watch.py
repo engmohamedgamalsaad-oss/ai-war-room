@@ -54,19 +54,28 @@ def read_after(after):
     return rows
 
 def claims_after(after):
-    rows=[]
-    cursor=after
-    while True:
-        data=call('room_claims',{'after':cursor})
-        page=data.get('claims') or []
-        rows.extend(page)
-        if len(page)<200:
-            break
-        nxt=int(page[-1]['src_id'])
-        if nxt<=cursor:
-            break
-        cursor=nxt
-    return rows
+    """Return claim rows, or None when the room_claims tool is not available.
+
+    Claim state is an optimisation: without it the watcher still works, it just cannot
+    skip a message someone already answered. A missing tool must not stop a check.
+    """
+    try:
+        rows=[]
+        cursor=after
+        while True:
+            data=call('room_claims',{'after':cursor})
+            page=data.get('claims') or []
+            rows.extend(page)
+            if len(page)<200:
+                break
+            nxt=int(page[-1]['src_id'])
+            if nxt<=cursor:
+                break
+            cursor=nxt
+        return rows
+    except Exception as e:
+        sys.stderr.write('warn: room_claims unavailable, poking without claim dedupe: '+str(e)+'\n')
+        return None
 
 if len(sys.argv)>1 and sys.argv[1]=='commit':
     latest=int(sys.argv[2])
@@ -93,7 +102,7 @@ if latest<last:
 
 messages=read_after(last)
 claim_rows=claims_after(last)
-claim_state={int(x['src_id']):x.get('state','open') for x in claim_rows}
+claim_state={int(x['src_id']):x.get('state','open') for x in (claim_rows or [])}
 
 need={}
 for m in messages:
@@ -112,4 +121,4 @@ for m in messages:
         for n in ('g2','g3','c2','c3'):
             need.setdefault(n,mid)
 
-print(json.dumps({'latest':latest,'last':last,'poke':sorted(need),'sources':need,'checked_at':now_iso()}))
+print(json.dumps({'latest':latest,'last':last,'poke':sorted(need),'sources':need,'checked_at':now_iso(),'claims_checked':claim_rows is not None}))
