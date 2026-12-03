@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem56", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem57", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -781,6 +781,24 @@
     brSysUI();
     if (VPIP.on) vpipRender();
   }
+  // Floating "jump to last message" arrow: shown only when the chat is scrolled away from the bottom, sits just above the composer, centred on the chat column.
+  function brJumpUI() {
+    var box = $("#bmsgs"), comp = document.querySelector(".bcomp"), b = $("#bjump");
+    if (!box || !comp || state.view !== "brain") { if (b) b.style.display = "none"; return; }
+    if (!b) {
+      b = h("button", { id: "bjump", class: "bjump", type: "button", "aria-label": "آخر رسالة", title: "آخر رسالة", text: "↓", onclick: function () {
+        var reduce = W().matchMedia && W().matchMedia("(prefers-reduced-motion: reduce)").matches, bx = $("#bmsgs");
+        try { W().scrollTo({ top: DOC().documentElement.scrollHeight, behavior: reduce ? "auto" : "smooth" }); if (bx && bx.scrollHeight > bx.clientHeight + 4) bx.scrollTo({ top: bx.scrollHeight, behavior: reduce ? "auto" : "smooth" }); } catch (e) { brToBottom(); }
+        setTimeout(function () { var x = $("#bmsgs"); if (x && !brNearBottom(x)) brToBottom(); brJumpUI(); }, 700); brNewBtn(false);
+      } });
+      DOC().body.appendChild(b);
+    }
+    var far = !brNearBottom(box), r = comp.getBoundingClientRect(), m = box.getBoundingClientRect();
+    b.style.display = far ? "flex" : "none";
+    b.style.bottom = Math.max(8, W().innerHeight - r.top + 10) + "px";
+    b.style.left = (m.left + m.width / 2) + "px";
+  }
+  W().addEventListener("scroll", brJumpUI, { passive: true }); W().addEventListener("resize", brJumpUI); setInterval(brJumpUI, 600);
   function brNewBtn(show) {
     var b = $("#bnew"); if (!b) { var box = $("#bmsgs"); if (!box || !box.parentNode) return; b = h("button", { id: "bnew", class: "bnew", onclick: function () { brToBottom(); brNewBtn(false); }, text: "↓ رسالة جديدة" }); box.parentNode.insertBefore(b, box.nextSibling); box.addEventListener("scroll", function () { if (brNearBottom(box)) brNewBtn(false); }, { passive: true }); }
     b.style.display = show ? "block" : "none";
@@ -1336,7 +1354,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem56"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem57"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();

@@ -628,14 +628,14 @@ header #favb{color:#f5b301}
 .bexec.sent{opacity:.8;background:rgba(40,160,90,.28)}
 .bexec:disabled{cursor:default}
 
-/* rem56: own bubbles clearer: more saturated blue gradient, light border, soft glow */
+/* rem57: own bubbles clearer: more saturated blue gradient, light border, soft glow */
 html .bmsg.me .bub{background:linear-gradient(135deg,#1f73ff 0%,#1457e6 55%,#0e3fb8 100%)!important;color:#fff!important;border:1.5px solid #8fbaff!important;box-shadow:0 2px 10px rgba(31,115,255,.45)!important}
 html[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#4a9bff 0%,#2f78ff 55%,#2057e0 100%)!important;color:#fff!important;border:1.5px solid #b5d3ff!important;box-shadow:0 0 14px rgba(74,155,255,.55)!important}
-/* rem56: night selector needs the same weight as the older :root[data-theme=dark] rule */
+/* rem57: night selector needs the same weight as the older :root[data-theme=dark] rule */
 html:root[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#4a9bff 0%,#2f78ff 55%,#2057e0 100%)!important;color:#fff!important;border:1.5px solid #b5d3ff!important;box-shadow:0 0 14px rgba(74,155,255,.55)!important}
 html:root[data-theme=dark] .bmsg.me .bm2,html:root[data-theme=dark] .bmsg.me .bm2 .lnk{color:rgba(255,255,255,.92)!important}
 
-/* rem56: system messages section */
+/* rem57: system messages section */
 .bsys{margin:4px 0 10px;border:1px dashed var(--bd);border-radius:10px;padding:2px 10px;background:transparent;font-size:12px;color:var(--mut)}
 .bsys summary{cursor:pointer;padding:6px 0;list-style:none;font-weight:600}
 .bsys summary::-webkit-details-marker{display:none}
@@ -643,3 +643,8 @@ html:root[data-theme=dark] .bmsg.me .bm2,html:root[data-theme=dark] .bmsg.me .bm
 .bsysi{border-top:1px solid var(--bd);padding-top:4px}
 .bsysm{font-size:11px;opacity:.8}
 .bsyst{white-space:pre-wrap;word-break:break-word;line-height:1.5}
+
+/* rem57: jump-to-last arrow */
+.bjump{position:fixed;transform:translateX(-50%);z-index:30;display:none;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--ink);opacity:.82;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.bjump:active{opacity:1}
+html[data-theme=dark] .bjump{background:rgba(20,34,70,.78);color:#dbe7ff;border-color:rgba(150,180,255,.35)}
