@@ -40,3 +40,12 @@ Chat auto-poke watcher (ChatGPT 2-4 and Claude 2-4; free only). Quiet unless a p
 4. If poke has entries: browser profile map: g2=config-c, g3=config-h, g4=config-b (chatgpt.com); c2=config-b, c3=config-h, c4=config-c (claude.ai). A profile's saving browser is single-lease, so poke sequentially. For each entry: acquire a lease on that profile, save the lease id to ./leases/gN (ChatGPT) or ./leases/cN (Claude), run `./poke.sh N` or `./cpoke.sh N`; each prints "sent N" or FAIL. Then commit <latest>, release each lease, delete the key file. If c4 is rate limited (Claude Free message cap), skip it and note once.
 5. On a login page, captcha, block, or repeated poke failure: release leases, delete the key file, do not commit, report once with the screen state.
 6. An owner message with no recipient: note it once, do not guess.
+
+## Cadence, parallel pokes and the timing log (v1)
+
+- **Cadence.** One wake schedule cannot fire faster than every 5 minutes. Three schedules offset by about 100 seconds each give a detection window of roughly 1.5 to 2 minutes. End-to-end from the owner's message to an assistant reply is detection + poke (40-90 s, page load dominates) + the assistant's own reply (40-60 s). Free ChatGPT and Claude are not guaranteed under 3 minutes.
+- **Parallel pokes (`run.sh`).** One `watch.py check`, then pokes run on separate browser profiles. A browser config has one saving browser, so targets that share a config run one after another and different configs run at the same time: config-b = g4 + c2, config-c = g2 + c4, config-h = g3 + c3. Nothing is committed unless every poke printed `sent`.
+- **Timing log (`log.py`, `poke-log.jsonl`).** One JSON line per poke: `ts`, `target`, `group`, `script`, `message_id`, `result`, `ok`, `duration_ms`. The log measures the poke only; the reply time still has to be read from the room (message ids), because the assistant posts when it is ready.
+- **Reading the log:**
+  `jq -s 'group_by(.target) | map({target: .[0].target, pokes: length, worst_ms: (map(.duration_ms) | max), median_ms: (map(.duration_ms) | sort | .[length/2|floor])})' poke-log.jsonl`
+- **What is still not measured:** the gap between the poke being sent and the assistant's `room_post`. Compute it from the room ids: `room_read` gives `id` and `ts`; subtract the poke `ts` for the same target.

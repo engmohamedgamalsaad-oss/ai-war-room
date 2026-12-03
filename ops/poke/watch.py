@@ -32,4 +32,4 @@ for m in msgs:
 # skip if that chatgpt already posted after the message
 for n in list(need):
     if any(norm(m['author'])==('chatgpt-' if n[0]=='g' else 'claude-')+n[1] and m['id']>need[n] for m in msgs): del need[n]
-print(json.dumps({'latest':latest,'last':last,'poke':sorted(need)}))
+print(json.dumps({'latest':latest,'last':last,'poke':sorted(need),'ids':need}))
