@@ -189,9 +189,21 @@
     return { voice: voice, hasArabic: !!voice, arabicCount: ar.length };
   }
 
+  // rem58: voice mode helpers (phase 2). srCtor finds the browser speech-recognition constructor (null when
+  // the browser has none), mergeTranscript joins what was already in the box with final and interim
+  // recognition results as single-spaced text, and vmShouldSpeak decides whether an incoming room message
+  // is read aloud in voice mode (never the reader's own messages, never empty ones).
+  function srCtor(win) { var w = win || {}; return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
+  function mergeTranscript(base, fin, interim) {
+    var parts = [];
+    [base, fin, interim].forEach(function (s) { s = String(s || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, ""); if (s) parts.push(s); });
+    return parts.join(" ");
+  }
+  function vmShouldSpeak(m, me) { return !!(m && m.author && m.author !== me && String(m.body || "").replace(/\s/g, "")); }
+
   root.RoomLogic = {
     WRITE_API: WRITE_API, CATEGORY_IDS: CATEGORY_IDS, discussionPayload: discussionPayload,
-    ttsClean: ttsClean, pickArabicVoice: pickArabicVoice,
+    ttsClean: ttsClean, pickArabicVoice: pickArabicVoice, srCtor: srCtor, mergeTranscript: mergeTranscript, vmShouldSpeak: vmShouldSpeak,
     OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,
