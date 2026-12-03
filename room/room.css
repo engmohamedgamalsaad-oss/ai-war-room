@@ -432,10 +432,11 @@ body.room-collapsed nav.tabs,body.room-collapsed #ov,body.room-collapsed #toast,
 
 .bfloat{display:flex;align-items:center;justify-content:center;gap:4px}
 
-/* rem67: speaker stripe, same for every assistant. A short rounded pill that floats inside the bubble on the
-   reading-start side (right in RTL), inset from the corners so it never follows the bubble curve. */
-.bmsg .bub[style*="--speaker-color"]{position:relative;padding-inline-start:20px}
-.bmsg .bub[style*="--speaker-color"]:before{content:"";position:absolute;inset-inline-start:8px;top:11px;bottom:11px;width:3px;border-radius:99px;background:var(--speaker-color);opacity:.9;pointer-events:none}
+/* rem67: speaker color as a soft glow that grows out of the bubble's reading-start edge (right in RTL) and fades
+   into the bubble. One overlay clipped by the bubble's own radius, so it follows the rounded corners. No bar.
+   Same for every assistant, only --speaker-color changes. */
+.bmsg .bub[style*="--speaker-color"]{position:relative;isolation:isolate}
+.bmsg .bub[style*="--speaker-color"]:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(to left,color-mix(in srgb,var(--speaker-color) 52%,transparent) 0,color-mix(in srgb,var(--speaker-color) 24%,transparent) 22%,color-mix(in srgb,var(--speaker-color) 8%,transparent) 48%,transparent 72%)}
 
 /* rem17: readable header title and no page-level scroll overlap in the room view. */
 body.inbrain header .ttl{flex:1 1 120px;min-width:96px}
@@ -691,3 +692,5 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .flrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .flnm{flex:1 1 120px;min-width:0;font-size:12px;word-break:break-all}
 .fldl{min-height:36px;padding:4px 14px;font-weight:700;touch-action:manipulation}
+/* rem68: softer glow in dark mode so the name stays readable over it */
+:root[data-theme=dark] .bmsg .bub[style*="--speaker-color"]:before,html[data-theme=dark] .bmsg .bub[style*="--speaker-color"]:before{background:linear-gradient(to left,color-mix(in srgb,var(--speaker-color) 36%,transparent) 0,color-mix(in srgb,var(--speaker-color) 16%,transparent) 22%,color-mix(in srgb,var(--speaker-color) 5%,transparent) 48%,transparent 72%)}
