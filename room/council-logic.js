@@ -64,7 +64,8 @@
     { id: "musa", src: "audio/welcome-ahmed.mp3", voice: "Ahmed", text: "أهلاً يا محمد — دي نسخة موسى ألفا من شاشة مجلس المساعدين. جرّب تدوس على دايرة، أو على المايك، أو على نقاش جماعي." },
     { id: "musa", src: "audio/musa-ahmed.mp3", voice: "Ahmed", text: "أنا موسى ألفا. التصميم ده مركز على الوضوح: المتكلم في النص، والحالة مكتوبة، والمايك بمراجعة قبل الإرسال." },
     { id: "gemini", src: "audio/gemini-hadeer.mp3", voice: "Hadeer", text: "أنا جيمي. الشاشة دي بتخلي التركيز على اللي بيتكلم، والموجة بتوضح مستوى الصوت لحظياً." },
-    { id: "chatgpt", src: "audio/chat-mariam.mp3", voice: "Mariam", text: "أنا شات. الواجهة هادية وواضحة، والحالة مكتوبة مش بس لون، وفيه زر كتم وتقليل حركة." }
+    { id: "chatgpt", src: "audio/chat-mariam.mp3", voice: "Mariam", text: "أنا شات. الواجهة هادية وواضحة، والحالة مكتوبة مش بس لون، وفيه زر كتم وتقليل حركة." },
+    { id: "claude",  src: "audio/claude-sarah.mp3", voice: "Sarah", text: "أنا كلود. الأولوية عندي للوضوح والتحكم والخصوصية: مفيش تسجيل مستمر ولا إرسال قبل المراجعة." }
   ];
   function normLine(t) { return String(t || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, ""); }
   function clipFor(id, text) {
