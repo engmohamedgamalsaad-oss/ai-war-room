@@ -1,4 +1,4 @@
-/* Free network voice for the room's listen button (rem90). No account, no key, no payment, nothing stored.
+/* Free network voice for the room's listen button (rem92). No account, no key, no payment, nothing stored.
    It asks Google's public speech endpoint for one short MP3 per piece of text and plays the pieces in order
    through an <audio> element. Two honest limits are built in: the endpoint takes roughly 200 characters per
    request, so text is split at sentence or word boundaries, and the endpoint is undocumented, so a busy or
