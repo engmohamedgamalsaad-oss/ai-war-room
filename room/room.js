@@ -420,7 +420,7 @@
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
     var sh = document.getElementById("sideh"); if (sh) sh.classList.toggle("dot", BR.sessionNew > 0); pushMark();
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem74", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem75", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -681,7 +681,7 @@
     }, function () { FC.retryAt = Date.now() + 30000; cb(false); });
   }
   setInterval(function () { if (!FC.started && writeReady() && BR.me === "owner") { FC.started = true; } if (FC.started) favTick(); }, 5000);
-  // rem74: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
+  // rem75: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
   function brSafe(path, body, cb) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000), done = false;
     function fin(ok, st) { if (done) return; done = true; clearTimeout(tm); cb(ok, st); }
@@ -689,7 +689,7 @@
   }
   function mentionTo(peer, t) { var x = String(t || ""); return new RegExp("^\\s*@" + peer + "(\\s|$)").test(x) ? x : "@" + peer + " " + x; }
   function failWhy(st) { return st === 429 ? "استنى شوية (429)" : st === 0 ? "مفيش اتصال أو السيرفر مردّش" : "رفض السيرفر (" + st + ")"; }
-  // rem74: files and images in messages get a "تحميل" button and an inline preview for images.
+  // rem75: files and images in messages get a "تحميل" button and an inline preview for images.
   // Recognised: room uploads ("📎 name · size · file:ID", signed link fetched on tap), http(s) links to files or images, and small data:image/... links.
   var FL_IMG = /\.(png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i, FL_FILE = /\.(pdf|zip|txt|md|csv|json|docx?|xlsx?|pptx?|mp3|m4a|wav|mp4|webm)(?:[?#].*)?$/i, FL_SIGN = {};
   function flName(u) { try { var p = decodeURIComponent(new URL(u).pathname.split("/").pop() || ""); return p || "file"; } catch (e) { return "file"; } }
@@ -798,7 +798,7 @@
       if (el) { clearInterval(iv); el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("favflash"); setTimeout(function () { el.classList.remove("favflash"); }, 2600); return; }
       var have = BR.drawn && String(BR.thread) === thread && BR.msgs.some(function (m) { return String(m.id) === id; });
       if (have && !widened) { widened = true; BR.showAll = true; BR.drawn = false; brDraw(); BR.drawn = true; return; }
-      if (!have && BR.drawn && !refetched && n > 12) { refetched = true; BR.needFull = true; brPoll(); }
+      if (!have && BR.drawn && !refetched && n > 12) { refetched = true; if (BR.hasMore) brOlderTo(id); else { BR.needFull = true; brPoll(); } }
       if (n > 60) { clearInterval(iv); toast(BR.drawn && String(BR.thread) === thread ? "الرسالة #" + id + " مش موجودة في النقاش ده (ممكن تكون اتمسحت)" : "ما قدرتش أفتح النقاش، جرب تاني"); }
     }, 250);
   }
@@ -931,7 +931,7 @@
     list.forEach(function (m) { var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r); });
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.some(function (m) { return !isHid(m); })) brNewBtn(true);
-    brSysUI();
+    brSysUI(); brOlderUI();
     if (VPIP.on) vpipRender();
   }
   // Floating "jump to last message" arrow: shown only when the chat is scrolled away from the bottom, sits just above the composer, centred on the chat column.
@@ -1019,21 +1019,69 @@
       c.msgs.filter(function (m) { return !isSys(m); }).forEach(function (m) { BR.seen[m.id] = 1; BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); }); return true;
     } catch (e) { return false; }
   }
+  // "load older": the page keeps what it has and asks the Worker for the 50 rows before the oldest one it holds.
+  var BR_LATEST = 50;
+  function brOldestId() { return BR.msgs.reduce(function (a, m) { return Math.min(a, m.id); }, Infinity); }
+  function brOlderUI() {
+    var box = $("#bmsgs"); if (!box) return;
+    var b = box.querySelector("#bolder");
+    if (!BR.hasMore) { if (b) b.remove(); return; }
+    if (!b) { b = h("button", { id: "bolder", class: "btn ghost", type: "button", text: "تحميل رسائل أقدم", onclick: function () { brOlder(); } }); b.style.cssText = "align-self:center;margin:6px auto;min-height:36px"; }
+    if (box.firstChild !== b) box.insertBefore(b, box.firstChild);
+  }
+  function brOlder(done) {
+    var th = BR.thread, before = brOldestId(), btn = $("#bolder");
+    if (!isFinite(before) || BR.loadingOlder) { if (done) done(); return; }
+    BR.loadingOlder = true; if (btn) { btn.disabled = true; btn.textContent = "…"; }
+    brCall("/brainstorm/list", { thread: th, before: before, limit: BR_LATEST }).then(function (r) {
+      BR.loadingOlder = false;
+      if (th !== BR.thread) { if (done) done(); return; }
+      if (r.status !== 200 || !r.j) { if (btn) { btn.disabled = false; btn.textContent = "تحميل رسائل أقدم"; } toast("ما اتحملتش الرسائل الأقدم"); if (done) done(); return; }
+      var rows = (r.j.messages || []).filter(function (m) { return m.id < before && !BR.seen[m.id] && !isSys(m); });
+      BR.hasMore = typeof r.j.hasMore === "boolean" ? r.j.hasMore : (r.j.messages || []).length >= BR_LATEST;
+      if (!(r.j.messages || []).length) BR.hasMore = false;
+      rows.forEach(function (m) { BR.seen[m.id] = 1; BR.msgs.push(m); });
+      BR.msgs.sort(function (x, y) { return x.id - y.id; });
+      var box = $("#bmsgs");
+      if (box && rows.length) {
+        var h0 = box.scrollHeight, y0 = box.scrollTop, wy = W().scrollY, d0 = DOC().documentElement.scrollHeight;
+        var first = box.querySelector(".bmsg");
+        rows.filter(function (m) { return !isHid(m); }).forEach(function (m) { var el = brRow(m); if (first) box.insertBefore(el, first); else box.appendChild(el); });
+        BR.showAll = true;
+        box.scrollTop = y0 + (box.scrollHeight - h0); W().scrollTo(0, wy + (DOC().documentElement.scrollHeight - d0));
+      }
+      brOlderUI(); brCacheSave(); if (done) done();
+    }).catch(function () { BR.loadingOlder = false; if (btn) { btn.disabled = false; btn.textContent = "تحميل رسائل أقدم"; } if (done) done(); });
+  }
+  function brOlderTo(id, tries) {
+    tries = tries || 0;
+    if (BR.msgs.some(function (m) { return String(m.id) === String(id); }) || !BR.hasMore || tries > 12) return;
+    brOlder(function () { brOlderTo(id, tries + 1); });
+  }
   function brPoll() {
     if (state.view !== "brain" || !writeReady()) return;
-    var th = BR.thread, aft = BR.needFull ? 0 : BR.after; BR.needFull = false; brCall("/brainstorm/list", { thread: th, after: aft }).then(function (r) {
+    var th = BR.thread, aft = BR.needFull ? 0 : BR.after, req = { thread: th, after: aft }; BR.needFull = false;
+    // lazy load: a cold load or reconcile asks only for the newest LATEST rows. A Worker that ignores "latest" answers with up to 200 oldest rows, which is detected below and handled as before.
+    if (aft === 0 && !BR.noLatest) req.latest = BR_LATEST;
+    brCall("/brainstorm/list", req).then(function (r) {
       if (th !== BR.thread) return;
       if (r.status === 401 || r.status === 403) { brCacheWipe(); BR.msgs = []; BR.seen = {}; BR.after = 0; BR.drawn = false; var bx = $("#bmsgs"); if (bx) bx.textContent = ""; return; }
       if (r.status !== 200) return;
-      var srv = r.j.messages || [];
+      var srv = r.j.messages || [], win = false;
+      if (req.latest) {
+        if (srv.length > req.latest) BR.noLatest = true; // server ignored "latest": full old behaviour
+        else { win = true; BR.hasMore = typeof r.j.hasMore === "boolean" ? r.j.hasMore : srv.length >= req.latest; if (srv.length > 40) BR.showAll = true; }
+      } else if (aft === 0) BR.hasMore = false;
       if (BR.cachedMe && r.j.me && r.j.me !== BR.cachedMe) { brCacheWipe(); BR.msgs = []; BR.seen = {}; BR.after = 0; BR.drawn = false; var bx2 = $("#bmsgs"); if (bx2) bx2.textContent = ""; }
       BR.cachedMe = null;
-      if (aft === 0 && BR.drawn && BR.msgs.length) { // full answer = the server's whole truth for this thread: drop rows it no longer returns, take edits
-        var sm = {}; srv.forEach(function (m) { sm[m.id] = m; });
-        var gone = BR.msgs.some(function (m) { return !sm[m.id]; }), edited = BR.msgs.some(function (m) { var s2 = sm[m.id]; return s2 && (s2.body !== m.body || s2.to !== m.to || s2.hidden !== m.hidden); });
+      if (aft === 0 && BR.drawn && BR.msgs.length && (!win || srv.length)) { // the server's truth for this thread (or, for a newest-rows window, for the ids inside the window): drop rows it no longer returns, take edits
+        var sm = {}, lo = 0; srv.forEach(function (m) { sm[m.id] = m; });
+        if (win) { lo = srv.reduce(function (a, m) { return Math.min(a, m.id); }, Infinity); if (win && !BR.hasMore) lo = 0; }
+        var inWin = BR.msgs.filter(function (m) { return m.id >= lo; });
+        var gone = inWin.some(function (m) { return !sm[m.id]; }), edited = inWin.some(function (m) { var s2 = sm[m.id]; return s2 && (s2.body !== m.body || s2.to !== m.to || s2.hidden !== m.hidden); });
         if (gone || edited) {
           var bm = $("#bmsgs"), keepY = W().scrollY, wasNear = bm ? brNearBottom(bm) : true;
-          BR.msgs = srv.slice(); BR.seen = {}; BR.msgs.forEach(function (m) { BR.seen[m.id] = 1; BR.after = Math.max(BR.after, m.id); });
+          BR.msgs = BR.msgs.filter(function (m) { return m.id < lo; }).concat(srv); BR.seen = {}; BR.msgs.forEach(function (m) { BR.seen[m.id] = 1; BR.after = Math.max(BR.after, m.id); });
           srv = [];
           BR.drawn = false; brDraw(); BR.drawn = true; if (!wasNear) W().scrollTo(0, keepY);
         }
@@ -1221,7 +1269,7 @@
     var box = $("#bmsgs"); if (box) { var emp = box.querySelector(".empty"); if (emp) emp.remove(); box.appendChild(p.el); brToBottom(); }
     brTrySend(p);
   }
-  function brSelect(id) { ttsStop(true); BR.showAll = false; BR.files = []; brFilesUI(); BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brSelect(id) { ttsStop(true); BR.showAll = false; BR.files = []; brFilesUI(); BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.hasMore = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   function brNewThread() {
     var v = W().prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
     brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
@@ -1320,7 +1368,7 @@
         h("p", { class: "note", text: "فعّل مفتاح الكتابة لرؤية الشات الخاص والكتابة فيه. تقدر تقرأ نقاشات GitHub من نفس الصفحة." }),
         h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]) ])
     ];
-    BR.me = ""; BR.reply = null; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.card = null; BR.panel = false; BR.needFull = false; var cachedOk = brCacheLoad(); setTimeout(function () { if (cachedOk) { brDraw(); BR.drawn = true; acctUI(); brHead(); brToBottom(); setTimeout(function () { BR.needFull = true; brPoll(); }, 2500); } brPoll(); }, 0); setTimeout(brPanel, 0);
+    BR.me = ""; BR.reply = null; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.hasMore = false; BR.card = null; BR.panel = false; BR.needFull = false; var cachedOk = brCacheLoad(); if (cachedOk) BR.hasMore = true; setTimeout(function () { if (cachedOk) { brDraw(); BR.drawn = true; acctUI(); brHead(); brToBottom(); setTimeout(function () { BR.needFull = true; brPoll(); }, 2500); } brPoll(); }, 0); setTimeout(brPanel, 0);
     return [h("div", { class: "room-layout" }, [
       h("div", { class: "bwrap" }, [isDesk() ? null : h("div", { id: "bpanel", class: "bpanel" }), h("div", { class: "bchat" }, [
         h("div", { class: "bhead" }, [h("div", { class: "btitle" }, [h("button", { class: "lnk bmenu", onclick: function () { BR.panel = !BR.panel; brPanel(); }, "aria-label": "المواضيع", text: "☰" }), h("h3", { id: "btopic", text: BR.topic }), BR.me === "owner" || !BR.me ? h("button", { class: "lnk", title: "تغيير الموضوع", onclick: brSetTopic, text: "✎" }) : null, h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })])]),
@@ -1538,7 +1586,7 @@
     if (V[hv] && hv !== "detail") state.view = hv;
     if (dl) { BR.thread = dl.thread; state.view = "brain"; }
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem74"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem75"); } catch (e) {} }
     render(); if (dl) setTimeout(function () { favJump(dl); }, 600); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
