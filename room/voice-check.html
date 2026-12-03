@@ -29,6 +29,12 @@
   <p style="margin:8px 0 0"><button id="again" type="button">جرّب تاني</button> <button id="copy" class="ghost" type="button">انسخ التقرير</button></p>
 </div>
 
+<div class="card eg">
+  <b>الصوت البديل (شغال حتى لو الجهاز مفيهوش صوت عربي)</b>
+  <p class="mut" style="margin:6px 0 0">لو مفيش صوت عربي على الموبايل، زر «اسمع» في الغرفة بيحمّل الصوت من نت مجاني (جوجل) ويشغّله — من غير حساب ولا مفتاح ولا دفع. جرّبه هنا الأول:</p>
+  <p style="margin:8px 0 0"><button id="nettry" type="button">اسمع بالصوت البديل ▶</button> <button id="netstop" class="ghost" type="button">وقّف ⏹</button> <span id="netst" class="mut"></span></p>
+</div>
+
 <h2>الأصوات العربية الموجودة</h2>
 <div id="ar"></div>
 
@@ -47,6 +53,7 @@
 </div>
 <p class="mut">النص التجريبي: «أهلاً يا باشا، دي تجربة الصوت من غرفة العمليات.»</p>
 
+<script src="tts-net.js?v=rem90"></script>
 <script>
 (function () {
   var SAMPLE = "أهلاً يا باشا، دي تجربة الصوت من غرفة العمليات.";
@@ -97,6 +104,25 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); });
     else done(false);
   };
+  // network voice: the same route the room's listen button uses when the device has no Arabic voice
+  var netAudio = null;
+  document.getElementById("nettry").onclick = function () {
+    var st = document.getElementById("netst");
+    try { if (netAudio) { netAudio.pause(); netAudio = null; } } catch (e) {}
+    if (!window.TtsNet) { st.textContent = "ملف الصوت البديل مش محمّل."; return; }
+    var plan = TtsNet.plan(SAMPLE), i = 0;
+    if (!plan.length) { st.textContent = "مفيش نص."; return; }
+    st.textContent = "بجيب الصوت من النت…";
+    (function next() {
+      if (i >= plan.length) { st.textContent = "خلص ✓ الصوت شغال على الجهاز ده."; return; }
+      netAudio = new Audio(plan[i].url);
+      netAudio.onplaying = function () { st.textContent = "بيتكلم… (" + (i + 1) + "/" + plan.length + ")"; };
+      netAudio.onended = function () { i++; next(); };
+      netAudio.onerror = function () { st.textContent = "الصوت البديل مش وصل من الشبكة دي. جرّب شبكة تانية."; };
+      netAudio.play().catch(function () { st.textContent = "المتصفح منع التشغيل. دوس تاني."; });
+    })();
+  };
+  document.getElementById("netstop").onclick = function () { try { if (netAudio) netAudio.pause(); } catch (e) {} document.getElementById("netst").textContent = "اتوقّف."; };
   if ("speechSynthesis" in window) { speechSynthesis.addEventListener("voiceschanged", draw); poll(); document.addEventListener("pointerdown", function () { setTimeout(draw, 200); }, { once: true }); }
   else draw();
 })();
