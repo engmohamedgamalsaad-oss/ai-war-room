@@ -419,7 +419,7 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem55", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem56", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -539,7 +539,7 @@
       ctx.fillStyle = dark ? "#060d1f" : "#fffdf7"; ctx.font = "700 32px Cairo, Tahoma, sans-serif"; ctx.textAlign = "center";
       ctx.fillText(String(BR.sessionNew), 52, 56); ctx.textAlign = "right";
     }
-    var ms = BR.msgs.slice(-4), y = 92;
+    var ms = BR.msgs.filter(function (m) { return !isSys(m); }).slice(-4), y = 92;
     if (!ms.length) { ctx.fillStyle = mut; ctx.font = "26px Cairo, Tahoma, sans-serif"; ctx.fillText("لسه مفيش رسايل", X, y + 50); }
     ms.forEach(function (m) {
       var col = brColor(m.author) || ac;
@@ -727,7 +727,7 @@
   function favSheet(re) {
     FC.sheet = true; if (!re && FC.loaded) { FC.loaded = false; FC.retryAt = 0; setTimeout(favTick, 50); }
     var sh = $("#sheet"); sh.textContent = "";
-    var list = Object.keys(favAll()).map(function (k) { return favAll()[k]; }).sort(function (a, b) { return (b.saved || 0) - (a.saved || 0); });
+    var list = Object.keys(favAll()).map(function (k) { return favAll()[k]; }).filter(function (f) { return !isSys(f); }).sort(function (a, b) { return (b.saved || 0) - (a.saved || 0); });
     sh.appendChild(h("h3", { text: "★ المفضلة" }));
     var box = h("div", { class: "favlist" });
     if (!list.length) box.appendChild(h("p", { class: "note", text: "مفيش رسائل محفوظة. دوس ☆ تحت أي رسالة لحفظها." }));
@@ -755,17 +755,30 @@
   // First draw shows only the latest 40 messages; later draws append just the new rows.
   function brNearBottom(box) { if (box.scrollHeight <= box.clientHeight + 4) { var d = DOC().documentElement; return d.scrollHeight - W().scrollY - W().innerHeight < 200; } return box.scrollHeight - box.scrollTop - box.clientHeight < 140; }
   function brToBottom() { var box = $("#bmsgs"); if (!box) return; var go = function () { box.scrollTop = box.scrollHeight; W().scrollTo(0, DOC().documentElement.scrollHeight); }; go(); requestAnimationFrame(go); setTimeout(go, 120); }
+  // System/test messages (connector and wake-hook tests): kept out of the chat, the cache and favorites; shown only in a collapsed section.
+  function isSys(m) { var t = String((m && m.body) || ""); return /ignore this message/i.test(t) || /^\s*connector test/i.test(t) || /^\s*test:\s*wake hook/i.test(t); }
+  function brSysUI() {
+    var box = $("#bmsgs"); if (!box) return;
+    var sys = BR.msgs.filter(isSys), d = box.querySelector("#bsys");
+    if (!sys.length) { if (d) d.remove(); return; }
+    if (!d) { d = h("details", { id: "bsys", class: "bsys" }, [h("summary", {}), h("div", { class: "bsysl" })]); box.insertBefore(d, box.firstChild); }
+    else if (d !== box.firstChild) box.insertBefore(d, box.firstChild);
+    d.querySelector("summary").textContent = "رسائل النظام (" + sys.length + ")";
+    var l = d.querySelector(".bsysl"); l.textContent = "";
+    sys.slice(-30).forEach(function (m) { l.appendChild(h("div", { class: "bsysi" }, [h("div", { class: "bsysm", text: brName(m.author) + " · #" + m.id + " · " + new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) }), h("div", { class: "bsyst", text: m.body })])); });
+  }
   function brDraw(fresh) {
     var box = $("#bmsgs"); if (!box) return;
     var stick = !BR.drawn || brNearBottom(box) || (fresh || []).some(function (m) { return m.author === BR.me; });
     var list;
-    if (!BR.drawn || !fresh) { box.textContent = ""; list = BR.msgs.slice(-40); } else list = fresh;
+    if (!BR.drawn || !fresh) { box.textContent = ""; list = BR.msgs.filter(function (m) { return !isSys(m); }).slice(-40); } else list = fresh.filter(function (m) { return !isSys(m); });
     var emp = box.querySelector(".empty"); if (emp && list.length) emp.remove();
-    if (!BR.msgs.length && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
+    if (!BR.msgs.some(function (m) { return !isSys(m); }) && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
     var firstPend = box.querySelector(".pend");
     list.forEach(function (m) { var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r); });
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.length) brNewBtn(true);
+    brSysUI();
     if (VPIP.on) vpipRender();
   }
   function brNewBtn(show) {
@@ -817,13 +830,13 @@
   function brCacheKey() { return "room-bc1-" + BR.thread; }
   function brKeyId() { var s = String(writeKey || ""), a = 2166136261, b = 5381; for (var i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; b = (Math.imul(b, 33) + s.charCodeAt(i)) >>> 0; } return a.toString(16) + "." + b.toString(16); }
   function brCacheWipe() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("room-bc1-") === 0) localStorage.removeItem(k); }); } catch (e) {} }
-  function brCacheSave() { try { localStorage.setItem(brCacheKey(), JSON.stringify({ k: brKeyId(), me: BR.me, topic: BR.topic, threads: BR.threads, members: BR.members, msgs: BR.msgs.slice(-60) })); } catch (e) {} }
+  function brCacheSave() { try { localStorage.setItem(brCacheKey(), JSON.stringify({ k: brKeyId(), me: BR.me, topic: BR.topic, threads: BR.threads, members: BR.members, msgs: BR.msgs.filter(function (m) { return !isSys(m); }).slice(-60) })); } catch (e) {} }
   function brCacheLoad() {
     try {
       var c = JSON.parse(localStorage.getItem(brCacheKey()) || "null"); if (!c || !c.msgs || !c.msgs.length) return false;
       if (!writeKey || c.k !== brKeyId()) { localStorage.removeItem(brCacheKey()); return false; } BR.cachedMe = c.me || "";
       BR.me = c.me || ""; BR.topic = c.topic || BR.topic; BR.threads = c.threads || []; BR.members = c.members || {};
-      c.msgs.forEach(function (m) { BR.seen[m.id] = 1; BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); }); return true;
+      c.msgs.filter(function (m) { return !isSys(m); }).forEach(function (m) { BR.seen[m.id] = 1; BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); }); return true;
     } catch (e) { return false; }
   }
   function brPoll() {
@@ -1323,7 +1336,7 @@
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem55"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem56"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
