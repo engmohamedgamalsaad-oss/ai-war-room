@@ -420,7 +420,7 @@
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
     var sh = document.getElementById("sideh"); if (sh) sh.classList.toggle("dot", BR.sessionNew > 0); pushMark();
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem81", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem82", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -681,7 +681,7 @@
     }, function () { FC.retryAt = Date.now() + 30000; cb(false); });
   }
   setInterval(function () { if (!FC.started && writeReady() && BR.me === "owner") { FC.started = true; } if (FC.started) favTick(); }, 5000);
-  // rem81: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
+  // rem82: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
   function brSafe(path, body, cb) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000), done = false;
     function fin(ok, st) { if (done) return; done = true; clearTimeout(tm); cb(ok, st); }
@@ -689,7 +689,7 @@
   }
   function mentionTo(peer, t) { var x = String(t || ""); return new RegExp("^\\s*@" + peer + "(\\s|$)").test(x) ? x : "@" + peer + " " + x; }
   function failWhy(st) { return st === 429 ? "استنى شوية (429)" : st === 0 ? "مفيش اتصال أو السيرفر مردّش" : "رفض السيرفر (" + st + ")"; }
-  // rem81: files and images in messages get a "تحميل" button and an inline preview for images.
+  // rem82: files and images in messages get a "تحميل" button and an inline preview for images.
   // Recognised: room uploads ("📎 name · size · file:ID", signed link fetched on tap), http(s) links to files or images, and small data:image/... links.
   var FL_IMG = /\.(png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i, FL_FILE = /\.(pdf|zip|txt|md|csv|json|docx?|xlsx?|pptx?|mp3|m4a|wav|mp4|webm)(?:[?#].*)?$/i, FL_SIGN = {};
   function flName(u) { try { var p = decodeURIComponent(new URL(u).pathname.split("/").pop() || ""); return p || "file"; } catch (e) { return "file"; } }
@@ -1094,6 +1094,7 @@
       var prevMax = 0; BR.msgs.forEach(function (m) { if (m.id > prevMax) prevMax = m.id; }); var older = fresh.some(function (m) { return m.id < prevMax; }); // older rows arrive when the phone cache held only the last 60
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
       if (fresh.length) BR.lastNew = Date.now();
+      if (BR.drawn && fresh.some(function (m) { return m.id > prevMax && m.author !== BR.me && !isHid(m) && (!m.ts || Date.now() - new Date(m.ts).getTime() < 120000); })) sndPing();
       if (!BR.drawn) { brDraw(); BR.drawn = true; } else if (fresh.length && older) { var bm3 = $("#bmsgs"), near3 = bm3 ? brNearBottom(bm3) : true, y3 = W().scrollY; BR.msgs.sort(function (x, y) { return x.id - y.id; }); BR.drawn = false; brDraw(); BR.drawn = true; if (!near3) W().scrollTo(0, y3); } else if (fresh.length) brDraw(fresh);
       if (fresh.length) brMatchPend();
       brCacheSave(); brHead(); brPanel();
@@ -1402,6 +1403,8 @@
     side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "Brain Storm" })]), h("button", { class: "sideclose", "aria-label": "إغلاق القائمة", title: "إغلاق القائمة", onclick: function () { document.dispatchEvent(new CustomEvent("side-close")); }, text: "✕" })]));
     side.appendChild(h("button", { class: "btn pr", onclick: brNewThread, text: "＋ نقاش جديد" }));
     side.appendChild(h("button", { class: "nb", id: "discb", type: "button", onclick: function () { document.dispatchEvent(new CustomEvent("side-close")); dsOpen(); } }, [h("span", { text: "💬" }), "النقاشات"]));
+    side.appendChild(h("button", { class: "nb", id: "sndb", type: "button", onclick: function () { SND.on = !SND.on; try { localStorage.setItem("room-sound", SND.on ? "1" : "0"); } catch (e) {} sndBtnUI(); if (SND.on) sndPing(true); } }));
+    sndBtnUI();
     side.appendChild(h("button", { class: "nb", id: "ntf", type: "button", "aria-pressed": "false", onclick: pushToggle }));
     pushMark();
     side.appendChild(lbl("التنقّل"));
@@ -1529,6 +1532,18 @@
     for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
+  // rem80: short in-page ping for new messages (generated with Web Audio, no file). The audio context is created on the first tap/keypress, because browsers block sound before that.
+  var SND = { ctx: null, on: (function () { try { return localStorage.getItem("room-sound") !== "0"; } catch (e) { return true; } })(), last: 0 };
+  function sndUnlock() { try { var AC = W().AudioContext || W().webkitAudioContext; if (!AC) return; if (!SND.ctx) SND.ctx = new AC(); if (SND.ctx.state === "suspended") SND.ctx.resume(); } catch (e) {} }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { W().addEventListener(ev, sndUnlock, { passive: true }); });
+  function sndPing(force) {
+    if (!force && !SND.on) return; var now = Date.now(); if (!force && now - SND.last < 1500) return; SND.last = now;
+    try {
+      sndUnlock(); var c = SND.ctx; if (!c || c.state !== "running") return;
+      [[880, 0], [1320, 0.13]].forEach(function (n) { var o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + n[1]; o.type = "sine"; o.frequency.value = n[0]; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22); o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + 0.25); });
+    } catch (e) {}
+  }
+  function sndBtnUI() { var b = document.getElementById("sndb"); if (!b) return; b.textContent = ""; b.appendChild(h("span", { text: SND.on ? "🔊" : "🔇" })); b.appendChild(DOC().createTextNode("صوت الرسائل")); b.appendChild(h("span", { class: "ntfst", text: SND.on ? "شغال ✓" : "مقفول" })); b.setAttribute("aria-pressed", SND.on ? "true" : "false"); }
   var PUSH_ON = false;
   function pushMark(on) {
     if (on !== undefined) PUSH_ON = !!on;
@@ -1603,7 +1618,7 @@
     if (V[hv] && hv !== "detail") state.view = hv;
     if (dl) { BR.thread = dl.thread; state.view = "brain"; }
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem81"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem82"); } catch (e) {} }
     render(); if (dl) setTimeout(function () { favJump(dl); }, 600); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
