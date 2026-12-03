@@ -165,7 +165,7 @@
         h("h2", { text: it.title }), h("div", { class: "m" }, [h("b", { class: "who", text: it.author || "غير معروف" }), h("span", { text: ago(it.updatedAt) })])];
       if (it.excerpt || it.body) out.push(h("div", { class: "card sec" }, [h("p", { text: (it.body || it.excerpt || "").slice(0, 1200) })]));
       if (isD) {
-        var c = h("div", { class: "card sec", style: "border-color:var(--ac)" }, [h("h3", { text: "⚖️ قرار المالك" }), h("div", { style: "margin-top:6px" }, [decBadge(d, it)])]);
+        var c = h("div", { class: "card sec", style: "border-color:var(--ac)" }, [h("h3", { text: "⚖️ قرار المهندس محمد" }), h("div", { style: "margin-top:6px" }, [decBadge(d, it)])]);
         if (d && d.result !== "PENDING") c.appendChild(h("p", { class: "note", text: "اتسجّل على GitHub من @" + d.by + " بتاريخ " + new Date(d.at).toLocaleString("ar-EG") }));
         else c.appendChild(h("div", { class: "btns" }, [["APPROVED", "موافقة", "ok"], ["REJECTED", "رفض", "no"], ["CHANGES", "طلب تعديل", "ed"]].map(function (x) { return h("button", { class: "btn d " + x[2], onclick: function () { sheet("dec", { it: it, k: x[0], t: x[1] }); }, text: x[1] }); })));
         out.push(c);
@@ -189,7 +189,7 @@
 
   function decBadge(d, it) {
     if (!d) return badge(it.state === "open" ? "NEEDS" : "DONE");
-    var m = { PENDING: ["NEEDS", "مستني المالك"], APPROVED: ["DONE", "تمت الموافقة"], REJECTED: ["BLOCKED", "مرفوض"], CHANGES: ["DOING", "طُلب تعديل"] }[d.result];
+    var m = { PENDING: ["NEEDS", "مستني المهندس محمد"], APPROVED: ["DONE", "تمت الموافقة"], REJECTED: ["BLOCKED", "مرفوض"], CHANGES: ["DOING", "طُلب تعديل"] }[d.result];
     return h("span", { class: "badge " + m[0], text: m[1] });
   }
   function openItem(it) { state.from = state.view === "detail" ? state.from : state.view; state.detail = it; go("detail"); loadItemExt(it); }
@@ -267,28 +267,28 @@
       var cats = ["الاجتماعات العامة", "العصف الذهني", "مجلس القرارات", "المشروعات", "الطوارئ"];
       K = [h("h3", { text: "＋ نقاش جديد" }), h("div", { class: "sub", text: "هتتفتح لك صفحة GitHub جاهزة. تضغط Create هناك بحسابك." }),
         h("label", { text: "العنوان *" }), h("input", { id: "f_t", placeholder: "عنوان واضح" })]
-        .concat(fld("f_g", "الهدف *", 2, "إيه اللي عايزين نوصله؟"), fld("f_c", "السياق", 3, "المعلومات الأساسية"), fld("f_n", "المطلوب من المالك (قرار أو رد)", 2, ""), fld("f_l", "روابط (رابط في كل سطر)", 2, "https://..."),
+        .concat(fld("f_g", "الهدف *", 2, "إيه اللي عايزين نوصله؟"), fld("f_c", "السياق", 3, "المعلومات الأساسية"), fld("f_n", "المطلوب من المهندس محمد (قرار أو رد)", 2, ""), fld("f_l", "روابط (رابط في كل سطر)", 2, "https://..."),
           [h("label", { text: "النوع" }), h("select", { id: "f_k" }, [h("option", { value: "discussion", text: "نقاش (Discussion)" }), h("option", { value: "issue", text: "مهمة (Issue)" })]),
           h("label", { text: "التصنيف" }), h("select", { id: "f_cat" }, cats.map(function (c) { return h("option", { value: c, text: c }); })),
-          h("label", { class: "chk" }, [h("input", { type: "checkbox", id: "f_d" }), "ده قرار محتاج موافقة رسمية من المالك"]),
+          h("label", { class: "chk" }, [h("input", { type: "checkbox", id: "f_d" }), "ده قرار محتاج موافقة رسمية من المهندس محمد"]),
           h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: submitNew, text: "افتح على GitHub" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])]);
     } else if (k === "acct") {
       var viewing = state.viewAs;
-      var opts = [{ id: null, n: "Guest", g: null }, { id: "owner", n: "Administrator", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
+      var opts = [{ id: null, n: "Guest", g: null }, { id: "owner", n: "المهندس محمد", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
       K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: whoLabel() })])]),
-        h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. من غير تفعيل الكتابة، الكتابة بتتم على GitHub بحسابك. ومع تفعيلها بمفتاح المالك، النقاشات والردود بتتنشر باسم المالك. والموافقات من المالك بس." }),
+        h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. من غير تفعيل الكتابة، الكتابة بتتم على GitHub بحسابك. ومع تفعيلها بمفتاح المهندس محمد، النقاشات والردود بتتنشر باسم المهندس محمد. والموافقات من المهندس محمد بس." }),
         h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "كتابة مباشرة من الصفحة" }), h("b", { text: writeReady() ? (storedKey() ? "مفعّلة (محفوظة على الجهاز ده)" : "مفعّلة (الجلسة دي بس)") : "مقفولة" })])]), h("div", { class: "btns" }, [writeReady() ? h("button", { class: "btn", onclick: changeKey, text: "تغيير المفتاح" }) : "", writeReady() ? h("button", { class: "btn", onclick: lockWrite, text: "اقفل الكتابة" }) : h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]), h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g && o.id !== "owner" ? "  @" + o.g : "")]); }),
         [h("div", { class: "note", text: "المساعدين اللي ليهم حساب GitHub مربوط في السجل بس هم اللي بيظهروا." })]);
     } else if (k === "unlock") {
       K = [h("h3", { text: "🔑 تفعيل الكتابة من الصفحة" }),
-        h("div", { class: "warn", text: "الصفحة مفيهاش أي مفتاح. المفتاح ده بتاع المالك. افتراضياً بيتحفظ في ذاكرة التبويب بس: مش بيتسجّل ولا بيتحط في الرابط، وبيختفي لما تقفل الصفحة أو تعمل تحديث. أي حد معاه المفتاح يقدر يكتب باسم المالك، فمتحطوش في مكان مش بتاعك." }),
+        h("div", { class: "warn", text: "الصفحة مفيهاش أي مفتاح. المفتاح ده بتاع المهندس محمد. افتراضياً بيتحفظ في ذاكرة التبويب بس: مش بيتسجّل ولا بيتحط في الرابط، وبيختفي لما تقفل الصفحة أو تعمل تحديث. أي حد معاه المفتاح يقدر يكتب باسم المهندس محمد، فمتحطوش في مكان مش بتاعك." }),
         h("label", { text: "مفتاح الكتابة (owner caller key)" }), h("input", { id: "wk", type: "password", autocomplete: "off", spellcheck: "false", dir: "ltr" }),
         h("label", { class: "chk" }, [h("input", { id: "wkrem", type: "checkbox", checked: "checked" }), DOC().createTextNode(" افتكرني على الجهاز ده")]),
-        h("div", { class: "warn", text: "لو فعّلتها، المفتاح بيتحفظ في المتصفح ده (localStorage) لحد ما تدوس \"تغيير المفتاح\". أي حد بيستخدم الجهاز ده أو المتصفح ده يقدر يكتب باسم المالك. استخدمها على جهازك الشخصي بس. المفتاح بيتمسح لوحده لو الخادم رفضه." }),
+        h("div", { class: "warn", text: "لو فعّلتها، المفتاح بيتحفظ في المتصفح ده (localStorage) لحد ما تدوس \"تغيير المفتاح\". أي حد بيستخدم الجهاز ده أو المتصفح ده يقدر يكتب باسم المهندس محمد. استخدمها على جهازك الشخصي بس. المفتاح بيتمسح لوحده لو الخادم رفضه." }),
         h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: unlockWrite, text: "فعّل للجلسة دي" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])];
     } else if (k === "dec") {
       K = [h("h3", { text: "تأكيد القرار" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "القرار" }), h("b", { text: a.t })]), h("div", {}, [h("span", { text: "البند" }), h("b", { text: a.it.title })])]),
-        h("div", { class: "warn", text: "الصفحة مش بتعتمد من نفسها. افتح البند على GitHub بحساب المالك @" + L.OWNER + " وحط label: " + { APPROVED: "owner-approved", REJECTED: "owner-rejected", CHANGES: "owner-changes" }[a.k] + ". ترجع هنا والصفحة تقرا السجل وتتحقق إن اللي حطه هو المالك." }),
+        h("div", { class: "warn", text: "الصفحة مش بتعتمد من نفسها. افتح البند على GitHub بحساب المهندس محمد @" + L.OWNER + " وحط label: " + { APPROVED: "owner-approved", REJECTED: "owner-rejected", CHANGES: "owner-changes" }[a.k] + ". ترجع هنا والصفحة تقرا السجل وتتحقق إن اللي حطه هو المهندس محمد." }),
         h("div", { class: "btns" }, [proof(a.it), h("button", { class: "btn", onclick: closeSheet, text: "تمام" })])];
     }
     K.forEach(function (e) { sh.appendChild(typeof e === "string" ? DOC().createTextNode(e) : e); });
@@ -307,7 +307,7 @@
       }).catch(function () { toast("فشل الإنشاء"); });
       return;
     }
-    if ($("#f_k").value === "issue") { var b = ""; [["الهدف", f.goal], ["السياق", f.ctx], ["المطلوب من المالك", f.need], ["روابط", f.links]].forEach(function (x) { if (x[1]) b += "## " + x[0] + "\n" + x[1] + "\n\n"; }); u = L.newIssueUrl({ title: f.title, body: b, decision: f.decision }); }
+    if ($("#f_k").value === "issue") { var b = ""; [["الهدف", f.goal], ["السياق", f.ctx], ["المطلوب من المهندس محمد", f.need], ["روابط", f.links]].forEach(function (x) { if (x[1]) b += "## " + x[0] + "\n" + x[1] + "\n\n"; }); u = L.newIssueUrl({ title: f.title, body: b, decision: f.decision }); }
     else u = L.newDiscussionUrl(f);
     if (!L.safeUrl(u)) { toast("تعذّر تجهيز الرابط"); return; }
     closeSheet(); window.open(u, "_blank", "noopener"); toast("اتفتحت صفحة GitHub. اضغط Create هناك");
@@ -320,7 +320,7 @@
 
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
-  // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
+  // "غير متاح" unless the owner typed a value into the registry (shown as "من المهندس محمد").
   var BR = { seen: {}, pend: [], noTypeUntil: 0, collapsed: false, sessionNew: 0, reply: null, sending: false, after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "Brain Storm", thread: "general", threads: [], panel: false, lastNew: 0, discuss: false, to: null, atArm: null };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_ALIAS = { "deepseek-1": "deepseek", "gemini-1": "gemini", "grok-1": "grok" };
@@ -350,7 +350,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
   function brRoster() {
-    var list = [{ id: "owner", name: "Mohamed", vendor: "المالك" }, { id: "insta", name: "انستا (القوة 5)", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "Musa", vendor: "mousa-alpha" }];
+    var list = [{ id: "owner", name: "المهندس محمد", vendor: "أنا" }, { id: "insta", name: "انستا (القوة 5)", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "Musa", vendor: "mousa-alpha" }];
     ((state.registry && state.registry.instances) || []).forEach(function (i) { var wid = BR_ALIAS[i.id] || i.id; if (wid !== "musa" && !list.some(function (x) { return x.id === wid; })) list.push({ id: wid, name: i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
     Object.keys(BR.members).forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
     return list;
@@ -420,7 +420,7 @@
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
     var sh = document.getElementById("sideh"); if (sh) sh.classList.toggle("dot", BR.sessionNew > 0); pushMark();
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem88", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem89", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
@@ -617,7 +617,7 @@
     if (!text) { toast("مفيش نص يتقال في الرسالة دي"); return; }
     var p = TTS.picked && TTS.voice ? { voice: TTS.voice, hasArabic: true } : ttsPick();
     if (!p.hasArabic && !TTS.waited && !ttsVoices().length) { TTS.waited = true; toast("بحمّل أصوات الجهاز..."); setTimeout(function () { TTS.picked = false; ttsToggle(m); }, 1200); return; }
-    // rem88: no Arabic voice listed -> still try lang ar (Android may use its own engine voice); if it errors or never starts, say so simply.
+    // rem89: no Arabic voice listed -> still try lang ar (Android may use its own engine voice); if it errors or never starts, say so simply.
     try { speechSynthesis.cancel(); } catch (e) {}
     var u = new SpeechSynthesisUtterance(text), started = false, noAr = !p.hasArabic;
     u.lang = noAr ? "ar" : "ar-EG"; if (p.voice) u.voice = p.voice;
@@ -686,7 +686,7 @@
     }, function () { FC.retryAt = Date.now() + 30000; cb(false); });
   }
   setInterval(function () { if (!FC.started && writeReady() && BR.me === "owner") { FC.started = true; } if (FC.started) favTick(); }, 5000);
-  // rem88: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
+  // rem89: every page button sends at once and shows a clear state. Calls time out after 15 s, so a hung request ends as "failed" instead of waiting forever.
   function brSafe(path, body, cb) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000), done = false;
     function fin(ok, st) { if (done) return; done = true; clearTimeout(tm); cb(ok, st); }
@@ -694,7 +694,7 @@
   }
   function mentionTo(peer, t) { var x = String(t || ""); return new RegExp("^\\s*@" + peer + "(\\s|$)").test(x) ? x : "@" + peer + " " + x; }
   function failWhy(st) { return st === 429 ? "استنى شوية (429)" : st === 0 ? "مفيش اتصال أو السيرفر مردّش" : "رفض السيرفر (" + st + ")"; }
-  // rem88: files and images in messages get a "تحميل" button and an inline preview for images.
+  // rem89: files and images in messages get a "تحميل" button and an inline preview for images.
   // Recognised: room uploads ("📎 name · size · file:ID", signed link fetched on tap), http(s) links to files or images, and small data:image/... links.
   var FL_IMG = /\.(png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i, FL_FILE = /\.(pdf|zip|txt|md|csv|json|docx?|xlsx?|pptx?|mp3|m4a|wav|mp4|webm)(?:[?#].*)?$/i, FL_SIGN = {};
   function flName(u) { try { var p = decodeURIComponent(new URL(u).pathname.split("/").pop() || ""); return p || "file"; } catch (e) { return "file"; } }
@@ -710,7 +710,7 @@
     function withUrl(cb) {
       if (url) return cb(url);
       if (FL_SIGN[signId] && Date.now() - FL_SIGN[signId].t < 240000) return cb(FL_SIGN[signId].u);
-      if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+      if (!writeReady()) { toast("ادخل بمفتاح المهندس محمد الأول"); return; }
       brSafeJ("/brainstorm/files/sign", { id: signId }, function (ok, st, j) { if (ok && j && j.url) { FL_SIGN[signId] = { u: j.url, t: Date.now() }; cb(j.url); } else { btn.disabled = false; btn.textContent = "تحميل"; toast("التحميل فشل: " + (st === 403 ? "الملفات للمالك بس" : failWhy(st))); } });
     }
     btn.addEventListener("click", function (e) { e.stopPropagation(); btn.disabled = true; btn.textContent = "جاري التجهيز…"; withUrl(function (u) { flSave(u, name, btn); }); });
@@ -761,7 +761,7 @@
     }
     function save(p) { var a = execState(); a[k] = Object.assign(stt(), p); lss("room-exec1", a); }
     b.addEventListener("click", function (e) {
-      e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+      e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المهندس محمد الأول"); return; }
       var nm = brName(m.author), h8 = execHash(m.body), v0 = stt();
       if (!v0.r && !window.confirm("نفذ الحل في الرسالة #" + m.id + (peer ? " مع " + nm : "") + "؟ دي موافقتك من الصفحة وهتتبعت على طول" + (peer ? " ويتفتح نقاش خاص مع " + nm : "") + ".")) return;
       ui("busy");
@@ -792,7 +792,7 @@
   function favThreadName(f) { var t = (BR.threads || []).filter(function (x) { return String(x.thread) === String(f.thread); })[0]; return (t && t.title) || f.topic || (String(f.thread) === "general" ? "Brain Storm" : String(f.thread)); }
   function favJump(f) {
     closeSheet();
-    if (!writeReady()) { toast("ادخل بمفتاح المالك الأول وبعدين افتح الرابط"); return; }
+    if (!writeReady()) { toast("ادخل بمفتاح المهندس محمد الأول وبعدين افتح الرابط"); return; }
     var thread = String(f.thread), id = String(f.id), sel = '[data-mid="' + thread.replace(/"/g, "") + ":" + id.replace(/"/g, "") + '"]';
     try { history.replaceState({ v: "brain" }, "", "#brain&thread=" + encodeURIComponent(thread) + "&msg=" + encodeURIComponent(id)); } catch (e) {}
     if (state.view !== "brain") { if (String(BR.thread) !== thread) BR.thread = thread; state.view = "brain"; render(); }
@@ -878,7 +878,7 @@
     var b = h("button", { class: "bq", type: "button", "aria-label": "اسأل عن التنفيذ", title: "اسأل " + brName(m.author) + ": اتنفذ ولا لسه؟", text: "؟" });
     function ui(st, why) { b.classList.toggle("st", !!st); b.disabled = st === "busy"; b.textContent = st === "busy" ? "جاري الإرسال…" : st === "ok" ? "✓ اتبعت" : st === "fail" ? "✕ فشل، اضغط تاني" : "؟"; if (st === "ok") setTimeout(function () { ui(); }, 3500); if (why) toast("السؤال ما اتبعتش: " + why); }
     b.addEventListener("click", function (e) {
-      e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+      e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المهندس محمد الأول"); return; }
       if (b.disabled) return; ui("busy");
       var nm = brName(m.author), q = "[سؤال عن التنفيذ من الصفحة] هل الحل في الرسالة #" + m.id + " (" + nm + ") في موضوع \"" + (BR.topic || BR.thread) + "\" (thread " + BR.thread + ") اتنفّذ ولا لسه؟ وإيه تقرير التنفيذ؟ بصمة النص " + execHash(m.body) + ".\nرد بتقرير قصير: اتنفّذ / لسه / جزئي، وإيه اللي حصل.";
       var fails = [], n = 0;
@@ -894,7 +894,7 @@
     var cu = h("button", { class: "bcnt up", type: "button", "aria-label": "مين أعجبه", style: "display:none", onclick: function (e) { e.stopPropagation(); brVoteList(String(m.id)); } }), cd = h("button", { class: "bcnt down", type: "button", "aria-label": "مين لم يعجبه", style: "display:none", onclick: function (e) { e.stopPropagation(); brVoteList(String(m.id)); } });
     function vote(kind, btn) {
       return function (e) {
-        e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+        e.stopPropagation(); if (!writeReady()) { toast("ادخل بمفتاح المهندس محمد الأول"); return; }
         if (wrap.getAttribute("data-busy") === "1") return;
         var mine = brVotes(String(m.id)).mine, undo = mine === kind, op = kind === "up" ? (undo ? "\uD83D\uDC4D unlike" : "\uD83D\uDC4D like") : (undo ? "\uD83D\uDC4E undislike" : "\uD83D\uDC4E dislike");
         wrap.setAttribute("data-busy", "1"); bl.classList.toggle("on", !undo && kind === "up"); bd.classList.toggle("on", !undo && kind === "down");
@@ -1004,7 +1004,7 @@
     var cd = $("#bcard"); if (!cd) return; cd.textContent = "";
     if (BR.card) {
       var r = brRoster().filter(function (x) { return x.id === BR.card; })[0]; if (!r) return; var st = brStatus(r.id);
-      var own = function (v) { return v ? v + " (من المالك)" : "غير متاح"; };
+      var own = function (v) { return v ? v + " (من المهندس محمد)" : "غير متاح"; };
       cd.appendChild(h("div", { class: "bcardin" }, [brAv(r.id, 44), h("div", {}, [h("b", { text: r.name }), h("div", { class: "mut sm", text: r.vendor || "" }),
         h("div", { class: "sm" }, [h("i", { class: "sdot " + st.k }), " " + st.t]),
         h("div", { class: "sm", text: "الحصة (quota): " + own(r.quota) }), h("div", { class: "sm", text: "تاريخ التجديد: " + own(r.renewal) })]),
@@ -1187,7 +1187,7 @@
   function BR_EXT_OK(m) { return Object.keys(BR_EXT).some(function (k) { return BR_EXT[k] === m; }); }
   function brUpErr(r, step) {
     var s = r && r.status, j = (r && r.j) || {};
-    if (s === 403) return "الرفع للمالك بس (مفتاح المالك)";
+    if (s === 403) return "الرفع للمالك بس (مفتاح المهندس محمد)";
     if (s === 401) return "المفتاح مش مقبول";
     if (s === 413) return "الملف أكبر من الحد (50 ميجا)";
     if (s === 415) return "نوع الملف مش مسموح";
@@ -1221,7 +1221,7 @@
   }
   // Owner's file list: download (short signed link) and delete.
   function brFilesSheet() {
-    if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+    if (!writeReady()) { toast("ادخل بمفتاح المهندس محمد الأول"); return; }
     var sh = $("#sheet"); sh.textContent = "";
     var box = h("div", { id: "bfl" }, [h("p", { class: "note", text: "جاري التحميل…" })]);
     sh.appendChild(h("h3", { text: "📁 ملفات النقاش: " + (BR.topic || BR.thread) })); sh.appendChild(box);
@@ -1279,7 +1279,7 @@
   function brSelect(id) { ttsStop(true); BR.showAll = false; BR.files = []; brFilesUI(); BR.sessionNew = 0; brFloatUI(); BR.reply = null; brReplyUI(); BR.thread = id; BR.pend = []; BR.msgs = []; BR.after = 0; BR.seen = {}; BR.drawn = false; BR.hasMore = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
   // "نقاش جديد": opens a new, empty chat (Worker thread) and selects it. Uses an in-page form, not prompt(), which Android Chrome can block.
   function brNewThread() {
-    if (!writeReady()) { toast("ادخل بمفتاح المالك الأول"); return; }
+    if (!writeReady()) { toast("ادخل بمفتاح المهندس محمد الأول"); return; }
     var sh = $("#sheet"); sh.textContent = ""; var busy = false;
     var inp = h("input", { id: "f_nt", maxlength: "120", placeholder: "اسم النقاش الجديد", autocomplete: "off" }), okb = h("button", { class: "btn pr", type: "button", text: "ابدأ" }), msg = h("p", { class: "note", style: "min-height:1.2em" });
     function make() {
@@ -1425,12 +1425,12 @@
   function whoLabel() {
     if (!writeReady()) return "Guest";
     if (!BR.me) return "مفتاح مفعّل (بنتأكد من الهوية…)";
-    return BR.me === "owner" ? "Administrator" : brName(BR.me);
+    return BR.me === "owner" ? "المهندس محمد" : brName(BR.me);
   }
   function acctUI() {
     var a = $("#acct"), g = viewLogin(); a.textContent = "";
-    var adm = state.viewAs === "owner" || (!g && whoLabel() === "Administrator");
-    var full = adm ? "Administrator" : g ? "عرض كـ @" + g : whoLabel();
+    var adm = state.viewAs === "owner" || (!g && whoLabel() === "المهندس محمد");
+    var full = adm ? "المهندس محمد" : g ? "عرض كـ @" + g : whoLabel();
     a.setAttribute("aria-label", full + ". اضغط للتبديل أو التفاصيل"); a.title = full;
     a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: adm ? "ADM" : full }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
@@ -1574,7 +1574,7 @@
   function pushToggle() {
     if (!pushReady()) { toast("المتصفح ده مش بيدعم الإشعارات"); return; }
     if (!PUSH.subscribe || !PUSH.unsubscribe || !PUSH.vapidPublicKey) { toast("الإشعارات لسه مش شغالة: جهة السيرفر لسه متجهزتش"); return; }
-    if (!writeKey) { toast("الإشعارات للمالك بس: فعّل الكتابة بمفتاح المالك الأول"); return; }
+    if (!writeKey) { toast("الإشعارات للمالك بس: فعّل الكتابة بمفتاح المهندس محمد الأول"); return; }
     var ua = navigator.userAgent || "";
     var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var installed = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
@@ -1592,7 +1592,7 @@
             var body = { endpoint: j.endpoint, keys: { p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth } }; // exactly the Worker contract shape, nothing extra
             return pushPost(PUSH.subscribe, body).then(function (r) {
               if (r.ok) { pushMark(true); toast("الإشعارات اتفعّلت ✓"); return; }
-              return fresh.unsubscribe().then(function () { toast(r.status === 401 || r.status === 403 ? "الإشعارات للمالك بس: المفتاح المفعّل مش مفتاح المالك" : r.status === 409 ? "وصلت للحد الأقصى (5 أجهزة). اقفل الإشعارات من جهاز تاني الأول" : "تعذّر تسجيل الجهاز عند السيرفر (" + r.status + ")"); }); // no orphan subscription if the server refused
+              return fresh.unsubscribe().then(function () { toast(r.status === 401 || r.status === 403 ? "الإشعارات للمالك بس: المفتاح المفعّل مش مفتاح المهندس محمد" : r.status === 409 ? "وصلت للحد الأقصى (5 أجهزة). اقفل الإشعارات من جهاز تاني الأول" : "تعذّر تسجيل الجهاز عند السيرفر (" + r.status + ")"); }); // no orphan subscription if the server refused
             }, function () {
               return fresh.unsubscribe().then(function () { toast("تعذّر الوصول للسيرفر"); });
             });
@@ -1624,7 +1624,7 @@
     if (V[hv] && hv !== "detail") state.view = hv;
     if (dl) { BR.thread = dl.thread; state.view = "brain"; }
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem88"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem89"); } catch (e) {} }
     render(); if (dl) setTimeout(function () { favJump(dl); }, 600); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();

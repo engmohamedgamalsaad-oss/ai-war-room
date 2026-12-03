@@ -79,7 +79,7 @@
       <div class="center" id="stagec">
         <div class="big" id="big">؟</div>
         <div class="bigname" id="bigname">المجلس</div>
-        <div class="state" id="bigstate">مستني كلمة المالك</div>
+        <div class="state" id="bigstate">مستني كلمة المهندس محمد</div>
         <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
     </div>
@@ -90,7 +90,7 @@
 <div class="controls">
   <button id="demo">▶ ابدأ نقاش تجريبي</button>
   <button id="namaatry" class="ghost">🇪🇬 جرّب نماذج</button>
-  <button id="mic" class="mic ghost">🎤 كلمة المالك</button>
+  <button id="mic" class="mic ghost">🎤 كلمة المهندس محمد</button>
   <button id="stop" class="stop">⏹ وقّف</button>
 </div>
 <p class="say" id="say" role="status" aria-live="polite"></p>
@@ -142,7 +142,7 @@
     if (!tts) msgs.push("المتصفح ده مفيهوش قراءة صوتية، فالشاشة دي هتبقى صامتة. جرّب كروم أو سفاري.");
     else if (!hasArabic) msgs.push("الجهاز لسه مبيعلنش صوت عربي. الأصوات المسجّلة شغالة، والباقي هيتعرض نص. لو حبيت تتأكد افتح voice-check.html.");
     else msgs.push("القراءة الصوتية جاهزة بصوت عربي" + (voice && /eg/i.test(voice.lang + " " + voice.name) ? " (فيه صوت مصري 👌)." : " (مش شرط يطلع مصري، الحد الصادق: الصوت بتاع الجهاز)."));
-    if (!SR) msgs.push("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا.");
+    if (!SR) msgs.push("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المهندس محمد» مش هيشتغل هنا.");
     msgs.push("الصوت المصري من نماذج: هيتجرّب أول ما تشغّل نقاش أو تدوس «جرّب نماذج».");
     $("#support").textContent = msgs.join(" ");
     // no notice on load: the recorded clips cover most lines, so a warning here would only worry him
@@ -171,7 +171,7 @@
     deepseek: "من ناحية الكود، التعديل بسيط وأقدر أجهزه بسرعة.",
     grok: "بحب أذكّركم إن القرار الأخير للمالك، إحنا بنجهزهله الصورة كاملة بس.",
     codex: "أنا كودكس، بكتب الكود وأراجعه قبل أي تسليم.",
-    insta: "أنا انستا، بنفّذ اللي المالك يوافق عليه وأرجع بتقرير."
+    insta: "أنا انستا، بنفّذ اللي المهندس محمد يوافق عليه وأرجع بتقرير."
   };
   function baseId(id) { return String(id || "").replace(/-\d+$/, ""); }
   function clipOf(id) { var b = baseId(id); return CL.CLIPS.filter(function (c) { return c.id === b; })[0] || null; }
@@ -202,7 +202,7 @@
     if (id) { var v = CL.councilVoiceFor(id); $("#stagec").style.setProperty("--c", v.color); $("#big").textContent = v.name.charAt(0); $("#bigname").textContent = v.name; $("#bigstate").textContent = st; }
     $("#wave").classList.toggle("on", String(st).indexOf("بيتكلم") === 0);
   }
-  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#stagec").style.removeProperty("--c"); $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المالك"; $("#wave").classList.remove("on"); clearCaption(); }
+  function idle() { CL.COUNCIL.forEach(function (c) { chips[c.id].classList.remove("on"); chips[c.id].querySelector(".mstate").textContent = "بيسمع"; }); $("#stagec").style.removeProperty("--c"); $("#big").textContent = "؟"; $("#bigname").textContent = "المجلس"; $("#bigstate").textContent = "مستني كلمة المهندس محمد"; $("#wave").classList.remove("on"); clearCaption(); }
 
   var queue = [], speaking = false, stopped = false;
   function next() {
@@ -351,17 +351,17 @@
   var rec = null, listening = false, micTimer = null;
   function micReset() {
     clearTimeout(micTimer); micTimer = null; listening = false;
-    $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المالك";
+    $("#mic").classList.remove("on"); $("#mic").textContent = "🎤 كلمة المهندس محمد";
   }
   $("#mic").addEventListener("click", function () {
-    if (!SR) { note("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المالك» مش هيشتغل هنا. جرّب كروم أو سفاري على الموبايل."); support(); return; }
+    if (!SR) { note("التعرف على الصوت مش موجود في المتصفح ده، فزر «كلمة المهندس محمد» مش هيشتغل هنا. جرّب كروم أو سفاري على الموبايل."); support(); return; }
     if (listening) { try { rec.stop(); } catch (e) {} return; }
     rec = new SR(); rec.lang = "ar-EG"; rec.interimResults = true; rec.continuous = false;
     rec.onresult = function (e) {
       clearTimeout(micTimer); micTimer = null;
       var txt = "";
       for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-      note("كلمة المالك (راجعها وعدّلها قبل ما تسجلها): " + txt);
+      note("كلمة المهندس محمد (راجعها وعدّلها قبل ما تسجلها): " + txt);
     };
     rec.onerror = function (e2) {
       micReset();
@@ -371,7 +371,7 @@
     rec.onend = function () { micReset(); idle(); };
     stopAll(true);
     CL.COUNCIL.forEach(function (c) { chips[c.id].querySelector(".mstate").textContent = "بيسمع"; });
-    $("#bigname").textContent = "المالك"; $("#bigstate").textContent = "بيتكلم…"; $("#stagec").style.setProperty("--c", "#f0c878"); $("#big").textContent = "م";
+    $("#bigname").textContent = "المهندس محمد"; $("#bigstate").textContent = "بيتكلم…"; $("#stagec").style.setProperty("--c", "#f0c878"); $("#big").textContent = "م";
     try {
       rec.start(); listening = true; $("#mic").classList.add("on"); $("#mic").textContent = "🔴 وقّف";
       // a mic that never answers (permission dismissed, no device) must not leave the screen stuck on "بيتكلم…"
