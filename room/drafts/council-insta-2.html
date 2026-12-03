@@ -1,0 +1,42 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>مجلس المساعدين - انستا</title>
+<style>
+body{margin:0;background:#0f172a;color:#f1f5f9;font:16px system-ui;padding:14px}
+.ring{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:14px 0}
+.a{width:84px;text-align:center;opacity:.55;transition:.3s}
+.a.on{opacity:1;transform:scale(1.35);margin:0 18px}
+.c{width:64px;height:64px;border-radius:50%;margin:auto;display:grid;place-items:center;font-weight:700;color:#0f172a}
+.a.on .c{box-shadow:0 0 20px #fff}
+.s{font-size:.75rem;min-height:1em}
+.wave{display:flex;gap:3px;height:34px;align-items:center;justify-content:center}
+.wave i{width:4px;height:6px;background:#a5b4fc;border-radius:2px}
+.wave.live i{animation:w .5s infinite alternate}.wave.live i:nth-child(2n){animation-delay:.2s}
+@keyframes w{to{height:30px}}
+@media(prefers-reduced-motion:reduce){.wave.live i{animation:none;height:18px}.a{transition:none}}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+button{min-width:56px;min-height:48px;border-radius:12px}
+#mic.rec{background:#b91c1c}
+textarea{width:100%;box-sizing:border-box;min-height:60px}
+</style>
+<h3 style="text-align:center">مجلس المساعدين</h3>
+<div class="ring" id="ring"></div>
+<div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="bar"><button id="mic">🎤 تكلم</button><button id="stop">⏹ إيقاف</button><button id="mute">🔇 كتم</button><button id="skip">⏭ تخطي</button></div>
+<textarea id="tx" placeholder="راجع النص قبل الإرسال"></textarea>
+<div class="bar"><button id="send">إرسال</button></div>
+<div id="log"></div>
+<script>
+const names=[["انستا","#f9a8d4"],["موسى","#fcd34d"],["جيميني","#93c5fd"],["شات 2","#86efac"],["شات 3","#fdba74"]];
+const ring=document.getElementById('ring'),wave=document.getElementById('wave'),tx=document.getElementById('tx'),log=document.getElementById('log');
+const els=names.map(([n,c])=>{const d=document.createElement('div');d.className='a';d.innerHTML=`<div class="c" style="background:${c};color:#0f172a">${n[0]}</div><div>${n}</div><div class="s">ساكت</div>`;ring.appendChild(d);return d});
+let turn=0,muted=false,rec=null;
+function setState(i,t,live){els.forEach((e,j)=>{e.classList.toggle('on',j===i);e.querySelector('.s').textContent=j===i?t:'ساكت'});wave.classList.toggle('live',!!live)}
+function say(t){log.textContent=t}
+function speak(i,text){if(muted||!window.speechSynthesis){say(text);return}const u=new SpeechSynthesisUtterance(text);u.lang='ar-EG';u.pitch=0.8+i*0.15;u.rate=0.9+i*0.05;u.onstart=()=>setState(i,'بيتكلم',1);u.onend=()=>setState(-1,'',0);speechSynthesis.speak(u)}
+document.getElementById('mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){say('غير مدعوم، اكتب يدويا');return}
+rec=new R();rec.lang='ar-EG';rec.interimResults=true;mic.classList.add('rec');setState(turn,'بيسمعك',1);
+rec.onresult=e=>{tx.value=[...e.results].map(r=>r[0].transcript).join(' ')};rec.onend=()=>{mic.classList.remove('rec');setState(-1,'',0)};rec.start()};
+document.getElementById('stop').onclick=()=>{try{rec&&rec.stop()}catch(e){}speechSynthesis&&speechSynthesis.cancel();setState(-1,'',0)};
+document.getElementById('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'🔊 تشغيل':'🔇 كتم';if(muted)speechSynthesis&&speechSynthesis.cancel()};
+document.getElementById('skip').onclick=()=>{turn=(turn+1)%names.length;setState(turn,'دوره',0)};
+document.getElementById('send').onclick=()=>{const v=tx.value.trim();if(!v)return;say('تم (محاكاة، لا يوجد إرسال حقيقي): '+v);setState(turn,'بيفكر',0);setTimeout(()=>speak(turn,'وصلت: '+v),700);tx.value=''};
+</script></html>
