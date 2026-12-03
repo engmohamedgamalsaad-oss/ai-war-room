@@ -419,14 +419,14 @@
   // Reply references are plain text in the existing body field, not relational storage.
   function brFloatUI() {
     var b = document.getElementById("bfloat"); if (!b) return;
-    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem50", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
+    b.textContent = ""; b.appendChild(h("img", { class: "bflogo", src: "mg-88.png?v=rem51", alt: "", width: "52", height: "52", "aria-hidden": "true" })); b.appendChild(h("span", { class: "bfbadge", "aria-hidden": "true", text: String(BR.sessionNew) })); if (BR.sessionNew) { /* badge visible only when something is new */ } else { b.lastChild.hidden = true; }
     b.setAttribute("aria-expanded", BR.collapsed ? "false" : "true");
     b.setAttribute("aria-label", (pipOn() || VPIP.on ? "اقفل النافذة العائمة" : BR.collapsed ? "افتح الصفحة" : "صغّر الصفحة") + ". " + BR.sessionNew + " رسالة جديدة أثناء التصغير في الجلسة دي فقط");
     b.title = b.getAttribute("aria-label");
     brPlaceFloat();
     document.body.classList.toggle("room-collapsed", BR.collapsed); mirrorBody(); if (VPIP.on) vpipRender();
   }
-  // rem50: the counter button lives in the header logo slot while the page is open, and floats only while the page is collapsed (the header is hidden then, so it is the only way back).
+  // rem51: the counter button lives in the header logo slot while the page is open, and floats only while the page is collapsed (the header is hidden then, so it is the only way back).
   function brPlaceFloat() {
     var b = document.getElementById("bfloat"), hr = document.querySelector("header .hr"); if (!b || !hr) return;
     if (!BR.collapsed) { if (b.parentNode !== hr) hr.insertBefore(b, hr.firstChild); b.classList.add("inhead"); document.body.classList.add("float-inhead"); }
@@ -595,13 +595,51 @@
     BR.reply = { id: m.id, author: m.author, quote: String(m.body).replace(/^\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/\s+/g, " ").slice(0, 180) };
     brReplyUI(); var t = $("#bin"); if (t) t.focus();
   }
+  // Favorites: saved on this device only (localStorage "room-fav1"), key = thread + ":" + message id.
+  function favAll() { try { return JSON.parse(localStorage.getItem("room-fav1") || "{}") || {}; } catch (e) { return {}; } }
+  function favKey(m) { return String(BR.thread) + ":" + m.id; }
+  function favSet(m, on) {
+    var a = favAll(), k = favKey(m);
+    if (on) a[k] = { k: k, thread: String(BR.thread), topic: BR.topic || "", id: m.id, author: m.author, body: String(m.body || "").slice(0, 4000), ts: m.ts, saved: Date.now() }; else delete a[k];
+    try { localStorage.setItem("room-fav1", JSON.stringify(a)); } catch (e) { toast("المتصفح مش سامح بالحفظ"); }
+  }
+  function favBtn(m) {
+    var k = favKey(m), b = h("button", { class: "bfav", type: "button" });
+    function ui() { var on = !!favAll()[k]; b.textContent = on ? "★" : "☆"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = on ? "شيل من المفضلة" : "حفظ في المفضلة"; b.setAttribute("aria-label", b.title + " رسالة رقم " + m.id); }
+    b.addEventListener("click", function (e) { e.stopPropagation(); favSet(m, !favAll()[k]); ui(); });
+    ui(); return b;
+  }
+  function favJump(f) {
+    closeSheet();
+    var go = function () { var el = document.querySelector('[data-mid="' + String(f.thread).replace(/"/g, "") + ":" + String(f.id).replace(/"/g, "") + '"]'); if (!el) return false; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("favflash"); setTimeout(function () { el.classList.remove("favflash"); }, 2200); return true; };
+    if (String(BR.thread) !== String(f.thread)) { brSelect(f.thread); }
+    var n = 0, iv = setInterval(function () { n++; if (go()) { clearInterval(iv); } else if (n > 40) { clearInterval(iv); toast("الرسالة مش ظاهرة في آخر الرسائل المحمّلة"); } }, 250);
+  }
+  function favSheet() {
+    var sh = $("#sheet"); sh.textContent = "";
+    var list = Object.keys(favAll()).map(function (k) { return favAll()[k]; }).sort(function (a, b) { return (b.saved || 0) - (a.saved || 0); });
+    sh.appendChild(h("h3", { text: "★ المفضلة" }));
+    var box = h("div", { class: "favlist" });
+    if (!list.length) box.appendChild(h("p", { class: "note", text: "مفيش رسائل محفوظة. دوس ☆ تحت أي رسالة لحفظها." }));
+    list.forEach(function (f) {
+      var card = h("div", { class: "favitem" }, [
+        h("div", { class: "favmeta", text: brName(f.author) + " · #" + f.id + (f.ts ? " · " + new Date(f.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "") }),
+        h("div", { class: "favbody", text: f.body }),
+        h("div", { class: "btns" }, [h("button", { class: "btn", type: "button", onclick: function () { favJump(f); }, text: "روح للرسالة" }), h("button", { class: "btn", type: "button", onclick: function () { favSet({ id: f.id }, false); var a = favAll(); delete a[f.k]; try { localStorage.setItem("room-fav1", JSON.stringify(a)); } catch (e) {} favSheet(); var q = document.querySelectorAll(".bfav"); for (var i = 0; i < q.length; i++) { var p = q[i].closest("[data-mid]"); if (p && p.getAttribute("data-mid") === f.k) { q[i].textContent = "☆"; q[i].classList.remove("on"); q[i].setAttribute("aria-pressed", "false"); } } }, text: "شيل" })])]);
+      box.appendChild(card);
+    });
+    sh.appendChild(box);
+    sh.appendChild(h("div", { class: "btns" }, [h("button", { class: "btn", onclick: closeSheet, text: "إغلاق" })]));
+    $("#ov").classList.add("show");
+  }
   function brRow(m) {
     var mine = m.author === BR.me;
     var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
+        favBtn(m),
         h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" })])]);
-    return h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]);
+    var row = h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]); row.setAttribute("data-mid", favKey(m)); return row;
   }
   // First draw shows only the latest 40 messages; later draws append just the new rows.
   function brNearBottom(box) { if (box.scrollHeight <= box.clientHeight + 4) { var d = DOC().documentElement; return d.scrollHeight - W().scrollY - W().innerHeight < 200; } return box.scrollHeight - box.scrollTop - box.clientHeight < 140; }
@@ -664,7 +702,7 @@
     }
     brToUI();
   }
-  // rem50: last messages kept on this phone so the chat paints instantly, then refreshes from the Worker.
+  // rem51: last messages kept on this phone so the chat paints instantly, then refreshes from the Worker.
   function brCacheKey() { return "room-bc1-" + BR.thread; }
   function brKeyId() { var s = String(writeKey || ""), a = 2166136261, b = 5381; for (var i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; b = (Math.imul(b, 33) + s.charCodeAt(i)) >>> 0; } return a.toString(16) + "." + b.toString(16); }
   function brCacheWipe() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("room-bc1-") === 0) localStorage.removeItem(k); }); } catch (e) {} }
@@ -756,7 +794,7 @@
     });
   }
   function brClipIcon() { var ns = "http://www.w3.org/2000/svg", i = DOC().createElementNS(ns, "svg"); i.setAttribute("viewBox", "0 0 24 24"); i.setAttribute("width", "22"); i.setAttribute("height", "22"); i.setAttribute("aria-hidden", "true"); var p = document.createElementNS(ns, "path"); p.setAttribute("d", "M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.2-8.2"); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); i.appendChild(p); return i; }
-  // rem50: files are really uploaded now (Worker /brainstorm/files/init -> PUT signed URL -> complete), then the message text goes out.
+  // rem51: files are really uploaded now (Worker /brainstorm/files/init -> PUT signed URL -> complete), then the message text goes out.
   function brGrow() { var t = $("#bin"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, Math.round(W().innerHeight * 0.4)) + "px"; }
   onDoc("input", function (e) { if (e.target && e.target.id === "bin") brGrow(); });
   var BR_EXT = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", pdf: "application/pdf", txt: "text/plain", md: "text/markdown", csv: "text/csv", json: "application/json", zip: "application/zip" };
@@ -1151,7 +1189,7 @@
       });
     }).catch(function () { toast("تعذّر تفعيل الإشعارات"); });
   }
-  // rem50: phone Back returns to the previous in-page view instead of leaving the page.
+  // rem51: phone Back returns to the previous in-page view instead of leaving the page.
   window.addEventListener("popstate", function () {
     var v = (location.hash || "").slice(1).split("&")[0] || "home";
     if (["home", "brain", "decisions", "tasks"].indexOf(v) < 0) v = "home";
@@ -1169,12 +1207,12 @@
     $("#discb").addEventListener("click", dsOpen);
     $("#ntf").addEventListener("click", pushToggle); pushReflect();
     onDoc("keydown", function (e) { if (e.key === "Escape") dsClose(); });
-    $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#filesb").addEventListener("click", brFilesSheet); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
+    $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#filesb").addEventListener("click", brFilesSheet); $("#favb").addEventListener("click", favSheet); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1);
     if (!hv) { var lv = null; try { lv = localStorage.getItem("room-last-view"); } catch (e) {} if (lv && lv !== "home" && V[lv] && lv !== "detail") { try { history.replaceState({ v: "home" }, "", "#home"); history.pushState({ v: lv }, "", "#" + lv); hv = lv; } catch (e) {} } }
     if (V[hv] && hv !== "detail") state.view = hv;
     window.addEventListener("hashchange", function () { var h2 = (location.hash || "").slice(1); if (V[h2] && h2 !== "detail" && h2 !== state.view) { state.view = h2; render(); } });
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem50"); } catch (e) {} }
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js?v=rem51"); } catch (e) {} }
     render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(function () { if (!hiddenNow()) load(); }, 300000);
   })();
