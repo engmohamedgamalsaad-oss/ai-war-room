@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مجلس المساعدين</title>
+<style>
+body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font:16px system-ui;text-align:center}main{max-width:520px;margin:auto}
+#ring{position:relative;height:340px;direction:ltr}.a{position:absolute;translate:-50% -50%;width:76px;height:76px;border-radius:50%;border:4px solid var(--c);background:#1e293b;display:grid;place-content:center;font-size:14px;transition:.4s}
+.a.on{width:140px;height:140px;font-size:20px;box-shadow:0 0 28px var(--c)}small{display:block;color:#cbd5e1}
+#wave{height:40px;display:flex;gap:5px;justify-content:center;align-items:center}#wave i{width:5px;height:4px;background:var(--c)}#wave.live i{animation:w .5s infinite alternate}@keyframes w{to{height:36px}}
+button,textarea{font:inherit;border-radius:14px;border:1px solid #64748b;background:#334155;color:#fff;padding:12px;margin:4px}button:disabled{opacity:.4}textarea{width:100%;box-sizing:border-box;margin:8px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main><h1>مجلس المساعدين</h1><div id="ring"></div><div id="wave"></div><p id="info" aria-live="polite"></p>
+<button id="mic">🎤 ابدأ الكلام</button><button id="stop">إيقاف</button><button id="skip">تخطي الدور</button>
+<textarea id="t" rows="3" aria-label="النص للمراجعة" placeholder="راجع كلامك هنا قبل الإرسال"></textarea><button id="send">إرسال للمجلس</button>
+<p><small>محاكاة: لا تسجيل ولا اتصال بأي خدمة. المايك: مقفول دائماً في هذا النموذج.</small></p></main>
+<script>
+const A=[['موسى','#22c55e'],['إنستا','#f97316'],['ChatGPT','#a78bfa'],['Claude','#f472b6'],['Gemini','#38bdf8']],P=[[50,13],[86,40],[73,85],[27,85],[14,40]];
+let cur=0,state='مستعد',timer;
+const els=A.map(a=>{const d=document.createElement('div');d.style.setProperty('--c',a[1]);ring.append(d);return d});
+wave.innerHTML='<i></i>'.repeat(9);[...wave.children].forEach((b,i)=>b.style.animationDelay=i*70+'ms');
+function draw(){els.forEach((d,i)=>{const on=i==cur;d.className=on?'a on':'a';d.style.left=(on?50:P[i][0])+'%';d.style.top=(on?50:P[i][1])+'%';d.innerHTML=A[i][0]+'<small>'+(on?state:'منتظر')+'</small>'});
+wave.style.setProperty('--c',A[cur][1]);wave.className=state=='بيتكلم'||state=='بيسمعك'?'live':'';
+info.textContent=A[cur][0]+': '+state+' | التالي: '+A[(cur+1)%5][0]}
+function set(s){state=s;draw()}
+function halt(s){clearTimeout(timer);set(s)}
+mic.onclick=()=>{halt('بيسمعك');timer=setTimeout(()=>{t.value='إيه رأيكم في تصميم الشاشة؟';set('مستني مراجعتك')},2500)};
+stop.onclick=()=>halt('متوقف');
+skip.onclick=()=>{cur=(cur+1)%5;halt('مستعد')};
+send.onclick=()=>{if(!t.value.trim())return set('اكتب النص أولاً');t.value='';halt('بيفكر');timer=setTimeout(()=>{set('بيتكلم');timer=setTimeout(()=>{cur=(cur+1)%5;set('مستعد')},3000)},1500)};
+draw();
+</script></html>
