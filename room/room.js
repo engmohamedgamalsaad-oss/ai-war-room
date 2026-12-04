@@ -1149,7 +1149,7 @@
   function brTick() {
     if (BR.timer) { clearTimeout(BR.timer); BR.timer = null; }
     if (state.view !== "brain" || hiddenNow()) return;
-    BR.timer = setTimeout(function () { BR.timer = null; brPoll(); brTick(); }, Date.now() - BR.lastNew < 60000 ? 4000 : 10000);
+    BR.timer = setTimeout(function () { BR.timer = null; brPoll(); brTick(); }, Date.now() - BR.lastNew < 60000 ? 5000 : (Date.now() - BR.lastNew < 600000 ? 15000 : 30000)); // v111: fewer D1 reads (was 4 s / 10 s)
   }
   onDoc("visibilitychange", function () { if (!hiddenNow() && state.view === "brain") { brPoll(); brTick(); } });
   // Sending: the text shows at once as a pending bubble. A failed send keeps its text with a manual retry button (never retried automatically).
@@ -1398,7 +1398,7 @@
       live ? null : h("div", { class: "dmn sm", text: "المساعد مش متصل دلوقتي. رسالتك بتتبعت، وهو هيشوفها أول ما يفتح." }),
       h("div", { id: "dmm", class: "dmm" }),
       h("div", { class: "dmc" }, [h("textarea", { id: "dmin", rows: "1", placeholder: "كلمة له هو بس...", onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !e.repeat) { e.preventDefault(); dmSend(); } } }), h("button", { class: "bsend", onclick: dmSend, "aria-label": "ابعت", text: "↑" })])]);
-    DOC().body.appendChild(ov); dmDraw(); dmPoll(); DM.timer = setInterval(dmPoll, 4000);
+    DOC().body.appendChild(ov); dmDraw(); dmPoll(); DM.timer = setInterval(dmPoll, 15000); // v111: was 4 s
     var i = $("#dmin"); if (i) i.focus();
   }
   function brTyping() { var n = Date.now(); if (n - BR.lastTyping < 30000 || n < BR.noTypeUntil) return; BR.lastTyping = n; brCall("/brainstorm/typing", { thread: BR.thread }); }
