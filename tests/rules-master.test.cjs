@@ -18,12 +18,10 @@ assert.ok(rules.includes("docs.google.com/document/d/1BkeRuZxYWnTr4l2WRpuYIa3yOH
   "RULES.md points at the Drive original");
 assert.ok(rules.includes("إزاي كل مساعد يوصلها"), "RULES.md says how each assistant reaches it");
 
-assert.ok(/<a class="ib" id="rulesb"[^>]*href="https:\/\/github\.com\/engmohamedgamalsaad-oss\/ai-war-room\/blob\/main\/room\/RULES\.md"/.test(html),
-  "index.html links the rules from the header");
-assert.ok(!html.includes('id="rulesbar"'), "no full-width rules bar above the room any more");
-assert.ok(html.indexOf('id="rulesb"') < html.indexOf('<main id="view"></main>'),
-  "the rules link sits in the header, above the room view");
-assert.ok(/#rulesb\{/.test(css), "the header rules link is styled");
+// the rules live in the file and in room_read; the page carries no visual marker for them
+assert.ok(!/rulesb|rulesbar/.test(html), "the room page has no rules icon or bar");
+assert.ok(!/rulesb|rulesbar/.test(css), "no rules marker styles are left behind");
+assert.ok(html.indexOf('<main id="view"></main>') > 0, "the room view is still the first thing under the header");
 
 // the service worker must move its shell cache with the version, or a broken shell can stick on a phone
 const sw = R("room/sw.js");
