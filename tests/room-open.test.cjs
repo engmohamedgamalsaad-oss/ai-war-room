@@ -16,4 +16,7 @@ assert.ok(/wrfail/.test(html) && /wrfix/.test(html), "page has a recovery panel"
 assert.ok(/getRegistrations/.test(html), "recovery clears the service worker");
 assert.ok(/caches\.keys\(\)/.test(html), "recovery clears the saved copy");
 
+assert.ok(/sw-version/.test(sw) && /sw-version/.test(html), "the worker tells the page which version is live");
+assert.ok(/location\.reload\(\)/.test(html), "a page on an old copy reloads once");
+
 console.log("room-open: ok");

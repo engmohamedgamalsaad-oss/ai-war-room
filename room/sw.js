@@ -23,6 +23,13 @@ self.addEventListener("activate", function (e) {
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) { return k.indexOf("room-shell-") === 0 && k !== CACHE ? caches.delete(k) : null; }));
     }).then(function () { return self.clients.claim(); })
+      .then(function () {
+        // rem94: a phone can sit on an old copy of the app for days. When a new copy takes over,
+        // tell open pages which version is live so they reload once instead of running stale code.
+        return self.clients.matchAll({ type: "window" }).then(function (list) {
+          list.forEach(function (c) { try { c.postMessage({ type: "sw-version", cache: CACHE }); } catch (err) {} });
+        });
+      })
   );
 });
 
