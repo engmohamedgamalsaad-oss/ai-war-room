@@ -18,11 +18,18 @@ assert.ok(rules.includes("docs.google.com/document/d/1BkeRuZxYWnTr4l2WRpuYIa3yOH
   "RULES.md points at the Drive original");
 assert.ok(rules.includes("إزاي كل مساعد يوصلها"), "RULES.md says how each assistant reaches it");
 
-assert.ok(/<a id="rulesbar"[^>]*href="https:\/\/github\.com\/engmohamedgamalsaad-oss\/ai-war-room\/blob\/main\/room\/RULES\.md"/.test(html),
-  "index.html has the fixed rules bar linking the rendered copy");
-assert.ok(html.indexOf('id="rulesbar"') < html.indexOf('<main id="view"></main>'),
-  "the bar sits above the room view, before any message");
-assert.ok(/#rulesbar\{/.test(css), "the bar is styled");
+assert.ok(/<a class="ib" id="rulesb"[^>]*href="https:\/\/github\.com\/engmohamedgamalsaad-oss\/ai-war-room\/blob\/main\/room\/RULES\.md"/.test(html),
+  "index.html links the rules from the header");
+assert.ok(!html.includes('id="rulesbar"'), "no full-width rules bar above the room any more");
+assert.ok(html.indexOf('id="rulesb"') < html.indexOf('<main id="view"></main>'),
+  "the rules link sits in the header, above the room view");
+assert.ok(/#rulesb\{/.test(css), "the header rules link is styled");
+
+// the service worker must move its shell cache with the version, or a broken shell can stick on a phone
+const sw = R("room/sw.js");
+const ver = (html.match(/room\.js\?v=(rem\d+)/) || [])[1];
+assert.ok(ver, "index.html carries a rem version");
+assert.ok(sw.includes('var CACHE = "room-shell-' + ver + '"'), "sw.js cache name matches " + ver);
 
 // no stale version left in the room bundle
 for (const f of fs.readdirSync(path.join(__dirname, "..", "room"))) {
