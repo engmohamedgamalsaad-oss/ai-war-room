@@ -19,4 +19,9 @@ assert.ok(/caches\.keys\(\)/.test(html), "recovery clears the saved copy");
 assert.ok(/sw-version/.test(sw) && /sw-version/.test(html), "the worker tells the page which version is live");
 assert.ok(/location\.reload\(\)/.test(html), "a page on an old copy reloads once");
 
+// a bare room link opens the chat, not the dashboard
+assert.ok(/if \(location\.hash\) return;/.test(html) && /#brain/.test(html), "a link without a hash is routed to the chat");
+assert.ok(html.indexOf("if (location.hash) return;") < html.indexOf("room.js?v="), "the routing runs before the app script");
+assert.ok(/اضغط لتحديث الصفحة/.test(html), "the recovery button says what it does");
+
 console.log("room-open: ok");
