@@ -629,14 +629,14 @@ header #favb{color:#f5b301}
 .bexec.sent{opacity:.8;background:rgba(40,160,90,.28)}
 .bexec:disabled{cursor:default}
 
-/* rem96: own bubbles clearer: more saturated blue gradient, light border, soft glow */
+/* rem97: own bubbles clearer: more saturated blue gradient, light border, soft glow */
 html .bmsg.me .bub{background:linear-gradient(135deg,#1f73ff 0%,#1457e6 55%,#0e3fb8 100%)!important;color:#fff!important;border:1.5px solid #8fbaff!important;box-shadow:0 2px 10px rgba(31,115,255,.45)!important}
 html[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#4a9bff 0%,#2f78ff 55%,#2057e0 100%)!important;color:#fff!important;border:1.5px solid #b5d3ff!important;box-shadow:0 0 14px rgba(74,155,255,.55)!important}
-/* rem96: night selector needs the same weight as the older :root[data-theme=dark] rule */
+/* rem97: night selector needs the same weight as the older :root[data-theme=dark] rule */
 html:root[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#4a9bff 0%,#2f78ff 55%,#2057e0 100%)!important;color:#fff!important;border:1.5px solid #b5d3ff!important;box-shadow:0 0 14px rgba(74,155,255,.55)!important}
 html:root[data-theme=dark] .bmsg.me .bm2,html:root[data-theme=dark] .bmsg.me .bm2 .lnk{color:rgba(255,255,255,.92)!important}
 
-/* rem96: system messages section */
+/* rem97: system messages section */
 .bsys{margin:4px 0 10px;border:1px dashed var(--bd);border-radius:10px;padding:2px 10px;background:transparent;font-size:12px;color:var(--mut)}
 .bsys summary{cursor:pointer;padding:6px 0;list-style:none;font-weight:600}
 .bsys summary::-webkit-details-marker{display:none}
@@ -645,12 +645,12 @@ html:root[data-theme=dark] .bmsg.me .bm2,html:root[data-theme=dark] .bmsg.me .bm
 .bsysm{font-size:11px;opacity:.8}
 .bsyst{white-space:pre-wrap;word-break:break-word;line-height:1.5}
 
-/* rem96: jump-to-last arrow */
+/* rem97: jump-to-last arrow */
 .bjump{position:fixed;transform:translateX(-50%);z-index:30;display:none;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--ink);opacity:.82;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .bjump:active{opacity:1}
 html[data-theme=dark] .bjump{background:rgba(20,34,70,.78);color:#dbe7ff;border-color:rgba(150,180,255,.35)}
 
-/* rem96: likes */
+/* rem97: likes */
 .blike{background:none!important;border:1px solid transparent;color:inherit;font-size:13px;font-weight:600;border-radius:99px;padding:1px 8px;min-height:28px;cursor:pointer;opacity:.85;font-family:inherit}
 .blike.on{border-color:currentColor;background:rgba(255,255,255,.16)!important;opacity:1}
 .blike.pop{animation:lkpop .45s cubic-bezier(.2,1.6,.4,1)}
@@ -660,24 +660,24 @@ html[data-theme=dark] .bjump{background:rgba(20,34,70,.78);color:#dbe7ff;border-
 @keyframes lkfly{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-54px) scale(1.2)}}
 @media(prefers-reduced-motion:reduce){.blike.pop,.lkburst span{animation:none}}
 
-/* rem96: question button + private-thread share */
+/* rem97: question button + private-thread share */
 .bq{background:none!important;border:1px solid currentColor;color:inherit;border-radius:50%;width:26px;height:26px;min-height:26px;font-size:14px;font-weight:700;line-height:1;padding:0;cursor:pointer;opacity:.8;font-family:inherit}
 .bq:disabled{opacity:.4}
 .dmshare{font-size:12px}
 .dmb .dmshare{color:inherit!important;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font-size:11px;font-family:inherit}
 
-/* rem96: own bubbles calmer: muted blue gradient, very light border, no glow */
+/* rem97: own bubbles calmer: muted blue gradient, very light border, no glow */
 html .bmsg.me .bub{background:linear-gradient(135deg,#4a74b6 0%,#3e65a6 55%,#355a96 100%)!important;color:#f6f8ff!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important}
 html:root[data-theme=dark] .bmsg.me .bub{background:linear-gradient(135deg,#4468a8 0%,#385a9a 55%,#2f4d88 100%)!important;color:#f4f7ff!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:none!important}
 html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .bm2,html:root[data-theme=dark] .bmsg.me .bm2 .lnk{color:rgba(246,248,255,.88)!important}
 
-/* rem96: floating buttons for Android Chrome: 48px targets, no tap delay, positioned from the visual viewport in JS */
+/* rem97: floating buttons for Android Chrome: 48px targets, no tap delay, positioned from the visual viewport in JS */
 .bjump{width:48px!important;height:48px!important;font-size:22px!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transform:translateX(-50%)!important;bottom:auto!important}
 .bnew{position:fixed!important;transform:translateX(-50%)!important;margin:0!important;min-height:44px;padding:10px 20px!important;font-size:14px!important;z-index:31!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;bottom:auto!important;white-space:nowrap}
 .bjump,.bnew,.bfav,.blike,.bq,.bexec{touch-action:manipulation}
 .bfav,.blike,.bq,.bexec{min-height:36px}
 
-/* rem96: dislike + vote counts */
+/* rem97: dislike + vote counts */
 .bvote{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
 .bdis{background:none!important;border:1px solid transparent;color:inherit;font-size:13px;font-weight:600;border-radius:99px;padding:1px 8px;min-height:36px;cursor:pointer;opacity:.85;font-family:inherit;touch-action:manipulation}
 .bdis.on{border-color:currentColor;background:rgba(255,255,255,.16)!important;opacity:1}
@@ -700,7 +700,7 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .favitem a.btn{display:inline-block;text-decoration:none;text-align:center}
 .favitem .btns .btn{min-height:28px!important;padding:3px 10px!important;font-size:12px!important;border-radius:8px}
 #side .nb#sndb{display:flex;align-items:center;gap:8px;width:100%}
-/* rem96: one compact action row under each bubble: like, dislike, ؟, نفذ الان, حوّل لنقاش; wraps only when the phone is too narrow */
+/* rem97: one compact action row under each bubble: like, dislike, ؟, نفذ الان, حوّل لنقاش; wraps only when the phone is too narrow */
 .bm2.bact{gap:4px 4px;margin-top:0;flex-wrap:wrap;align-items:center}
 .bm2.bact .bvote{gap:2px;flex-wrap:nowrap}
 @media (max-width:600px){
@@ -719,7 +719,7 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
  .bm2.bact .bq{width:22px;height:22px;min-height:22px!important}
  .bm2.bact .lnk{font-size:10.5px;white-space:nowrap}
 }
-/* rem96: composer buttons on the right: tall narrow send at the right edge, attach to its left */
+/* rem97: composer buttons on the right: tall narrow send at the right edge, attach to its left */
 .bcomp .bsend{left:auto!important;right:14px;width:34px;height:64px;min-width:34px;min-height:64px;border-radius:14px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:20px}
 .bcomp .battach{left:auto!important;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));width:34px;min-width:34px}
 .bbox textarea,#bin{padding-right:44px!important}
