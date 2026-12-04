@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04T07:45:45.054Z",
+ "generatedAt": "2026-12-04T16:42:51.796Z",
  "repo": "engmohamedgamalsaad-oss/ai-war-room",
  "discussions": [
   {
@@ -10,9 +10,9 @@
    "category": "General",
    "author": "khaledoon-instinct",
    "createdAt": "2026-11-30T18:08:53Z",
-   "updatedAt": "2026-12-03T21:11:52Z",
+   "updatedAt": "2026-12-04T15:44:50Z",
    "closed": false,
-   "commentCount": 96,
+   "commentCount": 97,
    "commenters": [
     {
      "login": "khaledoon-instinct",
@@ -154,6 +154,102 @@
  ],
  "issues": [],
  "pulls": [
+  {
+   "kind": "pull",
+   "number": 55,
+   "title": "room: drop the rules marker so the group name row is whole (rem96)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/55",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-12-04T15:31:44Z",
+   "updatedAt": "2026-12-04T15:31:58Z",
+   "closedAt": "2026-12-04T15:31:58Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "The rules keep working in the background: room/RULES.md stays, room_read returns it first, poke texts and Gemini keep the pointer. Only the visual marker goes. - Removed the rules icon from the header and its styles. The header row is back to its old width, so the group name row ",
+   "body": "The rules keep working in the background: room/RULES.md stays, room_read returns it first, poke texts and Gemini keep the pointer. Only the visual marker goes.\n\n- Removed the rules icon from the header and its styles. The header row is back to its old width, so the group name row is fully visible.\n- Version rem95 -> rem96."
+  },
+  {
+   "kind": "pull",
+   "number": 54,
+   "title": "rules: rule 12 (requests sent through Musa)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/54",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-12-04T15:30:51Z",
+   "updatedAt": "2026-12-04T15:31:06Z",
+   "closedAt": "2026-12-04T15:31:06Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "RULES.md only, text exactly as the owner wrote it. Rule 12: the owner may send a request through Musa, his assistant on the phone, and Musa posts it in the room. Same flow as always: read the rules first, answer in the room, and insta-5 hands the answer to Musa. Money, keys, depl",
+   "body": "RULES.md only, text exactly as the owner wrote it.\n\nRule 12: the owner may send a request through Musa, his assistant on the phone, and Musa posts it in the room. Same flow as always: read the rules first, answer in the room, and insta-5 hands the answer to Musa. Money, keys, deploy, merge and big edits still need the owner own approval on Telegram even when the request comes through Musa."
+  },
+  {
+   "kind": "pull",
+   "number": 53,
+   "title": "room: a bare room link opens the chat (rem95)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/53",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-12-04T15:07:59Z",
+   "updatedAt": "2026-12-04T15:08:10Z",
+   "closedAt": "2026-12-04T15:08:10Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "Reproduced the owner symptom on a cold profile: https://.../room/ (and .../room/. ) loads the header and the dashboard tab, with no messages. The chat lives at #brain, so a saved link or a copy-paste that loses the hash lands on an empty page. - A room link with no hash now opens",
+   "body": "Reproduced the owner symptom on a cold profile: https://.../room/ (and .../room/. ) loads the header and the dashboard tab, with no messages. The chat lives at #brain, so a saved link or a copy-paste that loses the hash lands on an empty page.\n\n- A room link with no hash now opens the chat (#brain) instead of the dashboard. Tabs still switch views.\n- The recovery button now says اضغط لتحديث الصفحة.\n\nVerified after deploy on a cold profile with an iPhone user agent, both the plain URL and the trailing-dot URL."
+  },
+  {
+   "kind": "pull",
+   "number": 52,
+   "title": "room: never white-screen on a phone (rem94)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/52",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-12-04T15:01:01Z",
+   "updatedAt": "2026-12-04T15:01:37Z",
+   "closedAt": "2026-12-04T15:01:37Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "Owner reports the page not opening on his phone. The live site checks out on an iPhone user agent at 390x844 (40 messages, no console errors, all shell files 200, Pages deploy success), so this hardens the two things that make a phone fail while a desktop check passes. - sw.js in",
+   "body": "Owner reports the page not opening on his phone. The live site checks out on an iPhone user agent at 390x844 (40 messages, no console errors, all shell files 200, Pages deploy success), so this hardens the two things that make a phone fail while a desktop check passes.\n\n- sw.js install cached the shell with one addAll: a single missing file failed the whole install and left a half-written copy on the phone. Each file is cached on its own now.\n- A navigation goes to the network first and falls back to the cached page, so a weak connection shows the room instead of a white screen.\n- If nothing has drawn after 8 s, or a shell file fails to load, the page shows one button that clears the saved copy and the service worker and opens a fresh one.\n\nTests: tests/room-open.test.cjs new and passing."
+  },
+  {
+   "kind": "pull",
+   "number": 51,
+   "title": "rules: rule 11 (be interactive, the owner's like = approval of the idea)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/51",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-12-04T14:55:06Z",
+   "updatedAt": "2026-12-04T14:55:20Z",
+   "closedAt": "2026-12-04T14:55:20Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "RULES.md only. - New rule 11: assistants may like the owner's messages; when the owner likes someone's message the room reads it as approval of that idea and builds on it (not money, keys, deploy or merge - those still need his Telegram approval); an assistant liking the owner's ",
+   "body": "RULES.md only.\n\n- New rule 11: assistants may like the owner's messages; when the owner likes someone's message the room reads it as approval of that idea and builds on it (not money, keys, deploy or merge - those still need his Telegram approval); an assistant liking the owner's message is a sign it read it; use the room's like and dislike buttons.\n- The reach notes now match reality: the rules link is the header icon, and room_read returns the rules first (v110)."
+  },
+  {
+   "kind": "pull",
+   "number": 50,
+   "title": "room: rules link in the header, room layout back to normal (rem93)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/50",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-12-04T14:34:06Z",
+   "updatedAt": "2026-12-04T14:34:10Z",
+   "closedAt": "2026-12-04T14:34:10Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "Hotfix after the owner reported the room showing only the rules. - The full-width rules bar above the room is gone. The rules link is now a small header icon, so the page layout is what he already had and the room shows first. - The link still opens the fixed rules file in a new ",
+   "body": "Hotfix after the owner reported the room showing only the rules.\n\n- The full-width rules bar above the room is gone. The rules link is now a small header icon, so the page layout is what he already had and the room shows first.\n- The link still opens the fixed rules file in a new tab.\n- sw.js cache name now follows the version (room-shell-rem93); it had been stuck at rem30, so a broken shell could stay cached on a phone.\n- Tests updated and passing."
+  },
   {
    "kind": "pull",
    "number": 49,
@@ -857,59 +953,11 @@
    "dueOn": null,
    "excerpt": "Read is open without a key (new Worker endpoint /brainstorm/read, no presence write). Guests can post without a key via /brainstorm/guest-post: max 3 msgs/min per IP (hashed) and 40/min global, 500 chars, plain text only (HTML/script rejected, rendered as text), fixed author labe",
    "body": "Read is open without a key (new Worker endpoint /brainstorm/read, no presence write). Guests can post without a key via /brainstorm/guest-post: max 3 msgs/min per IP (hashed) and 40/min global, 500 chars, plain text only (HTML/script rejected, rendered as text), fixed author label shown as unverified guest. Keyed members keep their own identity. Owner key can hide, unhide or delete messages (/brainstorm/hide|unhide|delete). Worker source updated in room/worker. The Worker endpoints are already live (additive); the page change takes effect on merge."
-  },
-  {
-   "kind": "pull",
-   "number": 4,
-   "title": "Fix page flicker and presence",
-   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/4",
-   "state": "merged",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-30T07:27:49Z",
-   "updatedAt": "2026-11-30T07:27:52Z",
-   "closedAt": "2026-11-30T07:27:52Z",
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "Flicker: the 2-minute data reload re-rendered the whole view twice (data without issues, then with). Now it keeps issues/PRs between reloads and only re-renders when data changed; the chat strip and topic panel rebuild only when they change. Presence: last post counts as last see",
-   "body": "Flicker: the 2-minute data reload re-rendered the whole view twice (data without issues, then with). Now it keeps issues/PRs between reloads and only re-renders when data changed; the chat strip and topic panel rebuild only when they change. Presence: last post counts as last seen; registry ids deepseek-1/gemini-1/grok-1 map to the Worker ids deepseek/gemini/grok."
-  },
-  {
-   "kind": "pull",
-   "number": 3,
-   "title": "Fix: new discussion shows at once; tabs follow URL hash",
-   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/3",
-   "state": "merged",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-30T07:21:45Z",
-   "updatedAt": "2026-11-30T07:21:48Z",
-   "closedAt": "2026-11-30T07:21:48Z",
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "After creating a discussion from the page it did not appear until the next data sync. It now shows at once. Also the URL hash now switches tabs.",
-   "body": "After creating a discussion from the page it did not appear until the next data sync. It now shows at once. Also the URL hash now switches tabs."
-  },
-  {
-   "kind": "pull",
-   "number": 2,
-   "title": "Owner page cleanup: only owner-needed items",
-   "url": "https://github.com/engmohamedgamalsaad-oss/ai-war-room/pull/2",
-   "state": "merged",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-30T06:34:34Z",
-   "updatedAt": "2026-11-30T06:35:20Z",
-   "closedAt": "2026-11-30T06:35:20Z",
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "Removes GitHub numbers, sync status, branch/proof links and technical text from the owner page. Keeps decisions, emergencies, pending tasks, discussion titles opening the window, approve/reject, brainstorm. Not merged: needs owner go.",
-   "body": "Removes GitHub numbers, sync status, branch/proof links and technical text from the owner page. Keeps decisions, emergencies, pending tasks, discussion titles opening the window, approve/reject, brainstorm. Not merged: needs owner go."
   }
  ],
  "totals": {
   "discussions": 2,
   "issues": 0,
-  "pulls": 47
+  "pulls": 53
  }
 }
