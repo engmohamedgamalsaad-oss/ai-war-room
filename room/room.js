@@ -1067,6 +1067,14 @@
     if (m.to) return true;                                   // addressed to another assistant only
     var rto = brReplyTo(m.body);
     if (rto) { var par = BR.msgs.filter(function (x) { return x.id === rto; })[0]; return !!(par && par.author !== "owner"); }
+    // an open message that answers or hands work to another assistant is part of their exchange, even when it
+    // carries no explicit recipient: it names that assistant's message number.
+    var refs = String(m.body || "").match(/#\d+/g) || [];
+    for (var j = 0; j < refs.length; j++) {
+      var rid = Number(refs[j].slice(1));
+      var pm = BR.msgs.filter(function (x) { return x.id === rid; })[0];
+      if (pm && pm.author !== "owner" && pm.author !== m.author) return true;
+    }
     var txt = brNorm(brClean(m.body)), names = brKnown().filter(function (n) { return n !== brName(m.author); });
     for (var i = 0; i < names.length; i++) {                  // an open message that opens by naming a seat is a hand-off
       var nm = brNorm(names[i]);
