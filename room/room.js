@@ -1003,23 +1003,18 @@
     // a tap that ends a swipe must not also open the reader; a tap on its own always does.
     row.addEventListener("click", function (e) { if (Date.now() - SW.lastSw < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
-  // rem120: a reply reads as two halves. The original comment on top - its author's colour, circle and name -
-  // takes about half the message, and the reply keeps its own height underneath, so a long quote is clipped
-  // instead of squeezing the answer out. Heights are measured at draw time, never fixed in CSS.
-  function brHalves() {
-    var rows = DOC().querySelectorAll(".bmsg.rep");
-    for (var i = 0; i < rows.length; i++) {
-      var row = rows[i], q = null, kids = row.children;
-      for (var k = 0; k < kids.length; k++) { if (kids[k].classList && kids[k].classList.contains("brq")) { q = kids[k]; break; } }
-      if (!q) continue;
-      var bub = row.querySelector(".bub");
-      var replyH = bub ? bub.getBoundingClientRect().height : 0;
-      q.style.height = "";
-      var h2 = Math.round(replyH);
-      if (!h2 || h2 < 56) h2 = 56;
-      if (h2 > 240) h2 = 240;
-      q.style.height = h2 + "px";
-    }
+  // rem122: Telegram-shaped flow. Consecutive messages from the same speaker form one group: the circle and
+  // the name are drawn once, at the top of the group, and the bubbles stack tight under it. The quote inside a
+  // reply is compact and clipped by CSS (two lines), so a long answered text can never squeeze the reply itself -
+  // this replaces rem120's measured half-height split, which the engineer superseded.
+  function brGroupUI(box) {
+    var rows = Array.prototype.filter.call(box.children, function (x) { return x.classList && x.classList.contains("bmsg"); });
+    var prev = null;
+    rows.forEach(function (r) {
+      var a = r.getAttribute("data-author");
+      r.classList.toggle("cont", !!a && a === prev);
+      prev = a;
+    });
   }
   function brRow(m) {
     var mine = m.author === BR.me;
@@ -1040,12 +1035,12 @@
       onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); brJumpTo(rto); } } }, [
       h("span", { class: "brqav" }, [brAv(qto, 26)]),
       h("div", { class: "brqmain" }, [
-        h("div", { class: "brqn", text: brName(qto) }),
+        h("div", { class: "brqn", text: "\u21a9 " + brName(qto) }),
         h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
-        h("div", { class: "brql", text: brName(m.author) + " بيرد على " + brName(qto) + " · #" + rto })
+        h("div", { class: "brql", text: "#" + rto + (par && par.author !== qto ? " · كلام " + brName(par.author) : "") })
       ])
     ]) : null;
-    var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(rto ? brStripRto(m.body) : m.body),
+    var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: "--bub-bg:" + brPal(m.author).bg + ";--bub-bd:" + brPal(m.author).bd + ";--speaker-color:" + brPal(m.author).av, onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(rto ? brStripRto(m.body) : m.body),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         // rem119: one tap on the quote button does what the swipe does - the message becomes the mention in the
@@ -1055,8 +1050,8 @@
         h("button", { class: "btts", type: "button", "data-mid": String(m.id), "aria-pressed": "false", "aria-label": "اسمع الرسالة رقم " + m.id, title: "اسمع", text: "🔊", onclick: function () { ttsToggle(m); } })]),
       h("div", { class: "bm2 bact" }, [likeBtn(m), qBtn(m), execBtn(m),
         h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, title: "حوّل لنقاش", "aria-label": "حوّل لنقاش", text: "↗ نقاش" })])]);
-    var inner = h("div", { class: "brow" }, mine ? [bub] : [brAv(m.author, 30), bub]);
-    var row = h("div", { class: "bmsg " + (mine ? "me" : "them") + (rto ? " rep" : "") }, rto ? [q, inner] : (mine ? [bub] : [brAv(m.author, 30), bub]));
+    var row = h("div", { class: "bmsg " + (mine ? "me" : "them") + (rto ? " rep" : "") }, [mine ? null : h("span", { class: "bavwrap" }, [brAv(m.author, 30)]), bub]);
+    row.setAttribute("data-author", m.author);
     row.setAttribute("data-mid", favKey(m)); row.setAttribute("data-rto", String(rto));
     // rem116: swiping an assistant's message to the left turns it into a mention in the composer (#1331).
     if (m.author !== "owner") brSwipe(row, m);
@@ -1176,7 +1171,7 @@
     brThreadUI(box);
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.some(function (m) { return !isHid(m); })) brNewBtn(true);
-    brSysUI(); brOlderUI(); brHalves();
+    brSysUI(); brOlderUI(); brGroupUI(box);
     if (VPIP.on) vpipRender();
   }
   // Floating "jump to last message" arrow: shown only when the chat is scrolled away from the bottom, sits just above the composer, centred on the chat column.
