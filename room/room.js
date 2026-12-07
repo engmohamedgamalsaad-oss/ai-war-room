@@ -882,16 +882,24 @@
     sh.appendChild(h("div", { class: "btns" }, [h("button", { class: "btn", onclick: closeSheet, text: "إغلاق" })]));
     $("#ov").classList.add("show");
   }
+  // rem106: a body that opens with "ردا على #N" is a reply. Presentation only: the stored body keeps that line.
+  function brReplyTo(body) { var mm = /^\s*رد(?:ا|ًا|اً)?\s*على\s*#(\d+)/.exec(String(body || "")); return mm ? Number(mm[1]) : 0; }
+  function brStripRto(t) { return String(t || "").replace(/^\s*رد(?:ا|ًا|اً)?\s*على\s*#\d+\s*[—–-]?\s*/, ""); }
   function brRow(m) {
     var mine = m.author === BR.me;
-    var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), brBody(m.body),
+    var rto = brReplyTo(m.body), par = rto ? (BR.msgs.filter(function (x) { return x.id === rto; })[0] || null) : null;
+    var q = rto ? h("div", { class: "brq" }, [
+      h("div", { class: "brqh" }, [h("span", { class: "brqa", text: par ? brName(par.author) : "الرسالة الأصلية" }), h("span", { class: "brqi", text: " #" + rto })]),
+      h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").slice(0, 90) : "مش محمّلة في الصفحة" })
+    ]) : null;
+    var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(m.body),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         favBtn(m),
         h("button", { class: "btts", type: "button", "data-mid": String(m.id), "aria-pressed": "false", "aria-label": "اسمع الرسالة رقم " + m.id, title: "اسمع", text: "🔊", onclick: function () { ttsToggle(m); } })]),
       h("div", { class: "bm2 bact" }, [likeBtn(m), qBtn(m), execBtn(m),
         h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, title: "حوّل لنقاش", "aria-label": "حوّل لنقاش", text: "↗ نقاش" })])]);
-    var row = h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]); row.setAttribute("data-mid", favKey(m)); return row;
+    var row = h("div", { class: "bmsg " + (mine ? "me" : "them") + (rto ? " rep" : "") }, mine ? [bub] : [brAv(m.author, 30), bub]); row.setAttribute("data-mid", favKey(m)); row.setAttribute("data-rto", String(rto)); return row;
   }
   // First draw shows only the latest 40 messages; later draws append just the new rows.
   function brNearBottom(box) { if (box.scrollHeight <= box.clientHeight + 4) { var d = DOC().documentElement; return d.scrollHeight - W().scrollY - W().innerHeight < 200; } return box.scrollHeight - box.scrollTop - box.clientHeight < 140; }
@@ -983,6 +991,18 @@
     var l = d.querySelector(".bsysl"); l.textContent = "";
     sys.slice(-30).forEach(function (m) { l.appendChild(h("div", { class: "bsysi" }, [h("div", { class: "bsysm", text: brName(m.author) + " · #" + m.id + " · " + new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) }), h("div", { class: "bsyst", text: m.body })])); });
   }
+  // rem106: consecutive replies to the same original form one block, so a group mention and its answers read
+  // as one question with its answers instead of six unrelated bubbles. Presentation only.
+  function brThreadUI(box) {
+    var rows = Array.prototype.filter.call(box.children, function (x) { return x.classList && x.classList.contains("bmsg"); });
+    var prev = 0;
+    rows.forEach(function (r) {
+      var rto = Number(r.getAttribute("data-rto") || 0);
+      r.classList.remove("gfirst", "gcont");
+      if (rto) r.classList.add(rto === prev ? "gcont" : "gfirst");
+      prev = rto;
+    });
+  }
   function brDraw(fresh) {
     var box = $("#bmsgs"); if (!box) return;
     var stick = !BR.drawn || brNearBottom(box) || (fresh || []).some(function (m) { return m.author === BR.me; });
@@ -992,6 +1012,7 @@
     if (!BR.msgs.some(function (m) { return !isHid(m); }) && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
     var firstPend = box.querySelector(".pend");
     list.forEach(function (m) { var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r); });
+    brThreadUI(box);
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.some(function (m) { return !isHid(m); })) brNewBtn(true);
     brSysUI(); brOlderUI();
