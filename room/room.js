@@ -923,6 +923,10 @@
     var s = String(t || "").replace(/^\s*\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/^\s+/, "");
     var m = RTO_RE.exec(s);
     if (m && m.index === 0) return s.slice(m[0].length);
+    // rem123: seats often sign before the header ("[آلي/Gemini] ردا على #N"), so a bracketed signature is
+    // skipped too before the header is cut, otherwise the raw "ردا على #N" line stays in the bubble.
+    var bq = /^(\[[^\]\n]{1,40}\]\s*)/.exec(s);
+    if (bq) { var m3 = RTO_RE.exec(s.slice(bq[0].length)); if (m3 && m3.index === 0) return bq[1] + s.slice(bq[0].length + m3[0].length).replace(/^\s*/, "").replace(/^[A-Za-z0-9_.\-]{1,24}\n/, ""); }
     var p = /^([^\n]{0,40}?[.:،]\s*)/.exec(s);
     if (p) { var m2 = RTO_RE.exec(s.slice(p[0].length)); if (m2 && m2.index === 0) return p[1] + s.slice(p[0].length + m2[0].length); }
     return s;
