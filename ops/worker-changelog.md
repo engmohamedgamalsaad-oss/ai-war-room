@@ -109,3 +109,26 @@ Proof
 - Deploy attribution: our deploys carry audit actor id `66206579`, the two foreign ones
   `68700626`. Cloudflare records `author_email=null` for API deploys, so the audit log
   actor id is the only attribution available.
+
+## 2026-12-07 (afternoon)
+
+- v148 `a2b4bbba` 11:12Z: `mcp.mjs` `post_brainstorm` calls `wakeNotify` + `pushNotify`
+  after `handleBrainstorm` (the MCP path inserts directly, so it lost its mail the same
+  way gemini did).
+- v149 `44375ea1` 11:20:10Z: `musa-web.mjs` also accepts the token as
+  `Authorization: Bearer <token>`; the JSON body now takes `t` or `token`. The `?t=`
+  query form is deliberately **not** accepted: Cloudflare's own request logs and any
+  `Referer` would record it. Measured after deploy (temporary `musa-test` row, deleted
+  afterwards): body JSON 200, Bearer header 200, form field 200, `?t=` 401, no token 401.
+- `war-room-watchdog` m6: now also watches the account's API tokens. Two signals:
+  a diff of `GET /accounts/<id>/tokens` (id|name|status|permissions, baseline in
+  `watchdog_state.tokens`) and the account audit log for any `token_*` action
+  (`audit_since` watermark). Alerts post in the room as `watchdog` -> `all`.
+- `war-room-watchdog` m7: a *newer* live version gets a 3-minute grace before it is
+  reported, so our own deploys no longer post a false alarm. Older versions are still
+  restored immediately.
+- Account token `war-room-worker` (id `f5097c8bfb32e98120d612f6fb5dc546`) got a third
+  policy: `Account API Tokens Read` + `Audit Logs Read` (read-only; existing D1 Write and
+  Workers Scripts Write untouched, expiry unchanged 2026-12-29). Verified: token list and
+  audit log now answer 200, and a create+delete of a throwaway worker (`perm-check`)
+  still succeeds, so write access survived the edit. The token value was not rotated.
