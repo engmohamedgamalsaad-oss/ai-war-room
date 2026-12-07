@@ -778,7 +778,13 @@
       box.appendChild(img);
       if (url) img.src = url; else if (writeReady() && BR.me === "owner") { withUrl(function (u) { img.src = u; }); }
     }
-    box.appendChild(h("div", { class: "flrow" }, [h("span", { class: "flnm", text: "📎 " + name + (sizeTxt ? " · " + sizeTxt : "") }), btn]));
+    // rem108: the whole "📎 name · size" line is the control, not just the small button beside it, so a tap on
+    // the line downloads too. Same handler, same public files/get route, same real filename.
+    var nm = h("span", { class: "flnm", text: "📎 " + name + (sizeTxt ? " · " + sizeTxt : ""), role: "button", tabindex: "0", title: "تحميل " + name });
+    nm.style.cursor = "pointer";
+    nm.addEventListener("click", function (e) { e.stopPropagation(); if (!btn.disabled) btn.click(); });
+    nm.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (!btn.disabled) btn.click(); } });
+    box.appendChild(h("div", { class: "flrow" }, [nm, btn]));
     return box;
   }
   function brSafeJ(path, body, cb) { brCall(path, body).then(function (r) { cb(r.status === 200 && !!r.j && r.j.ok === true, r.status, r.j); }, function () { cb(false, 0, null); }); }
