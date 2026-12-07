@@ -374,7 +374,9 @@
   // in the body, so a leading @word with no explicit audience gets a warning first - typed text never silently changes who a message
   // is for. Owner rule: insta and insta-2 always read and reply whatever the audience; the picker note says so. All advisory, not enforced.
   try { BR.discuss = localStorage.getItem("room-discuss") !== "0"; } catch (e) { BR.discuss = true; } // remembered per device; default ON (owner: الأساسي النقاش للكل)
-  function brAudience() { return BR.discuss ? "all" : (BR.to || null); } // toggle wins over the picker, always
+  // rem136 (owner): a discussion is for everyone. With no seat picked the message goes to all, no @all text needed;
+  // picking one seat names that assistant instead.
+  function brAudience() { return BR.to || "all"; }
   // Group mentions (v154): one entry per vendor. The Worker expands it into one invocation per instance.
   var BR_GROUPS = [["group-insta", "كل انستا"], ["group-musa", "كل موسى"], ["group-chaty", "كل شاتي"], ["group-cloud", "كل كلاود"]];
   function brToName(id) { if (!id) return id; for (var gi = 0; gi < BR_GROUPS.length; gi++) if (BR_GROUPS[gi][0] === id) return BR_GROUPS[gi][1]; return brName(id); }
@@ -382,21 +384,19 @@
   function brToUI() {
     var b = $("#bto-btn"); if (!b) return;
     var row = b.parentNode;
-    if (BR.discuss) { row.hidden = true; var p = $("#btopop"); if (p) p.remove(); return; } // discussion ON: audience is everyone, no @ control in the composer
-    row.hidden = false;
+    row.hidden = false; // rem136: the composer always says who the message is for
     if (BR.to) { b.textContent = "@" + brToName(BR.to); b.className = "bto-btn pick"; b.title = "متوجهة لـ " + brToName(BR.to) + ". اضغط للتغيير"; }
-    else { b.textContent = "@"; b.className = "bto-btn"; b.title = "من غير توجيه. اضغط لاختيار مساعد واحد"; }
+    else { b.textContent = "إلى: الكل"; b.className = "bto-btn pick"; b.title = "متوجهة للكل. اضغط لاختيار مساعد واحد بدل الكل"; }
     b.removeAttribute("aria-disabled");
   }
   function brToPop() {
     var old = $("#btopop"); if (old) { old.remove(); return; }
-    if (BR.discuss) { toast("مفتاح النقاش شغال: الرسائل للكل. اقفله من الشريط فوق عشان تختار مساعد واحد"); return; }
     var comp = $(".bcomp"); if (!comp) return;
     var pop = h("div", { id: "btopop", class: "btopop", role: "listbox", "aria-label": "توجيه الرسالة" });
     var mk = function (id, label) { // names only: the avatar circles already live in the top strip
-      pop.appendChild(h("button", { type: "button", role: "option", "aria-selected": (BR.to || "") === id ? "true" : "false", onclick: function () { BR.to = id || null; var p2 = $("#btopop"); if (p2) p2.remove(); brToUI(); var t = $("#bin"); if (t) t.focus(); } , text: label }));
+      pop.appendChild(h("button", { type: "button", role: "option", "aria-selected": (BR.to || "") === id ? "true" : "false", onclick: function () { BR.to = id || null; if (id) { BR.discuss = false; try { localStorage.setItem("room-discuss", "0"); } catch (e) {} } var p2 = $("#btopop"); if (p2) p2.remove(); brToUI(); brHead(); var t = $("#bin"); if (t) t.focus(); } , text: label }));
     };
-    mk("", "مفتوح (من غير توجيه)");
+    mk("", "الكل — كل المساعدين (افتراضي)");
     brRoster().forEach(function (r) { if (r.id !== "owner") mk(r.id, r.name); });
     BR_GROUPS.forEach(function (g) { mk(g[0], g[1]); });
     pop.appendChild(h("div", { class: "btonote", text: "انستا وانستا-2 بيقروا ويردوا دايمًا — التوجيه توضيحي مش إجباري." }));
@@ -1129,7 +1129,7 @@
       ])
     ]) : null;
     var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(brClean(m.body)),
-      h("div", { class: "bm2" }, [m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
+      h("div", { class: "bm2" }, [(m.to && m.to !== "all") ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         // rem119: one tap on the quote button does what the swipe does - the message becomes the mention in the
         // compose box, with the engineer's text written under it. Present on every message, including his own.
@@ -1468,7 +1468,7 @@
   function brPendUI(p) {
     var box = $("#bmsgs"), atBottom = box && box.scrollHeight - box.scrollTop - box.clientHeight < 96;
     var msg = { sending: "جاري الإرسال…", sent: "✓ السيرفر استلمها", unconfirmed: (p.noId ? "غير مؤكدة: السيرفر رد من غير رقم الرسالة" : "غير مؤكدة: ما وصلنيش رد من السيرفر") + (p.hint ? ". في الغرفة رسالة بنفس النص بعد إرسالها (ممكن تكون هي، أو تكرار مقصود)" : ". ممكن تكون وصلت وممكن لأ"), failed: p.why || "ما اتبعتش" }[p.st];
-    var kids = p.to ? [h("span", { class: "bto-chip", text: brToLabel(p.to) }), h("span", { class: "pst " + p.st, text: msg })] : [h("span", { class: "pst " + p.st, text: msg })];
+    var kids = (p.to && p.to !== "all") ? [h("span", { class: "bto-chip", text: brToLabel(p.to) }), h("span", { class: "pst " + p.st, text: msg })] : [h("span", { class: "pst " + p.st, text: msg })];
     var btn = function (t, f) { kids.push(h("button", { class: "lnk", onclick: f, text: t })); };
     if (p.st === "failed") { btn("إعادة الإرسال", function () { brTrySend(p); }); }
     if (p.st === "unconfirmed") { btn("راجع تاني", function () { p.hint = false; brPoll(); setTimeout(function () { brMatchPend(); brPendUI(p); }, 900); }); btn("ابعتها تاني", function () { if (!window.confirm("الرسالة الأصلية ممكن تكون اتخزنت فعلا. لو بعتّها تاني ممكن تتكرر في الغرفة. تبعتها تاني برضه؟")) return; p.noId = false; brTrySend(p); }); btn("شيلها من هنا (من غير تأكيد)", function () { brDropPend(p); }); }
@@ -1597,7 +1597,7 @@
     var t = $("#bin"), v = (t.value || "").trim(); if (!v && !(BR.files && BR.files.length)) return;
     if (BR.upl) return; // an upload is already running
     var aud = brAudience();
-    if (!aud && v) { // no explicit audience: a leading @word must not silently address anyone (the Worker parses a leading "@all" in the body)
+    if (!BR.to && v) { // no explicit audience: a leading @word must not silently address anyone (the Worker parses a leading "@all" in the body)
       var at = /^@([A-Za-z0-9_\-]{2,20})/.exec(v);
       if (at && !brRoster().some(function (x) { return x.id === at[1]; }) && !(BR.atArm && BR.atArm.t === v && Date.now() - BR.atArm.at < 8000)) {
         BR.atArm = { t: v, at: Date.now() };
