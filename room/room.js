@@ -942,48 +942,66 @@
     if (!BR.showAll) { BR.showAll = true; BR.drawn = false; brDraw(); BR.drawn = true; if (go()) return; }
     var iv = setInterval(function () { if (go() || ++tries > 20) clearInterval(iv); }, 150);
   }
-  // rem116: swiping an assistant's message to the left turns it into a mention (#1331). The row follows the
-  // finger, and past the threshold it becomes the composer's mention with the text written underneath it.
-  // Vertical scrolling is untouched: a mostly-vertical drag cancels the gesture.
+  // rem119: the swipe the owner uses on his phone. Touch events are the primary path (touchstart / touchmove /
+  // touchend), because a real phone did not get the mention from pointer events alone. Pointer events stay for
+  // the mouse on a desktop. A horizontal drag blocks the page from panning sideways, the row follows the finger
+  // and shows a "منشن" cue past the 64px threshold, and letting go turns the message into the composer's mention.
+  var SW = { on: false, row: null, m: null, x0: 0, y0: 0, dx: 0, moved: false, lastSw: 0 };
+  function swBegin(row, m, x, y) {
+    SW.on = true; SW.row = row; SW.m = m; SW.x0 = x; SW.y0 = y; SW.dx = 0; SW.moved = false;
+    row.classList.add("sw");
+  }
+  function swStep(x, y, ev) {
+    if (!SW.on || !SW.row) return;
+    var d = x - SW.x0, dy = y - SW.y0;
+    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(d)) { swEnd(); return; }
+    if (d > 0) d = 0;
+    if (d < -10) SW.moved = true;
+    SW.dx = d < -110 ? -110 : d;
+    SW.row.style.transform = SW.dx ? "translateX(" + SW.dx + "px)" : "";
+    SW.row.classList.toggle("swgo", SW.dx <= -64);
+    // keep the page from scrolling sideways while the row is being dragged
+    if (SW.dx < -4 && ev && ev.cancelable && ev.preventDefault) ev.preventDefault();
+  }
+  function swEnd() {
+    if (!SW.on) return;
+    SW.on = false;
+    var row = SW.row, m = SW.m, fire = SW.dx <= -64;
+    if (row) { row.classList.remove("sw", "swgo"); row.style.transform = ""; }
+    if (SW.moved || fire) SW.lastSw = Date.now();
+    SW.dx = 0; SW.row = null;
+    if (fire && m) {
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
+      brReply(m); toast("بقيت منشن — اكتب تحت الاقتباس وابعت");
+    }
+  }
+  onDoc("pointerup", function (e) { if (!e || e.pointerType !== "touch") swEnd(); });
+  onDoc("pointercancel", function (e) { if (!e || e.pointerType !== "touch") swEnd(); });
   function brSwipe(row, m) {
-    var x0 = 0, y0 = 0, dx = 0, on = false, moved = false, fired = false, lastSw = 0, cap = false;
-    function reset() { row.classList.remove("sw", "swgo"); row.style.transform = ""; }
-    function down(e) {
+    function skip(e) { return !!(e.target && e.target.closest && e.target.closest("button,a,input,textarea")); }
+    row.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1 || skip(e)) return;
+      swBegin(row, m, e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    row.addEventListener("touchmove", function (e) {
+      if (!SW.on || SW.row !== row || e.touches.length !== 1) return;
+      swStep(e.touches[0].clientX, e.touches[0].clientY, e);
+    }, { passive: false });
+    row.addEventListener("touchend", function () { if (SW.row === row) swEnd(); }, { passive: true });
+    row.addEventListener("touchcancel", function () { if (SW.row === row) swEnd(); }, { passive: true });
+    row.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch") return;              // the touch path above owns fingers
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      if (e.target && e.target.closest && e.target.closest("button,a,input,textarea")) return;
-      on = true; moved = false; dx = 0; cap = false; x0 = e.clientX; y0 = e.clientY; row.classList.add("sw");
-    }
-    function move(e) {
-      if (!on) return;
-      var d = e.clientX - x0, dy = e.clientY - y0;
-      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(d)) { on = false; reset(); dx = 0; return; }
-      if (d > 0) d = 0;
-      // capture only once the drag is really horizontal: capturing on every touch would retarget the
-      // click and stop a plain tap from opening the message.
-      if (!cap && d < -8) { cap = true; try { row.setPointerCapture(e.pointerId); } catch (er) {} }
-      if (d < -10) moved = true;
-      dx = d < -110 ? -110 : d;
-      row.style.transform = dx ? "translateX(" + dx + "px)" : "";
-      row.classList.toggle("swgo", dx <= -64);
-    }
-    function up() {
-      if (!on) return; on = false;
-      var fire = dx <= -64;
-      reset();
-      if (moved || fire) lastSw = Date.now();
-      if (fire) {
-        fired = true; setTimeout(function () { fired = false; }, 700);
-        try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
-        brReply(m); toast("بقيت منشن — اكتب تحت الاقتباس وابعت");
-      }
-      dx = 0;
-    }
-    row.addEventListener("pointerdown", down, { passive: true });
-    row.addEventListener("pointermove", move, { passive: true });
-    row.addEventListener("pointerup", up, { passive: true });
-    row.addEventListener("pointercancel", up, { passive: true });
+      if (skip(e)) return;
+      swBegin(row, m, e.clientX, e.clientY);
+    }, { passive: true });
+    row.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      swStep(e.clientX, e.clientY, e);
+    }, { passive: true });
+    row.addEventListener("pointerup", function (e) { if (e.pointerType !== "touch" && SW.row === row) swEnd(); }, { passive: true });
     // a tap that ends a swipe must not also open the reader; a tap on its own always does.
-    row.addEventListener("click", function (e) { if (fired || Date.now() - lastSw < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
+    row.addEventListener("click", function (e) { if (Date.now() - SW.lastSw < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function brRow(m) {
     var mine = m.author === BR.me;
@@ -1008,6 +1026,9 @@
     var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(rto ? brStripRto(m.body) : m.body),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
+        // rem119: one tap on the quote button does what the swipe does - the message becomes the mention in the
+        // compose box, with the engineer's text written under it. Present on every message, including his own.
+        h("button", { class: "breplybtn bquote", type: "button", title: "اقتباس كمنشن", "aria-label": "اقتباس رسالة " + brName(m.author) + " رقم " + m.id + " كمنشن", text: "❝", onclick: function (e) { e.stopPropagation(); brReply(m); toast("بقيت منشن — اكتب تحت الاقتباس وابعت"); } }),
         favBtn(m),
         h("button", { class: "btts", type: "button", "data-mid": String(m.id), "aria-pressed": "false", "aria-label": "اسمع الرسالة رقم " + m.id, title: "اسمع", text: "🔊", onclick: function () { ttsToggle(m); } })]),
       h("div", { class: "bm2 bact" }, [likeBtn(m), qBtn(m), execBtn(m),

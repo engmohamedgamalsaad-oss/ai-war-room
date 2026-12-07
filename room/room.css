@@ -754,5 +754,10 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bmsg{transition:transform .18s ease}
 .bmsg.sw{transition:none;touch-action:pan-y}
 .bmsg.swgo{box-shadow:-4px 0 0 #c62828}
+/* rem119: the phone path. pan-y keeps vertical scrolling and stops the page panning sideways during a swipe;
+   the red cue tells the engineer what letting go will do, and the quote button is the one-tap alternative. */
+.bmsg{touch-action:pan-y;position:relative}
+.bmsg.swgo::after{content:"منشن";position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:#fff;background:#c62828;border-radius:10px;padding:2px 8px;pointer-events:none;z-index:2}
+.bmsg .bquote{font-size:20px;line-height:1}
 @media (max-width:520px){.brq{padding:6px 8px}.brq .brqav img{width:24px!important;height:24px!important}}
 
