@@ -1125,7 +1125,7 @@
       h("div", { class: "brqmain" }, [
         h("div", { class: "brqn", text: brName(qto) }),
         h("div", { class: "brqt", text: par ? brClean(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
-        h("div", { class: "brql", text: brName(m.author) + " بيرد على " + brName(qto) + " · #" + rto })
+        h("div", { class: "brql", text: brName(m.author) + " بيرد على " + brName(qto) })
       ])
     ]) : null;
     var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(brClean(m.body)),
