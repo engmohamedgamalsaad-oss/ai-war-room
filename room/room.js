@@ -428,7 +428,7 @@
     onDoc("keydown", esc);
     var ov = h("div", { id: "brd", class: "brd", onclick: function (e) { if (e.target === ov) close(); } }, [h("div", { class: "brdp" }, [
       h("div", { class: "brdh" }, [brAv(m.author, 36), h("div", {}, [h("b", { style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "mut sm", text: new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })]), h("button", { class: "lnk", style: "margin-inline-start:auto;font-size:22px", onclick: close, "aria-label": "إغلاق", text: "✕" })]),
-      h("div", { class: "brdt", text: m.body })])]);
+      h("div", { class: "brdt" }, [brBody(m.body)])])]);
     DOC().body.appendChild(ov);
   }
   // Reply references are plain text in the existing body field, not relational storage.
