@@ -7,17 +7,17 @@
 <title>Brain Storm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Marhey:wght@700&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" sizes="32x32" href="mg-32.png?v=rem101">
-<link rel="icon" type="image/png" sizes="64x64" href="mg-64.png?v=rem101">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=rem101">
+<link rel="icon" type="image/png" sizes="32x32" href="mg-32.png?v=rem102">
+<link rel="icon" type="image/png" sizes="64x64" href="mg-64.png?v=rem102">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=rem102">
 <meta name="theme-color" content="#fbf7ec">
-<link rel="manifest" href="manifest.webmanifest?v=rem101">
-<link rel="stylesheet" href="room.css?v=rem101">
+<link rel="manifest" href="manifest.webmanifest?v=rem102">
+<link rel="stylesheet" href="room.css?v=rem102">
 </head>
 <body>
 <aside id="side"></aside>
 <header>
- <div class="hr"><span class="logo"><img src="mg-44.png?v=rem101" srcset="mg-44.png?v=rem101 1x, mg-88.png?v=rem101 2x" width="44" height="44" alt="MG" decoding="async"></span><div class="ttl"><b>Brain Storm <span class="exp">تجريبي</span></b></div><span class="sp"></span>
+ <div class="hr"><span class="logo"><img src="mg-44.png?v=rem102" srcset="mg-44.png?v=rem102 1x, mg-88.png?v=rem102 2x" width="44" height="44" alt="MG" decoding="async"></span><div class="ttl"><b>Brain Storm <span class="exp">تجريبي</span></b></div><span class="sp"></span>
  <button class="ib" id="cncl" title="مجلس المساعدين (صوت)" aria-label="افتح مجلس المساعدين">🎙</button>
  <button class="ib" id="filesb" title="الملفات المرفوعة" aria-label="الملفات المرفوعة">📁</button>
  <button class="ib" id="favb" title="المفضلة" aria-label="المفضلة">★</button>
@@ -33,7 +33,7 @@
 <div id="toast"></div>
 <noscript><main><p>الصفحة دي بتحتاج JavaScript لعرض بيانات GitHub.</p></main></noscript>
 <script>
-/* rem101: a bare room link must open the chat. The dashboard is only reached from the tabs, so a link
+/* rem102: a bare room link must open the chat. The dashboard is only reached from the tabs, so a link
    that lost its "#brain" (a saved link, a trailing dot, a copy-paste) no longer lands on an empty page. */
 (function () {
   if (location.hash) return;
@@ -42,7 +42,7 @@
 })();
 </script>
 <script>
-/* rem101: recovery net. If the room has not drawn after 8 s, or a shell file fails to load, the page offers
+/* rem102: recovery net. If the room has not drawn after 8 s, or a shell file fails to load, the page offers
    one tap that clears the saved copy and opens a fresh one. Nothing here runs in a healthy load. */
 (function () {
   function panel() {
@@ -58,7 +58,7 @@
       try { navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }).then(tick).catch(tick); } catch (e) { tick(); }
     };
   }
-  // rem101: the service worker tells the page which shell version is live; a page running an older one reloads once.
+  // rem102: the service worker tells the page which shell version is live; a page running an older one reloads once.
   if (navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener("message", function (e) {
       var d = e.data || {};
@@ -79,10 +79,10 @@
   }, 8000);
 })();
 </script>
-<script src="room-logic.js?v=rem101"></script>
-<script src="tts-net.js?v=rem101"></script>
-<script src="room.js?v=rem101"></script>
-<script src="drawer.js?v=rem101"></script>
-<script src="council-open.js?v=rem101"></script>
+<script src="room-logic.js?v=rem102"></script>
+<script src="tts-net.js?v=rem102"></script>
+<script src="room.js?v=rem102"></script>
+<script src="drawer.js?v=rem102"></script>
+<script src="council-open.js?v=rem102"></script>
 </body>
 </html>

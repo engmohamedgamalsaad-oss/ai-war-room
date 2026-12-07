@@ -371,13 +371,16 @@
   // is for. Owner rule: insta and insta-2 always read and reply whatever the audience; the picker note says so. All advisory, not enforced.
   try { BR.discuss = localStorage.getItem("room-discuss") !== "0"; } catch (e) { BR.discuss = true; } // remembered per device; default ON (owner: الأساسي النقاش للكل)
   function brAudience() { return BR.discuss ? "all" : (BR.to || null); } // toggle wins over the picker, always
-  function brToLabel(to) { return to === "all" ? "إلى: الكل 🗣" : "إلى: " + brName(to); }
+  // Group mentions (v154): one entry per vendor. The Worker expands it into one invocation per instance.
+  var BR_GROUPS = [["group-insta", "كل انستا"], ["group-musa", "كل موسى"], ["group-chaty", "كل شاتي"], ["group-cloud", "كل كلاود"]];
+  function brToName(id) { if (!id) return id; for (var gi = 0; gi < BR_GROUPS.length; gi++) if (BR_GROUPS[gi][0] === id) return BR_GROUPS[gi][1]; return brName(id); }
+  function brToLabel(to) { return to === "all" ? "إلى: الكل 🗣" : "إلى: " + brToName(to); }
   function brToUI() {
     var b = $("#bto-btn"); if (!b) return;
     var row = b.parentNode;
     if (BR.discuss) { row.hidden = true; var p = $("#btopop"); if (p) p.remove(); return; } // discussion ON: audience is everyone, no @ control in the composer
     row.hidden = false;
-    if (BR.to) { b.textContent = "@" + brName(BR.to); b.className = "bto-btn pick"; b.title = "متوجهة لـ " + brName(BR.to) + ". اضغط للتغيير"; }
+    if (BR.to) { b.textContent = "@" + brToName(BR.to); b.className = "bto-btn pick"; b.title = "متوجهة لـ " + brToName(BR.to) + ". اضغط للتغيير"; }
     else { b.textContent = "@"; b.className = "bto-btn"; b.title = "من غير توجيه. اضغط لاختيار مساعد واحد"; }
     b.removeAttribute("aria-disabled");
   }
@@ -391,6 +394,7 @@
     };
     mk("", "مفتوح (من غير توجيه)");
     brRoster().forEach(function (r) { if (r.id !== "owner") mk(r.id, r.name); });
+    BR_GROUPS.forEach(function (g) { mk(g[0], g[1]); });
     pop.appendChild(h("div", { class: "btonote", text: "انستا وانستا-2 بيقروا ويردوا دايمًا — التوجيه توضيحي مش إجباري." }));
     comp.appendChild(pop);
   }

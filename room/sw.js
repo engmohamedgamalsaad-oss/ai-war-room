@@ -1,7 +1,7 @@
 /* War Room service worker: caches the app shell only (html, css, js, icons) so the installed app opens fast.
    It never intercepts cross-origin traffic - the Worker API (war-room-write.workers.dev), GitHub and fonts bypass it entirely -
    and never caches POSTs, so live messages and polling always come from the network. */
-var CACHE = "room-shell-rem101";
+var CACHE = "room-shell-rem102";
 var SHELL = [
   "index.html", "room.css", "room.js", "room-logic.js", "tts-net.js", "drawer.js", "voice-check.html", "council.html", "council-logic.js", "namaa-logic.js", "council-open.js",
   "icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png",
@@ -11,7 +11,7 @@ var SHELL = [
 function shellKey(u) { return SHELL.indexOf(u) >= 0 ? u : null; }
 
 self.addEventListener("install", function (e) {
-  // rem101: cache each shell file on its own. One missing file used to fail the whole install,
+  // rem102: cache each shell file on its own. One missing file used to fail the whole install,
   // which left a phone with a half-written shell that could not open the room at all.
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
@@ -24,7 +24,7 @@ self.addEventListener("activate", function (e) {
       return Promise.all(keys.map(function (k) { return k.indexOf("room-shell-") === 0 && k !== CACHE ? caches.delete(k) : null; }));
     }).then(function () { return self.clients.claim(); })
       .then(function () {
-        // rem101: a phone can sit on an old copy of the app for days. When a new copy takes over,
+        // rem102: a phone can sit on an old copy of the app for days. When a new copy takes over,
         // tell open pages which version is live so they reload once instead of running stale code.
         return self.clients.matchAll({ type: "window" }).then(function (list) {
           list.forEach(function (c) { try { c.postMessage({ type: "sw-version", cache: CACHE }); } catch (err) {} });
@@ -41,8 +41,8 @@ self.addEventListener("push", function (e) {
   var scope = self.registration.scope || self.location.href;
   e.waitUntil(self.registration.showNotification(typeof data.title === "string" && data.title ? data.title : "Brain Storm", {
     body: typeof data.body === "string" ? data.body : "",
-    icon: new URL("icon-192.png?v=rem101", scope).href,
-    badge: new URL("mg-88.png?v=rem101", scope).href,
+    icon: new URL("icon-192.png?v=rem102", scope).href,
+    badge: new URL("mg-88.png?v=rem102", scope).href,
     dir: "rtl",
     lang: "ar",
     tag: typeof data.tag === "string" && data.tag ? data.tag : "war-room",
@@ -76,7 +76,7 @@ self.addEventListener("fetch", function (e) {
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return; // Worker API, GitHub, fonts: never intercepted, never cached
-  // rem101: opening the room must never end on a white screen. A navigation goes to the network first
+  // rem102: opening the room must never end on a white screen. A navigation goes to the network first
   // and falls back to the cached page when the phone has no usable connection.
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).catch(function () { return caches.match("index.html", { ignoreSearch: true }); }));
