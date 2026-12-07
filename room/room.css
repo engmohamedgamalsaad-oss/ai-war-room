@@ -723,10 +723,10 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bcomp .bsend{left:auto!important;right:14px;width:34px;height:64px;min-width:34px;min-height:64px;border-radius:14px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:20px}
 .bcomp .battach{left:auto!important;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));width:34px;min-width:34px}
 .bbox textarea,#bin{padding-right:44px!important}
-/* rem106: your own message keeps its author name and adds an أنت marker instead of hiding the name. */
+/* rem107: your own message keeps its author name and adds an أنت marker instead of hiding the name. */
 .who .wme{font-weight:400;opacity:.75;font-size:.85em}
 
-/* rem106: reply blocks. A reply shows a compact quote of the message it answers and sits indented under it;
+/* rem107: reply blocks. A reply shows a compact quote of the message it answers and sits indented under it;
    consecutive replies to the same original lose the repeat quote and tighten into one block. */
 .bub.rep{max-height:14em}
 .bmsg.rep .bub{margin-inline-start:26px}
@@ -739,7 +739,7 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 :root[data-theme=dark] .brq{background:rgba(255,255,255,.10)}
 .bmsg.me .brq{background:rgba(255,255,255,.14)}
 :root[data-theme=dark] .bmsg.me .brq{background:rgba(20,38,74,.12)}
-.brqh{font-weight:700;opacity:.9}
+.brqh{font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brqi{font-weight:400;opacity:.7}
 .brqt{opacity:.8;white-space:normal;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @media (max-width:520px){.bmsg.rep .bub{margin-inline-start:14px}.brqt{-webkit-line-clamp:1}}
