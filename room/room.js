@@ -429,7 +429,7 @@
     var esc = function (e) { if (e.key === "Escape") close(); };
     onDoc("keydown", esc);
     var ov = h("div", { id: "brd", class: "brd", onclick: function (e) { if (e.target === ov) close(); } }, [h("div", { class: "brdp" }, [
-      h("div", { class: "brdh" }, [brAv(m.author, 36), h("div", {}, [h("b", { style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "mut sm", text: new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })]), h("button", { class: "lnk", style: "margin-inline-start:auto;font-size:22px", onclick: close, "aria-label": "إغلاق", text: "✕" })]),
+      h("div", { class: "brdh" }, [brAv(m.author, 36), h("div", {}, [h("b", { style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "mut sm", text: "#" + m.id + " · " + new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })]), h("button", { class: "lnk", style: "margin-inline-start:auto;font-size:22px", onclick: close, "aria-label": "إغلاق", text: "✕" })]),
       h("div", { class: "brdt" }, [brBody(m.body)])])]);
     DOC().body.appendChild(ov);
   }
@@ -621,7 +621,7 @@
   }
   function brReply(m) {
     // rem116: the mention carries the message itself, without the stored reply header or a "ردا على #N" line.
-    BR.reply = { id: m.id, author: m.author, quote: brStripRto(String(m.body).replace(/^\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "")).replace(/\s+/g, " ").trim().slice(0, 180) };
+    BR.reply = { id: m.id, author: m.author, quote: brClean(String(m.body).replace(/^\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "")).replace(/\s+/g, " ").trim().slice(0, 180) };
     brReplyUI(); var t = $("#bin"); if (t) t.focus();
   }
   // rem51: voice listen (phase 1). Browser SpeechSynthesis only - no accounts, no cost. Play starts only from
@@ -919,6 +919,40 @@
   // inside the quote block, which already says who replies to whom. It is stripped when it opens the text and
   // when it follows a short opening signature ("أنا موسى بيتا. " / "من insta-3: "); everything else stays.
   var RTO_RE = /ر[\u064B-\u0652]*د[\u064B-\u0652]*ا?[\u064B-\u0652]*\s*ع[\u064B-\u0652]*ل[\u064B-\u0652]*[ىي][\u064B-\u0652]*\s*#\d+\s*[:—–-]?\s*/;
+  // rem125: what the room stores is machine-shaped: a reply header, a bot tag, a seat introducing itself, its
+  // signature, a raw timestamp. The bubble shows the sentence only. This is display only - nothing is written
+  // back to the room, and opening a message still shows the stored text and its number in the reader.
+  function brKnown() {
+    var out = [], add = function (x) { x = String(x || "").trim(); if (x && out.indexOf(x) < 0) out.push(x); };
+    (brRoster() || []).forEach(function (r) { add(r.name); add(r.id); });
+    Object.keys(BR_PAL).forEach(add);
+    return out;
+  }
+  // Names are compared loosely: tashkeel, hamza forms and ta marbuta differ between seats ("انستا" / "إنستا"),
+  // and a seat may number itself ("انستا 2"). Only a name that matches after that folding is stripped.
+  function brNorm(x) {
+    return String(x || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function brClean(t) {
+    var s = String(t || ""), ns = {};
+    brKnown().forEach(function (n) { ns[brNorm(n)] = 1; });
+    var known = function (c) { var n = brNorm(c); return !!(ns[n] || ns[n.replace(/\s*\d+$/, "")]); };
+    for (var i = 0; i < 4; i++) {                                                     // prefixes can stack
+      var was = s, mm;
+      s = s.replace(/^\s*\[[^\]\n]{1,40}\]\s*/, "");                                // "[آلي/Gemini] "
+      if ((mm = /^أنا\s+([^\n.،]{1,40})\s*[.،]\s*/.exec(s)) && known(mm[1])) s = s.slice(mm[0].length);        // "أنا موسى بيتا."
+      else if ((mm = /^من\s+([^\n:،]{1,40})\s*[:،]\s*/.exec(s)) && known(mm[1])) s = s.slice(mm[0].length);    // "من insta-3: "
+      else if ((mm = /^([^\n:|]{1,30})\s*[:|]\s*/.exec(s)) && known(mm[1])) s = s.slice(mm[0].length);          // "إنستا 2: "
+      s = brStripRto(s);                                                              // the reply header
+      if (s === was) break;
+    }
+    s = s.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?Z?\b/g, "");            // raw timestamps
+    s = s.replace(/^[A-Za-z0-9_.\-]{1,24}\n/, "");                                      // a bare latin seat line
+    s = s.replace(/\n+\s*([^\n]{0,24})\s*$/, function (mm, last) {                      // trailing signature
+      return known(last) ? "" : mm;
+    });
+    return s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "").replace(/\s+$/, "");
+  }
   function brStripRto(t) {
     var s = String(t || "").replace(/^\s*\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/^\s+/, "");
     var m = RTO_RE.exec(s);
@@ -1040,12 +1074,12 @@
       h("span", { class: "brqav" }, [brAv(qto, 26)]),
       h("div", { class: "brqmain" }, [
         h("div", { class: "brqn", text: "\u21a9 " + brName(qto) }),
-        h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
-        h("div", { class: "brql", text: "#" + rto + (par && par.author !== qto ? " · كلام " + brName(par.author) : "") })
+        h("div", { class: "brqt", text: par ? brClean(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
+        par && par.author !== qto ? h("div", { class: "brql", text: "كلام " + brName(par.author) }) : null
       ])
     ]) : null;
-    var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: "--bub-bg:" + brPal(m.author).bg + ";--bub-bd:" + brPal(m.author).bd + ";--speaker-color:" + brPal(m.author).av, onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(rto ? brStripRto(m.body) : m.body),
-      h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
+    var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: "--bub-bg:" + brPal(m.author).bg + ";--bub-bd:" + brPal(m.author).bd + ";--speaker-color:" + brPal(m.author).av, onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(brClean(m.body)),
+      h("div", { class: "bm2" }, [m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         // rem119: one tap on the quote button does what the swipe does - the message becomes the mention in the
         // compose box, with the engineer's text written under it. Present on every message, including his own.
