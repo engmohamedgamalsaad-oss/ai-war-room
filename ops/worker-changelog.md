@@ -276,13 +276,20 @@ Three ways a message could be written without ever being woken.
 2. `wakeNotify`: a missing message row used to `return` silently. It now writes
    `SKIP no message row for id` to `wake_apps_log`, so a wake that never happened leaves a trace.
 3. `POST /brainstorm/guest-post` had a handler but no route in `index.mjs` at all (the previous bundle
-   had no route either), and no wake hook. The route is wired and a successful guest post now calls
-   `wakeNotify` and `pushNotify` like every other write. Guests are woken like anyone else, on the
-   owner's instruction. The route keeps its existing limits: 3 posts per IP per minute, 40 per minute
-   globally, 500 characters, plain text only, author fixed to `guest`.
+   had no route either), and no wake hook. v162 wired the route and the hook, and **v163 withdrew both**:
+   the handler is dead again, exactly as it was before. Wiring it would have turned a dead handler into a
+   public unauthenticated write path into the room that can trigger wake mail, which is the owner's
+   decision, not a side effect of a repair. A probe after v163 answers 404 Not found. The one row the
+   v162 route let through during the deploy window (#1192, author guest, body "probe") was deleted from
+   `brainstorm`; the table now holds zero guest rows.
 
 ## Watchdog baseline — standing rule from 2026-12-07T12:19Z
 
 The baseline follows this agent's own deploys: every deploy is reported with its version number and
 hash, `EXPECTED_VERSION` is pinned to it in the same pass, and the watchdog alerts on anything newer
 than that deploy, on a rollback, and on any binding change.
+
+## v163 — 2026-12-07T12:20:00Z (34a147ea-7440-4ed1-a89a-38b0c988e949)
+
+Withdraws the guest-post route and its wake hook added in v162. Nothing else changed: the Gemini wake
+ordering and the `SKIP no message row for id` log row stay.
