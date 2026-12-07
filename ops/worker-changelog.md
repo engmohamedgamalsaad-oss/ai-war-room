@@ -252,3 +252,37 @@ Seat-runner contract support.
 - `room.js`: the attachment chip and the drawer download open
   `/brainstorm/files/get?id=<uuid>` directly instead of calling `POST /brainstorm/files/sign`
   with the engineer key, which used to fail for every reader who is not the owner.
+
+## v160 — 2026-12-07T12:18:13Z (a32ce18d-1078-48ee-9cfe-006e5b682d25) — withdrawn in v161
+
+A sender-chain experiment deployed while the owner was deciding against it, and reverted four minutes
+later. It put `WAKE_APPS_URL_2` into `SENDER_URLS` as a middle sender and added a temporary
+`/brainstorm/wake-test` diagnostic route. `wake_apps_log` has no rows for the window it was live, so no
+wake went out through the extra sender. Recorded here because the version number exists.
+
+## v161 — 2026-12-07T12:19:00Z (86ef7c7a-5938-4254-a2df-f72ec4c96a7a)
+
+Exact revert of v160: `SENDER_URLS` is `[WAKE_APPS_URL_4, WAKE_APPS_URL]` again and the diagnostic route
+is gone. Nothing else changed.
+
+## v162 — 2026-12-07T12:19:24Z (894f5eb0-8af5-46ea-9618-9f7f903c0e61)
+
+Three ways a message could be written without ever being woken.
+
+1. Gemini replies: `gemini.mjs` inserts its row directly, so it owns its own wake call. That call was the
+   last statement of the function, inside a broad `try/catch`, after the signature UPDATE, so a throw in
+   the signature step swallowed the wake. The call now runs immediately after the insert, before the
+   signature stamp, in its own `try`.
+2. `wakeNotify`: a missing message row used to `return` silently. It now writes
+   `SKIP no message row for id` to `wake_apps_log`, so a wake that never happened leaves a trace.
+3. `POST /brainstorm/guest-post` had a handler but no route in `index.mjs` at all (the previous bundle
+   had no route either), and no wake hook. The route is wired and a successful guest post now calls
+   `wakeNotify` and `pushNotify` like every other write. Guests are woken like anyone else, on the
+   owner's instruction. The route keeps its existing limits: 3 posts per IP per minute, 40 per minute
+   globally, 500 characters, plain text only, author fixed to `guest`.
+
+## Watchdog baseline — standing rule from 2026-12-07T12:19Z
+
+The baseline follows this agent's own deploys: every deploy is reported with its version number and
+hash, `EXPECTED_VERSION` is pinned to it in the same pass, and the watchdog alerts on anything newer
+than that deploy, on a rollback, and on any binding change.
