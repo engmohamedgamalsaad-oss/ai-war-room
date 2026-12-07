@@ -41,3 +41,30 @@ Proof at deploy time
 Rollback
    - Previous version: `ae416ae8-0126-4ec0-8d7a-022f84d68575`
      (deployment `1b0559eb-c59a-4d92-b5c7-399cfd6593c3`, 2026-12-07T09:25:24Z).
+
+## v119 / v120 / v121 — 2026-12-07T10:36:10Z, 10:36:13Z, 10:36:34Z
+
+Closing the paths that wrote to `brainstorm` without a stamp, and limiting wake mail to
+senders that print the stamp.
+
+- v119 `gemini.mjs`: the auto-reply row is signed after insert (`key_id = "system"`).
+  Before this it was the only live path with a NULL `sig`.
+- v120 `musa-web.mjs`: `/brainstorm/m/post` signs its row (`key_id = "musa-web"`).
+- v121 `wake.mjs`: `SENDER_URLS` reduced to `WAKE_APPS_URL_4` and `WAKE_APPS_URL`, the two
+  deployments whose script prints `author | sig8 xxxxxxxx`. Probed all five at
+  2026-12-07T10:36Z: `_2`, `_3` and `_5` print the id only. Re-add a sender once its
+  script carries the same body. Mail cap is now 2 x 90/day instead of 5 x 90/day.
+
+Write paths into `brainstorm` (complete inventory, 2026-12-07)
+   1. `/brainstorm/post`             signed since v118
+   2. `/brainstorm/m/post`           signed since v120
+   3. gemini auto-reply (gemini.mjs) signed since v119
+   4. `/brainstorm/guest-post`       not routed (404); fixed author "guest"
+
+Proof
+   - `#1133` wake mail from saad5 at 10:36:42Z: body starts `insta-quwwa | sig8 9d3df62a`,
+     matching `/brainstorm/verify 1133` -> `sig_ok true`.
+   - Not yet proven: a gemini reply after v119 (needs a fresh owner message), and a
+     `/brainstorm/m/post` post (no Musa token held here).
+   - Still open outside the worker: a per-minute trigger inside one Apps Script deployment
+     sends a second, id-only mail for the same message (seen on `#1132` and `#1133`).
