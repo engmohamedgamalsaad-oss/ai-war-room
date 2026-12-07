@@ -1093,7 +1093,7 @@
   // never shows, not even with the internal set expanded, and it does not count in the chip. The row is still
   // rendered with its stored text, so the record stays readable on the page, and #1380 carries the same content
   // clean. Keep this list to ids the owner names; nothing else is muted.
-  var BR_MUTE = { 1379: 1 };
+  var BR_MUTE = { 1379: 1, 1396: 1 };
   function brMuted(m) { return !!(m && BR_MUTE[m.id]); }
   function brIntPref() { try { return localStorage.getItem("br_internal") === "1"; } catch (e) { return false; } }
   function brIntSet(v) { BR.showInternal = !!v; try { localStorage.setItem("br_internal", v ? "1" : "0"); } catch (e) {} }
