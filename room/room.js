@@ -363,7 +363,9 @@
   function brRoster() {
     var list = [{ id: "owner", name: "المهندس محمد", vendor: "أنا" }, { id: "insta", name: "انستا (القوة 5)", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "موسى ألفا", vendor: "mousa-alpha" }, { id: "musa-b", name: "موسى بيتا", vendor: "Musa Beta" }];
     ((state.registry && state.registry.instances) || []).forEach(function (i) { var wid = BR_ALIAS[i.id] || i.id; if (wid !== "musa" && !list.some(function (x) { return x.id === wid; })) list.push({ id: wid, name: BR_LABEL[wid] || i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
-    Object.keys(BR.members).forEach(function (id) { if (BR_HIDDEN_MEMBER[id]) return; if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
+    // rem118: a member that is not in the registry still shows its Arabic label (شاتي 2, كلاود 2), the same
+    // name the rest of the page uses, instead of falling back to the raw Latin id.
+    Object.keys(BR.members).forEach(function (id) { if (BR_HIDDEN_MEMBER[id]) return; if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: BR_LABEL[id] || id, vendor: "" }); });
     return list;
   }
   function brName(id) { var r = brRoster().filter(function (x) { return x.id === id; })[0]; return r ? r.name : id; }
@@ -906,7 +908,13 @@
     $("#ov").classList.add("show");
   }
   // rem106: a body that opens with "ردا على #N" is a reply. Presentation only: the stored body keeps that line.
-  function brReplyTo(body) { var mm = /^\s*رد(?:ا|ًا|اً)?\s*على\s*#(\d+)/.exec(String(body || "")); return mm ? Number(mm[1]) : 0; }
+  // rem118: the reply header is found anywhere in the text, not only at its start, so a message written as
+  // "أنا موسى ألفا. ردًا على #1272: ..." gets its quote block too. Same diacritic and punctuation tolerance
+  // as the strip below.
+  function brReplyTo(body) {
+    var mm = /ر[\u064B-\u0652]*د[\u064B-\u0652]*ا?[\u064B-\u0652]*\s*ع[\u064B-\u0652]*ل[\u064B-\u0652]*[ىي][\u064B-\u0652]*\s*#(\d+)/.exec(String(body || ""));
+    return mm ? Number(mm[1]) : 0;
+  }
   // rem117: the reply header ("ردًا على #N", diacritics and a trailing colon or dash included) is redundant
   // inside the quote block, which already says who replies to whom. It is stripped when it opens the text and
   // when it follows a short opening signature ("أنا موسى بيتا. " / "من insta-3: "); everything else stays.
