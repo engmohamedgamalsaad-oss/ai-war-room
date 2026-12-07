@@ -180,3 +180,14 @@ Proof
   palette entry and avatar code `MB`; `room/council-logic.js` cast renamed and extended the same way (same
   `#7a6200`). Shell cache bumped `rem97` -> `rem98` (`index.html`, `sw.js`). Verified live: strip shows both
   labels, both avatar circles `#7c3aed`, every other member's colour unchanged.
+
+## 2026-12-07 (night, room page labels)
+
+- `room/room.js` roster: `musa` -> `موسى ألفا`, `musa-b` added as `موسى بيتا` with `musa`'s palette and avatar
+  code `MB`; `BR_LABEL` overrides the registry names for `chatgpt-1/2/3` to `شاتي 1/2/3` (the registry file
+  itself is unchanged); `BR_HIDDEN_MEMBER` keeps the `watchdog` id out of the strip, and its `presence` row was
+  deleted from the room D1.
+- `room/council-logic.js` cast: `موسى ألفا`, `موسى بيتا` (same `#7a6200`), `شاتي 1/2/3` with their existing
+  colours. The unique-colour test excludes `musa-b` on purpose.
+- Shell cache `rem97` -> `rem101`; `council.html` now versions its three scripts with the same value, so the
+  council screen stops serving a stale `council-logic.js`.
