@@ -884,7 +884,7 @@
   }
   function brRow(m) {
     var mine = m.author === BR.me;
-    var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), brBody(m.body),
+    var bub = h("div", { class: "bub", style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), brBody(m.body),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
         m.author !== "owner" ? h("button", { class: "breplybtn", "aria-label": "رد على رسالة " + brName(m.author) + " رقم " + m.id, title: "رد", text: "↶", onclick: function () { brReply(m); } }) : null,
         favBtn(m),

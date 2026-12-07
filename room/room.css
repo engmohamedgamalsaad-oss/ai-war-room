@@ -723,3 +723,5 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bcomp .bsend{left:auto!important;right:14px;width:34px;height:64px;min-width:34px;min-height:64px;border-radius:14px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:20px}
 .bcomp .battach{left:auto!important;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));width:34px;min-width:34px}
 .bbox textarea,#bin{padding-right:44px!important}
+/* rem105: your own message keeps its author name and adds an أنت marker instead of hiding the name. */
+.who .wme{font-weight:400;opacity:.75;font-size:.85em}
