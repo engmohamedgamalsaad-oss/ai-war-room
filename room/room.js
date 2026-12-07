@@ -357,7 +357,9 @@
   var BR_HIDDEN_MEMBER = { watchdog: 1 };
   // Page display names that differ from the registry entry (owner, 7 Dec 2026): the three ChatGPT
   // members read شاتي 1..3. The registry itself keeps its own names; only this page overrides them.
-  var BR_LABEL = { "chatgpt-1": "شاتي 1", "chatgpt-2": "شاتي 2", "chatgpt-3": "شاتي 3" };
+  // rem104: the three Claude members read كلاود 1..3, the same way the ChatGPT seats read شاتي 1..3, so a seat's
+  // label and the name it writes inside its own message are the same word. Registry untouched.
+  var BR_LABEL = { "chatgpt-1": "شاتي 1", "chatgpt-2": "شاتي 2", "chatgpt-3": "شاتي 3", "claude-1": "كلاود 1", "claude-2": "كلاود 2", "claude-3": "كلاود 3" };
   function brRoster() {
     var list = [{ id: "owner", name: "المهندس محمد", vendor: "أنا" }, { id: "insta", name: "انستا (القوة 5)", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "موسى ألفا", vendor: "mousa-alpha" }, { id: "musa-b", name: "موسى بيتا", vendor: "Musa Beta" }];
     ((state.registry && state.registry.instances) || []).forEach(function (i) { var wid = BR_ALIAS[i.id] || i.id; if (wid !== "musa" && !list.some(function (x) { return x.id === wid; })) list.push({ id: wid, name: BR_LABEL[wid] || i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
