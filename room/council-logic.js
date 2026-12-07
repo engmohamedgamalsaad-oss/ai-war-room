@@ -9,7 +9,9 @@
   // character starting points (1 = neutral); the device voice decides how audible the difference is.
   var COUNCIL = [
     { id: "claude-1",  name: "كلود",        color: "#d1569a", pitch: 1.0,  rate: 1.0  },
-    { id: "chatgpt-1", name: "شات جي بي تي", color: "#10a37f", pitch: 1.15, rate: 1.05 },
+    { id: "chatgpt-1", name: "شاتي 1",       color: "#10a37f", pitch: 1.15, rate: 1.05 },
+    { id: "chatgpt-2", name: "شاتي 2",       color: "#8aa62a", pitch: 1.2,  rate: 1.08 },
+    { id: "chatgpt-3", name: "شاتي 3",       color: "#1f9a9a", pitch: 1.1,  rate: 1.02 },
     { id: "gemini",    name: "جيميناي",      color: "#4f6fe0", pitch: 0.9,  rate: 0.95 },
     { id: "deepseek",  name: "ديب سيك",     color: "#2d9bb5", pitch: 1.25, rate: 1.1  },
     { id: "codex",     name: "كودكس",       color: "#4a5690", pitch: 0.95, rate: 1.0  },
