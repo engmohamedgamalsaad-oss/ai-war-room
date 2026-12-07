@@ -1029,16 +1029,20 @@
     // rem116: the quote look the engineer asked for (#1331). A reply opens with a full-width block in the
     // asker's own color: their avatar circle, their name and part of the question; the reply text sits under it.
     // The whole block still jumps to and flashes the original comment.
-    var qw = par ? par.author : m.author, qp = brPal(qw);
+    // rem121: the block is coloured and named by the assistant the reply is addressed to (the engineer's
+    // correction), not by whoever wrote the original comment. With no explicit recipient - an open reply or
+    // "all" - it falls back to the author of the original comment.
+    var qw = par ? par.author : m.author;
+    var qto = (m.to && m.to !== "all") ? m.to : qw, qp = brPal(qto);
     var q = rto ? h("div", { class: "brq", role: "button", tabindex: "0", title: "روح للتعليق #" + rto,
       style: "background:" + qp.bg + ";border-color:" + qp.bd + ";color:" + qp.nm + ";--qav:" + qp.av,
       onclick: function (e) { e.stopPropagation(); e.preventDefault(); brJumpTo(rto); },
       onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); brJumpTo(rto); } } }, [
-      h("span", { class: "brqav" }, [brAv(qw, 26)]),
+      h("span", { class: "brqav" }, [brAv(qto, 26)]),
       h("div", { class: "brqmain" }, [
-        h("div", { class: "brqn", text: brName(qw) }),
+        h("div", { class: "brqn", text: brName(qto) }),
         h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
-        h("div", { class: "brql", text: brName(m.author) + " بيرد على #" + rto })
+        h("div", { class: "brql", text: brName(m.author) + " بيرد على " + brName(qto) + " · #" + rto })
       ])
     ]) : null;
     var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(rto ? brStripRto(m.body) : m.body),
