@@ -762,17 +762,21 @@
   // rem103: a room attachment opens for anyone reading the room. The public GET route serves the real name and type.
   function flGetUrl(id) { return L.WRITE_API + "/brainstorm/files/get?id=" + encodeURIComponent(id); }
   function flBox(name, url, isImg, signId, sizeTxt) {
-    // rem111: reverted to the open get route while the signed path is still being verified. The get route
-    // stays open until the signed path is proven from the page, so the owner never loses the button.
-    if (signId) url = flGetUrl(signId);
+    // rem112: a room attachment goes through the signed route with the page's own session, not the open get
+    // route. Nothing is left pending: no key, a refusal, or a hung call all reset the button to a state that
+    // says what happened, so it can never sit on "جاري التجهيز…" forever.
     var img = null, btn = h("button", { class: "btn fldl", type: "button", text: "تحميل" }), box = h("div", { class: "flbox" });
     function withUrl(cb) {
       if (url) return cb(url);
       if (FL_SIGN[signId] && Date.now() - FL_SIGN[signId].t < 240000) return cb(FL_SIGN[signId].u);
-      if (!writeReady()) { toast("التحميل محتاج مفتاح الغرفة — ادخل بمفتاحك الأول"); return; }
+      if (!writeReady()) { btn.disabled = false; btn.textContent = "تحميل"; toast("التحميل محتاج مفتاح الغرفة — ادخل بمفتاحك الأول"); return; }
       brSafeJ("/brainstorm/files/sign", { id: signId }, function (ok, st, j) { if (ok && j && j.url) { FL_SIGN[signId] = { u: j.url, t: Date.now() }; cb(j.url); } else { btn.disabled = false; btn.textContent = "تحميل"; toast("التحميل فشل: " + (st === 403 ? "الملفات للمالك بس" : failWhy(st))); } });
     }
-    btn.addEventListener("click", function (e) { e.stopPropagation(); btn.disabled = true; btn.textContent = "جاري التجهيز…"; withUrl(function (u) { flSave(u, name, btn); }); });
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation(); btn.disabled = true; btn.textContent = "جاري التجهيز…";
+      var settled = false, tm = setTimeout(function () { if (!settled) { settled = true; btn.disabled = false; btn.textContent = "تحميل"; toast("التحميل اتأخر — جرّب تاني"); } }, 15000);
+      withUrl(function (u) { if (settled) return; settled = true; clearTimeout(tm); flSave(u, name, btn); });
+    });
     if (isImg) {
       img = h("img", { class: "flimg", alt: name, loading: "lazy", referrerpolicy: "no-referrer" });
       img.addEventListener("error", function () { img.style.display = "none"; });
@@ -1325,7 +1329,15 @@
         fl.forEach(function (f) {
           box.appendChild(h("div", { class: "bfrow", style: "display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap" }, [
             h("span", { class: "bfname", style: "flex:1 1 140px;max-width:none", text: f.name + " · " + brSize(f.size) }),
-            h("button", { class: "btn", text: "تحميل", onclick: function () { W().open(flGetUrl(f.id), "_blank", "noopener"); } }),
+            h("button", { class: "btn", text: "تحميل", onclick: function (ev) {
+              var b = ev && ev.currentTarget; if (b) { b.disabled = true; b.textContent = "جاري التجهيز…"; }
+              function back() { if (b) { b.disabled = false; b.textContent = "تحميل"; } }
+              var settled = false, tm = setTimeout(function () { if (!settled) { settled = true; back(); toast("التحميل اتأخر — جرّب تاني"); } }, 15000);
+              brSafeJ("/brainstorm/files/sign", { id: f.id }, function (ok, st, j) {
+                if (settled) return; settled = true; clearTimeout(tm); back();
+                if (ok && j && j.url) W().open(j.url, "_blank", "noopener"); else toast("التحميل فشل: " + (st === 403 ? "الملفات للمالك بس" : failWhy(st)));
+              });
+            } }),
             h("button", { class: "btn", text: "حذف", onclick: function () { if (!W().confirm("تحذف " + f.name + "؟")) return; brCall("/brainstorm/files/delete", { id: f.id }).then(function (d) { if (d.status === 200) load(); else toast("ما اتحذفش (" + d.status + ")"); }); } })
           ]));
         });
