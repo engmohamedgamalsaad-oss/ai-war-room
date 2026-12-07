@@ -618,7 +618,8 @@
     box.appendChild(h("button", { class: "breplycancel", "aria-label": "إلغاء الرد", title: "إلغاء الرد", text: "×", onclick: function () { BR.reply = null; brReplyUI(); var t = $("#bin"); if (t) t.focus(); } }));
   }
   function brReply(m) {
-    BR.reply = { id: m.id, author: m.author, quote: String(m.body).replace(/^\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/\s+/g, " ").slice(0, 180) };
+    // rem116: the mention carries the message itself, without the stored reply header or a "ردا على #N" line.
+    BR.reply = { id: m.id, author: m.author, quote: brStripRto(String(m.body).replace(/^\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "")).replace(/\s+/g, " ").trim().slice(0, 180) };
     brReplyUI(); var t = $("#bin"); if (t) t.focus();
   }
   // rem51: voice listen (phase 1). Browser SpeechSynthesis only - no accounts, no cost. Play starts only from
