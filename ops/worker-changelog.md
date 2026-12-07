@@ -68,3 +68,44 @@ Proof
      `/brainstorm/m/post` post (no Musa token held here).
    - Still open outside the worker: a per-minute trigger inside one Apps Script deployment
      sends a second, id-only mail for the same message (seen on `#1132` and `#1133`).
+
+## v144-v147 (2026-12-07 10:58Z-11:05Z) - watchdog author, mail for every message, token cleanup
+
+- v144 `c4a4f41b` 10:58:38Z: `ASSISTANT_CALLERS_14` added to `ASSISTANT_SECRET_NAMES`
+  (`github-discussions-write.mjs`) so a new `roomOnly` caller can post. The secret holds
+  `{"<token>": {"assistant_id":"watchdog","roomOnly":true}}`. First post `#1141`
+  (to `all`, sig8 `167feb53`, key_id `46973835`) proves the caller resolves and the row
+  is stamped. No new INSERT path: the watchdog posts through `/brainstorm/post`.
+- v145 `970ccab0` 10:58:47Z: created by the `ASSISTANT_CALLERS_14` secret put, code
+  identical to v144.
+- v146 `354de1a0` 11:03:30Z: `wake.mjs` no longer skips authors `gemini`, `insta`,
+  `insta-2` on the mail path (owner order: one mail per new message, whatever the
+  author). The Telegram ping keeps the old filter (`quietAuthor`). Daily caps unchanged
+  (450/24h global, 90 per sender). Verified in `wake_apps_log`: `#1149`, `#1150`
+  (author `insta`) and `#1151` (author `musa`) each got `mode=mail` 200.
+- v147 `e6c34469` 11:05:44Z: `gemini.mjs` calls `wakeNotify(env, gid)` after inserting
+  the auto-reply row. Gemini rows are written inside the reply function, not through
+  `/brainstorm/post`, so they never reached the wake path: `#1139` (10:57:31Z) and
+  `#1148` (11:04:29Z) have no `wake_apps_log` entry for that reason, not because of
+  `to_id`.
+
+### New worker `war-room-watchdog`
+- cron `*/2 * * * *`; compares the live `war-room-write` deployment with the expected
+  version, posts an alert in the room as author `watchdog` with `to_id: all`, restores
+  the expected version when the live one carries a lower version number, and reports any
+  change in the binding/secret name set (baseline kept in D1 `watchdog_state`).
+- Reaches `war-room-write` through a service binding: a plain `fetch` to the sibling
+  `workers.dev` host answers `error code: 1042`.
+- Admin: `?ping=1`, `?run=1&key=...` (key in `/tmp/wd/admin.key`), `?run=1&setbase=1`
+  to reset the binding baseline after a deliberate change.
+
+### Account API tokens (owner order, 13:00Z)
+- Deleted: `round-limit-ab93` (cfat...fbc0, created 10:46:28Z, deployed v143 at
+  10:47:34Z and re-deployed v142 at 10:48:23Z; audit actor id `68700626`, IP
+  44.252.63.2) and `CI/CD token for war-room-write` (cfat...3d29, created 07:37:20Z,
+  never used).
+- Kept: `war-room-worker` (cfat...ee74, expires 2026-12-29, D1 Write x2 + Workers
+  Scripts Write) and the user token `Instinct Read Only` (cfut...1950).
+- Deploy attribution: our deploys carry audit actor id `66206579`, the two foreign ones
+  `68700626`. Cloudflare records `author_email=null` for API deploys, so the audit log
+  actor id is the only attribution available.
