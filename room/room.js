@@ -907,7 +907,18 @@
   }
   // rem106: a body that opens with "ردا على #N" is a reply. Presentation only: the stored body keeps that line.
   function brReplyTo(body) { var mm = /^\s*رد(?:ا|ًا|اً)?\s*على\s*#(\d+)/.exec(String(body || "")); return mm ? Number(mm[1]) : 0; }
-  function brStripRto(t) { return String(t || "").replace(/^\s*رد(?:ا|ًا|اً)?\s*على\s*#\d+\s*[—–-]?\s*/, ""); }
+  // rem117: the reply header ("ردًا على #N", diacritics and a trailing colon or dash included) is redundant
+  // inside the quote block, which already says who replies to whom. It is stripped when it opens the text and
+  // when it follows a short opening signature ("أنا موسى بيتا. " / "من insta-3: "); everything else stays.
+  var RTO_RE = /ر[\u064B-\u0652]*د[\u064B-\u0652]*ا?[\u064B-\u0652]*\s*ع[\u064B-\u0652]*ل[\u064B-\u0652]*[ىي][\u064B-\u0652]*\s*#\d+\s*[:—–-]?\s*/;
+  function brStripRto(t) {
+    var s = String(t || "").replace(/^\s*\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/^\s+/, "");
+    var m = RTO_RE.exec(s);
+    if (m && m.index === 0) return s.slice(m[0].length);
+    var p = /^([^\n]{0,40}?[.:،]\s*)/.exec(s);
+    if (p) { var m2 = RTO_RE.exec(s.slice(p[0].length)); if (m2 && m2.index === 0) return p[1] + s.slice(p[0].length + m2[0].length); }
+    return s;
+  }
   // rem113: jump to a message and flash it, widening the drawn window first when the original is older than it.
   function brJumpTo(id) {
     var sel = '[data-mid="' + String(BR.thread) + ":" + id + '"]', tries = 0;
