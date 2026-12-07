@@ -338,6 +338,7 @@
     codex: { bg: "linear-gradient(135deg,#dfe3f1,#eef0f8 60%,#fbf1d6)", bd: "#b4bcd8", nm: "#2f3a6b", av: "#4a5690" },
     grok: { bg: "linear-gradient(135deg,#ffe5d2,#fff1e3 60%,#fbf1d6)", bd: "#f0c8a4", nm: "#b4530c", av: "#e07a2f" },
     "insta-2": { bg: "linear-gradient(135deg,#fff0a6,#fff8d9 60%,#fbf1d6)", bd: "#e6cf6a", nm: "#7a6200", av: "#c9a300" },
+    "insta-quwwa": { bg: "linear-gradient(135deg,#ffd9d9,#ffeded 60%,#fbf1d6)", bd: "#efb4b4", nm: "#c62828", av: "#c62828" },
     insta: { bg: "linear-gradient(135deg,#fde0e0,#fdeeea 60%,#fbf1d6)", bd: "#f0bcbc", nm: "#b3261e", av: "#b3261e" },
     musa: { bg: "linear-gradient(135deg,#e9defb,#f3ecfd 60%,#fbf1d6)", bd: "#d2bff0", nm: "#6d28d9", av: "#7c3aed" },
     owner: { bg: "#f0c878", bd: "#e0b255", nm: "#14264a", av: "#14264a" },
@@ -398,7 +399,7 @@
     if (age < 120) return { k: "away", t: "بعيد (آخر ظهور " + ago(m.lastSeen) + ")" };
     return { k: "out", t: "خارج الخدمة (آخر ظهور " + ago(m.lastSeen) + ")" };
   }
-  var BR_CODE = { owner: "MG", insta: "I5", "insta-2": "I2", musa: "MU", claude: "CL", chatgpt: "GP", gemini: "GE", deepseek: "DS", codex: "CX", grok: "GR" };
+  var BR_CODE = { owner: "MG", insta: "I5", "insta-2": "I2", "insta-quwwa": "IP", musa: "MU", claude: "CL", chatgpt: "GP", gemini: "GE", deepseek: "DS", codex: "CX", grok: "GR" };
   function brCode(id) { var f = String(id), b = f.replace(/-\d+$/, ""), n = (f.match(/-(\d+)$/) || [])[1]; if (BR_CODE[f]) return BR_CODE[f]; var c = BR_CODE[b] || b.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "?"; return c + (n || ""); }
   function brAv(id, z) {
     var st = brStatus(id), code = brCode(id), bg = brPal(id).av;
