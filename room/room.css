@@ -732,7 +732,8 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bmsg.rep .bub{margin-inline-start:26px}
 .bmsg.rep .bub{box-shadow:inset 3px 0 0 rgba(20,38,74,.22)}
 :root[data-theme=dark] .bmsg.rep .bub{box-shadow:inset 3px 0 0 rgba(255,255,255,.28)}
-.bmsg.gcont .brq{display:none}
+/* rem115: every reply carries its own quote and line, so a run of answers no longer drops the repeat quote. */
+.bmsg.gcont .brq{display:block}
 .bmsg.gcont{margin-top:-4px}
 .bmsg.gcont .who::before{content:"↳ ";opacity:.6}
 .brq{background:rgba(20,38,74,.06);border-radius:9px;padding:5px 8px;margin:2px 0 6px;font-size:.86em;line-height:1.45;cursor:pointer;display:block}
