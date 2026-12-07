@@ -757,7 +757,10 @@
     if (/^data:/.test(url)) { viaLink(); return; }
     try { fetch(url, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { var u = URL.createObjectURL(b), a = h("a", { href: u, download: name }); a.style.display = "none"; DOC().body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 4000); back(true); }, function () { viaLink(); }); } catch (e) { viaLink(); }
   }
+  // rem103: a room attachment opens for anyone reading the room. The public GET route serves the real name and type.
+  function flGetUrl(id) { return L.WRITE_API + "/brainstorm/files/get?id=" + encodeURIComponent(id); }
   function flBox(name, url, isImg, signId, sizeTxt) {
+    if (signId) url = flGetUrl(signId);
     var img = null, btn = h("button", { class: "btn fldl", type: "button", text: "تحميل" }), box = h("div", { class: "flbox" });
     function withUrl(cb) {
       if (url) return cb(url);
@@ -1291,7 +1294,7 @@
         fl.forEach(function (f) {
           box.appendChild(h("div", { class: "bfrow", style: "display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap" }, [
             h("span", { class: "bfname", style: "flex:1 1 140px;max-width:none", text: f.name + " · " + brSize(f.size) }),
-            h("button", { class: "btn", text: "تحميل", onclick: function () { brCall("/brainstorm/files/sign", { id: f.id }).then(function (s) { if (s.status === 200 && s.j && s.j.url) W().open(s.j.url, "_blank", "noopener"); else toast("ما اتحملش (" + s.status + ")"); }); } }),
+            h("button", { class: "btn", text: "تحميل", onclick: function () { W().open(flGetUrl(f.id), "_blank", "noopener"); } }),
             h("button", { class: "btn", text: "حذف", onclick: function () { if (!W().confirm("تحذف " + f.name + "؟")) return; brCall("/brainstorm/files/delete", { id: f.id }).then(function (d) { if (d.status === 200) load(); else toast("ما اتحذفش (" + d.status + ")"); }); } })
           ]));
         });
