@@ -762,8 +762,9 @@
   // rem103: a room attachment opens for anyone reading the room. The public GET route serves the real name and type.
   function flGetUrl(id) { return L.WRITE_API + "/brainstorm/files/get?id=" + encodeURIComponent(id); }
   function flBox(name, url, isImg, signId, sizeTxt) {
-    // rem110: a room attachment goes through the signed route with the page's own session, not the open
-    // get route, so the download control keeps working once get requires a key like every other route.
+    // rem111: reverted to the open get route while the signed path is still being verified. The get route
+    // stays open until the signed path is proven from the page, so the owner never loses the button.
+    if (signId) url = flGetUrl(signId);
     var img = null, btn = h("button", { class: "btn fldl", type: "button", text: "تحميل" }), box = h("div", { class: "flbox" });
     function withUrl(cb) {
       if (url) return cb(url);
@@ -1324,7 +1325,7 @@
         fl.forEach(function (f) {
           box.appendChild(h("div", { class: "bfrow", style: "display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap" }, [
             h("span", { class: "bfname", style: "flex:1 1 140px;max-width:none", text: f.name + " · " + brSize(f.size) }),
-            h("button", { class: "btn", text: "تحميل", onclick: function () { brSafeJ("/brainstorm/files/sign", { id: f.id }, function (ok, st, j) { if (ok && j && j.url) W().open(j.url, "_blank", "noopener"); else toast("التحميل فشل: " + failWhy(st)); }); } }),
+            h("button", { class: "btn", text: "تحميل", onclick: function () { W().open(flGetUrl(f.id), "_blank", "noopener"); } }),
             h("button", { class: "btn", text: "حذف", onclick: function () { if (!W().confirm("تحذف " + f.name + "؟")) return; brCall("/brainstorm/files/delete", { id: f.id }).then(function (d) { if (d.status === 200) load(); else toast("ما اتحذفش (" + d.status + ")"); }); } })
           ]));
         });
