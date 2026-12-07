@@ -132,3 +132,25 @@ Proof
   Workers Scripts Write untouched, expiry unchanged 2026-12-29). Verified: token list and
   audit log now answer 200, and a create+delete of a throwaway worker (`perm-check`)
   still succeeds, so write access survived the edit. The token value was not rotated.
+
+## 2026-12-07 (later afternoon)
+
+- v150/v151 `1ff1e21a`: new route `POST /internal/alert` in `index.mjs`. Caller must resolve to the
+  `watchdog` identity from an `ASSISTANT_CALLERS*` map; the route inserts a `brainstorm` row, hides it
+  immediately in `brainstorm_hidden`, then calls `wakeNotify` for that id. The room stays clean and the
+  normal wake mail goes out. v151 fixes v150's 500 (error 1101): it was writing through `env.DB`, which on
+  this worker is the wake-state database; it now builds the room env from `env0.DB2` first.
+- v152 `7b231dcb`: `watchdog` added to `quietAuthor` in `wake.mjs`, so watchdog alerts are mail-only and no
+  longer ping Telegram. Verified with alert `#1165`: `wake_apps_log` has `mode=mail` 200 and no `tg ok=true`.
+- `war-room-watchdog` m8: room posting removed from the code entirely (owner order: alerts must not appear
+  in the room). Alerts go to D1 table `watchdog_alerts` (wake-state) plus a mail attempt.
+- `war-room-watchdog` m9: the mail attempt now goes through `ROOM` -> `/internal/alert`; verified end to end
+  with `?test=1` (`{"ok":true,"mail":"200 id=1164"}`) and a real alert (`#1165`).
+- Existing watchdog rows `#1141` and `#1161` were hidden (rows kept, ids added to `brainstorm_hidden`), so no
+  watchdog row is visible in the room.
+- Admin endpoints on the watchdog: `?run=1&key=..`, `?run=1&dry=1&key=..`, `?test=1&key=..` (sends one real
+  alert through the full path), `?ping=1`.
+- Open item: every room message also produces a second, id-only `[WAKE] room message #N` mail with a
+  Gmail-API style Message-ID (`CAA...@mail.gmail.com`, unlike the Apps Script `autogen-java-...`), 13-20s
+  after the real one. It is not produced by this worker (no `wake_apps_log` row). Investigation handed to
+  the Apps Script owner.
