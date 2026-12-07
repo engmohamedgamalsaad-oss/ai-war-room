@@ -353,10 +353,12 @@
     return fetch(L.WRITE_API + path + "?repo=ai-war-room", { signal: signal, method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
+  // ids that hold a token but are not members: the watchdog may touch presence, it must never show as a person.
+  var BR_HIDDEN_MEMBER = { watchdog: 1 };
   function brRoster() {
     var list = [{ id: "owner", name: "المهندس محمد", vendor: "أنا" }, { id: "insta", name: "انستا (القوة 5)", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "موسى ألفا", vendor: "mousa-alpha" }, { id: "musa-b", name: "موسى بيتا", vendor: "Musa Beta" }];
     ((state.registry && state.registry.instances) || []).forEach(function (i) { var wid = BR_ALIAS[i.id] || i.id; if (wid !== "musa" && !list.some(function (x) { return x.id === wid; })) list.push({ id: wid, name: i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
-    Object.keys(BR.members).forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
+    Object.keys(BR.members).forEach(function (id) { if (BR_HIDDEN_MEMBER[id]) return; if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
     return list;
   }
   function brName(id) { var r = brRoster().filter(function (x) { return x.id === id; })[0]; return r ? r.name : id; }
