@@ -977,6 +977,10 @@
       return true;
     }
     if (go()) return;
+    if (!BR.showInternal) {
+      var tm = BR.msgs.filter(function (x) { return x.id === id; })[0];
+      if (tm && brInternal(tm)) { brIntSet(true); BR.drawn = false; brDraw(); BR.drawn = true; if (go()) return; }
+    }
     if (!BR.showAll) { BR.showAll = true; BR.drawn = false; brDraw(); BR.drawn = true; if (go()) return; }
     var iv = setInterval(function () { if (go() || ++tries > 20) clearInterval(iv); }, 150);
   }
@@ -1053,6 +1057,31 @@
       r.classList.toggle("cont", !!a && a === prev);
       prev = a;
     });
+  }
+  // rem126: the room shows the engineer what concerns him. Everything the assistants say to each other is
+  // internal chatter. It is never deleted and never hidden for good: the default view collapses it behind one
+  // chip that carries the count, and one tap brings it back inline.
+  function brInternal(m) {
+    if (!m || m.author === "owner") return false;
+    if (m.to === "owner" || m.to === "all") return false;
+    if (m.to) return true;                                   // addressed to another assistant only
+    var rto = brReplyTo(m.body);
+    if (rto) { var par = BR.msgs.filter(function (x) { return x.id === rto; })[0]; return !!(par && par.author !== "owner"); }
+    var txt = brNorm(brClean(m.body)), names = brKnown().filter(function (n) { return n !== brName(m.author); });
+    for (var i = 0; i < names.length; i++) {                  // an open message that opens by naming a seat is a hand-off
+      var nm = brNorm(names[i]);
+      if (nm.length >= 4 && txt.indexOf(nm + " ") === 0) return true;
+    }
+    return false;
+  }
+  function brIntPref() { try { return localStorage.getItem("br_internal") === "1"; } catch (e) { return false; } }
+  function brIntSet(v) { BR.showInternal = !!v; try { localStorage.setItem("br_internal", v ? "1" : "0"); } catch (e) {} }
+  function brIntChip(n) {
+    var open = !!BR.showInternal;
+    return h("button", { class: "bintchip" + (open ? " on" : ""), type: "button",
+      "aria-label": (open ? "اخفي الرسائل الداخلية" : "اعرض الرسائل الداخلية، عددها " + n),
+      onclick: function (e) { e.stopPropagation(); brIntSet(!BR.showInternal); brDraw(); brToBottom(); toast(open ? "الرسائل الداخلية اتخفت تاني" : "الرسائل الداخلية ظاهرة دلوقتي"); } },
+      [h("span", { class: "bintdot", "aria-hidden": "true" }), h("span", { text: "داخلي \u00b7 " + n }), h("span", { class: "bintact", text: open ? "اخفي" : "اعرض" })]);
   }
   function brRow(m) {
     var mine = m.author === BR.me;
@@ -1205,7 +1234,19 @@
     var emp = box.querySelector(".empty"); if (emp && list.length) emp.remove();
     if (!BR.msgs.some(function (m) { return !isHid(m); }) && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
     var firstPend = box.querySelector(".pend");
-    list.forEach(function (m) { var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r); });
+    if (BR.showInternal === undefined) BR.showInternal = brIntPref();
+    var intN = list.filter(brInternal).length, chipShown = false;
+    function chipAt() {
+      var c = brIntChip(intN);
+      if (firstPend) box.insertBefore(c, firstPend); else box.appendChild(c);
+      chipShown = true;
+    }
+    list.forEach(function (m) {
+      var internal = brInternal(m);
+      if (internal && !chipShown) chipAt();
+      if (internal && !BR.showInternal) return;
+      var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r);
+    });
     brThreadUI(box);
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.some(function (m) { return !isHid(m); })) brNewBtn(true);

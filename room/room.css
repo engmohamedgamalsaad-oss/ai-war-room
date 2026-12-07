@@ -807,3 +807,12 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bms .bmsg{margin-inline:0!important;margin-bottom:3px!important}
 .bms .bmsg.them{margin-inline-end:auto!important}
 .bms .bmsg.me{margin-inline-start:auto!important}
+
+/* ===== rem126: the internal set collapses behind one quiet chip, with an honest count. Nothing is deleted. ===== */
+.bms .bintchip{display:flex;align-items:center;gap:7px;align-self:center;margin:6px auto 8px!important;padding:5px 12px;border:1px dashed rgba(20,38,74,.28);border-radius:99px;background:rgba(20,38,74,.04);color:var(--mut);font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.5}
+.bms .bintchip:hover{background:rgba(20,38,74,.08)}
+.bms .bintchip .bintdot{width:7px;height:7px;border-radius:99px;background:#b8893a;flex:0 0 auto}
+.bms .bintchip .bintact{opacity:.7;font-weight:400;text-decoration:underline}
+.bms .bintchip.on{border-style:solid;background:rgba(184,137,58,.12);border-color:rgba(184,137,58,.5);color:#7a5a1f}
+:root[data-theme=dark] .bms .bintchip{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#c9d3e6}
+:root[data-theme=dark] .bms .bintchip.on{background:rgba(240,200,120,.16);border-color:rgba(240,200,120,.5);color:#f0c878}
