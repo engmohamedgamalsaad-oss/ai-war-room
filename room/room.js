@@ -927,19 +927,21 @@
   // finger, and past the threshold it becomes the composer's mention with the text written underneath it.
   // Vertical scrolling is untouched: a mostly-vertical drag cancels the gesture.
   function brSwipe(row, m) {
-    var x0 = 0, y0 = 0, dx = 0, on = false, moved = false, fired = false, lastSw = 0;
+    var x0 = 0, y0 = 0, dx = 0, on = false, moved = false, fired = false, lastSw = 0, cap = false;
     function reset() { row.classList.remove("sw", "swgo"); row.style.transform = ""; }
     function down(e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.target && e.target.closest && e.target.closest("button,a,input,textarea")) return;
-      on = true; moved = false; dx = 0; x0 = e.clientX; y0 = e.clientY; row.classList.add("sw");
-      try { row.setPointerCapture(e.pointerId); } catch (er) {}
+      on = true; moved = false; dx = 0; cap = false; x0 = e.clientX; y0 = e.clientY; row.classList.add("sw");
     }
     function move(e) {
       if (!on) return;
       var d = e.clientX - x0, dy = e.clientY - y0;
       if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(d)) { on = false; reset(); dx = 0; return; }
       if (d > 0) d = 0;
+      // capture only once the drag is really horizontal: capturing on every touch would retarget the
+      // click and stop a plain tap from opening the message.
+      if (!cap && d < -8) { cap = true; try { row.setPointerCapture(e.pointerId); } catch (er) {} }
       if (d < -10) moved = true;
       dx = d < -110 ? -110 : d;
       row.style.transform = dx ? "translateX(" + dx + "px)" : "";
