@@ -1235,18 +1235,14 @@
     if (!BR.msgs.some(function (m) { return !isHid(m); }) && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
     var firstPend = box.querySelector(".pend");
     if (BR.showInternal === undefined) BR.showInternal = brIntPref();
-    var intN = list.filter(brInternal).length, chipShown = false;
-    function chipAt() {
-      var c = brIntChip(intN);
-      if (firstPend) box.insertBefore(c, firstPend); else box.appendChild(c);
-      chipShown = true;
-    }
+    var intN = list.filter(brInternal).length;
     list.forEach(function (m) {
-      var internal = brInternal(m);
-      if (internal && !chipShown) chipAt();
-      if (internal && !BR.showInternal) return;
+      if (!BR.showInternal && brInternal(m)) return;
       var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r);
     });
+    // rem127: the chip sits at the end of the flow, where he is reading, so the hidden state is visible at a
+    // glance instead of scrolling away with the first internal message.
+    if (intN) { var c = brIntChip(intN); if (firstPend) box.insertBefore(c, firstPend); else box.appendChild(c); }
     brThreadUI(box);
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.some(function (m) { return !isHid(m); })) brNewBtn(true);
