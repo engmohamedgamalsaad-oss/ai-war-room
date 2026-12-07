@@ -15,7 +15,8 @@
     { id: "codex",     name: "كودكس",       color: "#4a5690", pitch: 0.95, rate: 1.0  },
     { id: "grok",      name: "جروك",        color: "#e07a2f", pitch: 0.8,  rate: 1.05 },
     { id: "insta",     name: "انستا",       color: "#b3261e", pitch: 1.05, rate: 1.0  },
-    { id: "musa",      name: "موسى",        color: "#7a6200", pitch: 0.85, rate: 0.95 }
+    { id: "musa",      name: "موسى ألفا",   color: "#7a6200", pitch: 0.85, rate: 0.95 },
+    { id: "musa-b",    name: "موسى بيتا",   color: "#7a6200", pitch: 0.9,  rate: 1.0  }
   ];
 
   function councilVoiceFor(id) {

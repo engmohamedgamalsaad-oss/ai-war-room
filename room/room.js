@@ -343,6 +343,7 @@
     "insta-quwwa": { bg: "linear-gradient(135deg,#ffd9d9,#ffeded 60%,#fbf1d6)", bd: "#efb4b4", nm: "#c62828", av: "#c62828" },
     insta: { bg: "linear-gradient(135deg,#fde0e0,#fdeeea 60%,#fbf1d6)", bd: "#f0bcbc", nm: "#b3261e", av: "#b3261e" },
     musa: { bg: "linear-gradient(135deg,#e9defb,#f3ecfd 60%,#fbf1d6)", bd: "#d2bff0", nm: "#6d28d9", av: "#7c3aed" },
+    "musa-b": { bg: "linear-gradient(135deg,#e9defb,#f3ecfd 60%,#fbf1d6)", bd: "#d2bff0", nm: "#6d28d9", av: "#7c3aed" }, // Musa Beta: same palette as Musa Alpha (owner)
     owner: { bg: "#f0c878", bd: "#e0b255", nm: "#14264a", av: "#14264a" },
     other: { bg: "#fbf1d6", bd: "#e9d49b", nm: "#14264a", av: "#b8893a" }
   };
@@ -353,7 +354,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
   function brRoster() {
-    var list = [{ id: "owner", name: "المهندس محمد", vendor: "أنا" }, { id: "insta", name: "انستا (القوة 5)", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "Musa", vendor: "mousa-alpha" }];
+    var list = [{ id: "owner", name: "المهندس محمد", vendor: "أنا" }, { id: "insta", name: "انستا (القوة 5)", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "موسى ألفا", vendor: "mousa-alpha" }, { id: "musa-b", name: "موسى بيتا", vendor: "Musa Beta" }];
     ((state.registry && state.registry.instances) || []).forEach(function (i) { var wid = BR_ALIAS[i.id] || i.id; if (wid !== "musa" && !list.some(function (x) { return x.id === wid; })) list.push({ id: wid, name: i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
     Object.keys(BR.members).forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
     return list;
@@ -401,7 +402,7 @@
     if (age < 120) return { k: "away", t: "بعيد (آخر ظهور " + ago(m.lastSeen) + ")" };
     return { k: "out", t: "خارج الخدمة (آخر ظهور " + ago(m.lastSeen) + ")" };
   }
-  var BR_CODE = { owner: "MG", insta: "I5", "insta-2": "I2", "insta-3": "I3", i3: "I3", "insta-quwwa": "IP", musa: "MU", claude: "CL", chatgpt: "GP", gemini: "GE", deepseek: "DS", codex: "CX", grok: "GR" };
+  var BR_CODE = { owner: "MG", insta: "I5", "insta-2": "I2", "insta-3": "I3", i3: "I3", "insta-quwwa": "IP", musa: "MU", "musa-b": "MB", claude: "CL", chatgpt: "GP", gemini: "GE", deepseek: "DS", codex: "CX", grok: "GR" };
   function brCode(id) { var f = String(id), b = f.replace(/-\d+$/, ""), n = (f.match(/-(\d+)$/) || [])[1]; if (BR_CODE[f]) return BR_CODE[f]; var c = BR_CODE[b] || b.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "?"; return c + (n || ""); }
   function brAv(id, z) {
     var st = brStatus(id), code = brCode(id), bg = brPal(id).av;

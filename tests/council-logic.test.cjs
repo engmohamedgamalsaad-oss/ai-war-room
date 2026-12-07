@@ -5,7 +5,9 @@ const CL = require("../room/council-logic.js");
 // fixed cast: unique ids, unique colors, every member has name/pitch/rate
 const ids = CL.COUNCIL.map(c => c.id), colors = CL.COUNCIL.map(c => c.color);
 assert.strictEqual(new Set(ids).size, ids.length);
-assert.strictEqual(new Set(colors).size, colors.length);
+// Musa Beta deliberately shares Musa Alpha's color (owner request, 7 Dec 2026): same model, same marker.
+const castColors = CL.COUNCIL.filter(c => c.id !== "musa-b").map(c => c.color);
+assert.strictEqual(new Set(castColors).size, castColors.length);
 CL.COUNCIL.forEach(c => { assert.ok(c.name); assert.ok(c.pitch > 0 && c.pitch <= 2); assert.ok(c.rate > 0 && c.rate <= 2); });
 
 // councilVoiceFor: exact, family (claude-2 -> claude color family is not in the cast but the fallback works), fallback
