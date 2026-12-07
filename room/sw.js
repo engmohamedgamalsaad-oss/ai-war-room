@@ -1,7 +1,7 @@
 /* War Room service worker: caches the app shell only (html, css, js, icons) so the installed app opens fast.
    It never intercepts cross-origin traffic - the Worker API (war-room-write.workers.dev), GitHub and fonts bypass it entirely -
    and never caches POSTs, so live messages and polling always come from the network. */
-var CACHE = "room-shell-rem134";
+var CACHE = "room-shell-rem135";
 var SHELL = [
   "index.html", "room.css", "room.js", "room-logic.js", "tts-net.js", "drawer.js", "voice-check.html", "council.html", "council-logic.js", "namaa-logic.js", "council-open.js",
   "icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png",

@@ -1259,9 +1259,7 @@
     var emp = box.querySelector(".empty"); if (emp && list.length) emp.remove();
     if (!BR.msgs.some(function (m) { return !isHid(m); }) && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
     var firstPend = box.querySelector(".pend");
-    // TEMP rem132: live summon test - the owner is watching and needs every assistant reply on screen without a tap.
-    // Temporary: this line goes back to brIntPref() (and the stored preference decides again) when the test ends.
-    if (BR.showInternal === undefined) BR.showInternal = true;
+    if (BR.showInternal === undefined) BR.showInternal = brIntPref();
     var intN = list.filter(function (m) { return !brMuted(m) && brInternal(m); }).length;
     list.forEach(function (m) {
       var internal = brInternal(m), r = brRow(m);
