@@ -738,14 +738,14 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bmsg.rep{display:block}
 .bmsg.rep .brow{display:flex;gap:8px;align-items:flex-end;justify-content:flex-start}
 .bmsg.rep .bub{margin-inline-start:0;box-shadow:none;max-height:14em}
-.brq{display:flex;gap:8px;align-items:flex-start;box-sizing:border-box;width:100%;margin:0 0 6px;padding:7px 10px;border:1px solid rgba(20,38,74,.18);border-inline-start:4px solid var(--qav,#b8893a);border-radius:12px;line-height:1.45;font-size:.86em;cursor:pointer;text-align:start}
+.brq{display:flex;gap:8px;align-items:flex-start;box-sizing:border-box;width:100%;margin:0 0 6px;padding:7px 10px;border:1px solid rgba(20,38,74,.18);border-inline-start:4px solid var(--qav,#b8893a);border-radius:12px;line-height:1.45;font-size:.86em;cursor:pointer;text-align:start;overflow:hidden}
 .brq:active{filter:brightness(.97)}
 .brqav{flex:0 0 auto;line-height:0}
 .brqav .sdot{display:none}
-.brqmain{min-width:0;flex:1 1 auto}
+.brqmain{min-width:0;flex:1 1 auto;display:flex;flex-direction:column}
 .brqn{font-weight:700;font-size:13px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brqt{opacity:.85;white-space:normal;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.brql{opacity:.7;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92em}
+.brqt{opacity:.85;white-space:normal;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.brql{opacity:.7;margin-top:auto;padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92em}
 /* rem116: the mention the composer carries (after a left swipe): the same block, above the box he types in. */
 .breply .brq{flex:1 1 auto;margin:0;cursor:default}
 .breply .brq:active{filter:none}

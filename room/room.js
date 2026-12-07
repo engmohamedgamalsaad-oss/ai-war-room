@@ -1003,6 +1003,24 @@
     // a tap that ends a swipe must not also open the reader; a tap on its own always does.
     row.addEventListener("click", function (e) { if (Date.now() - SW.lastSw < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
+  // rem120: a reply reads as two halves. The original comment on top - its author's colour, circle and name -
+  // takes about half the message, and the reply keeps its own height underneath, so a long quote is clipped
+  // instead of squeezing the answer out. Heights are measured at draw time, never fixed in CSS.
+  function brHalves() {
+    var rows = DOC().querySelectorAll(".bmsg.rep");
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i], q = null, kids = row.children;
+      for (var k = 0; k < kids.length; k++) { if (kids[k].classList && kids[k].classList.contains("brq")) { q = kids[k]; break; } }
+      if (!q) continue;
+      var bub = row.querySelector(".bub");
+      var replyH = bub ? bub.getBoundingClientRect().height : 0;
+      q.style.height = "";
+      var h2 = Math.round(replyH);
+      if (!h2 || h2 < 56) h2 = 56;
+      if (h2 > 240) h2 = 240;
+      q.style.height = h2 + "px";
+    }
+  }
   function brRow(m) {
     var mine = m.author === BR.me;
     var rto = brReplyTo(m.body), par = rto ? (BR.msgs.filter(function (x) { return x.id === rto; })[0] || null) : null;
@@ -1154,7 +1172,7 @@
     brThreadUI(box);
     if (!BR.drawn || !fresh) BR.pend.forEach(function (p) { box.appendChild(p.el); });
     if (stick) { brToBottom(); brNewBtn(false); } else if (fresh && fresh.some(function (m) { return !isHid(m); })) brNewBtn(true);
-    brSysUI(); brOlderUI();
+    brSysUI(); brOlderUI(); brHalves();
     if (VPIP.on) vpipRender();
   }
   // Floating "jump to last message" arrow: shown only when the chat is scrolled away from the bottom, sits just above the composer, centred on the chat column.
