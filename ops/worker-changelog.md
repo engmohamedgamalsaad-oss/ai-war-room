@@ -154,3 +154,29 @@ Proof
   Gmail-API style Message-ID (`CAA...@mail.gmail.com`, unlike the Apps Script `autogen-java-...`), 13-20s
   after the real one. It is not produced by this worker (no `wake_apps_log` row). Investigation handed to
   the Apps Script owner.
+
+## 2026-12-07 (evening)
+
+- v153 `173e5b7c` is the **owner's own deploy** (annotation: "files.mjs: assistant caller keys may use
+  /brainstorm/files/*, uploader attribution kept"), live 100%, deployment `5073029a` created
+  2026-12-07T11:43:30Z from a dashboard session. Accepted as the known-good baseline on the owner's word:
+  watchdog `EXPECTED_VERSION = 173e5b7c-f17c-47d2-9087-74ef75f7d3a4`, `EXPECTED_NUMBER = 153`. The
+  deployment itself was not touched and nothing was rolled back.
+- `war-room-watchdog` m10: **no room write at all.** The `/internal/alert` call and the `?probe=1` endpoint are
+  gone; the alert path is now `watchdog_alerts` row (wake-state D1) + one direct Apps Script mail call with a
+  synthetic id (`900000 + alert row id`). Verified with `?test=1`: room `brainstorm` count 928 -> 928, max id
+  unchanged, D1 row 8, `mail 200 id=900008`, mail landed in saad4 and saad5 at 11:52:56Z. No Telegram (the
+  author is in `quietAuthor`).
+- Why hiding was not enough: `/brainstorm/list` builds its hidden filter as
+  `isOwner ? "" : "AND b.id NOT IN (SELECT id FROM brainstorm_hidden)"`, so the owner's own view has always
+  shown hidden rows. `#1171` was already in `brainstorm_hidden` when he saw it. All eight watchdog rows
+  (`#1141 #1161 #1163 #1164 #1165 #1168 #1169 #1171`) were therefore **deleted** from `brainstorm` (and their
+  `brainstorm_hidden` markers); alert history stays in `watchdog_alerts`. Room: 920 rows, max id `#1170`.
+- Known limit of the mail-only path: the Apps Script fixes the subject to `[WAKE] room message #N` (a `subject`
+  param is ignored) and Cloudflare has no zone here for Email Routing, so an alert mail still looks like a room
+  message to a mailbox reader. Alerts use ids `>= 900000`; readers should ignore anything not present in
+  `brainstorm`.
+- Room page: `room/room.js` roster `musa` renamed to `موسى ألفا`, `musa-b` added as `موسى بيتا` with the same
+  palette entry and avatar code `MB`; `room/council-logic.js` cast renamed and extended the same way (same
+  `#7a6200`). Shell cache bumped `rem97` -> `rem98` (`index.html`, `sw.js`). Verified live: strip shows both
+  labels, both avatar circles `#7c3aed`, every other member's colour unchanged.
