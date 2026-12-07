@@ -971,6 +971,7 @@
     function go() {
       var el = document.querySelector(sel);
       if (!el) return false;
+      if (el.getAttribute("data-muted")) return false; // rem131: a muted message is never shown, so nothing to jump to
       el.scrollIntoView({ block: "center", behavior: "smooth" });
       el.classList.add("favflash");
       setTimeout(function () { el.classList.remove("favflash"); }, 2600);
@@ -1087,6 +1088,13 @@
     }
     return false;
   }
+  // rem131: one message the owner does not want on his page at all. #1379 opens with a reply reference line and
+  // ends with a signature, against the page rules, and the room cannot delete it. It is not the internal set: it
+  // never shows, not even with the internal set expanded, and it does not count in the chip. The row is still
+  // rendered with its stored text, so the record stays readable on the page, and #1380 carries the same content
+  // clean. Keep this list to ids the owner names; nothing else is muted.
+  var BR_MUTE = { 1379: 1 };
+  function brMuted(m) { return !!(m && BR_MUTE[m.id]); }
   function brIntPref() { try { return localStorage.getItem("br_internal") === "1"; } catch (e) { return false; } }
   function brIntSet(v) { BR.showInternal = !!v; try { localStorage.setItem("br_internal", v ? "1" : "0"); } catch (e) {} }
   function brIntChip(n) {
@@ -1252,9 +1260,10 @@
     if (!BR.msgs.some(function (m) { return !isHid(m); }) && !BR.pend.length) { if (!box.querySelector(".empty")) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." })); }
     var firstPend = box.querySelector(".pend");
     if (BR.showInternal === undefined) BR.showInternal = brIntPref();
-    var intN = list.filter(brInternal).length;
+    var intN = list.filter(function (m) { return !brMuted(m) && brInternal(m); }).length;
     list.forEach(function (m) {
       var internal = brInternal(m), r = brRow(m);
+      if (brMuted(m)) { r.setAttribute("data-muted", String(m.id)); r.hidden = true; r.classList.add("bint"); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r); return; }
       // rem129: an internal message is always rendered. When the filter is on it is hidden in place - still in
       // the document with its author, id and text - so another agent reading the page keeps the full record.
       if (internal) { r.setAttribute("data-internal", "1"); if (!BR.showInternal) { r.hidden = true; r.classList.add("bint"); } }
