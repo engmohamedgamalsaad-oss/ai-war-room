@@ -927,7 +927,7 @@
   // finger, and past the threshold it becomes the composer's mention with the text written underneath it.
   // Vertical scrolling is untouched: a mostly-vertical drag cancels the gesture.
   function brSwipe(row, m) {
-    var x0 = 0, y0 = 0, dx = 0, on = false, moved = false, fired = false;
+    var x0 = 0, y0 = 0, dx = 0, on = false, moved = false, fired = false, lastSw = 0;
     function reset() { row.classList.remove("sw", "swgo"); row.style.transform = ""; }
     function down(e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -949,6 +949,7 @@
       if (!on) return; on = false;
       var fire = dx <= -64;
       reset();
+      if (moved || fire) lastSw = Date.now();
       if (fire) {
         fired = true; setTimeout(function () { fired = false; }, 700);
         try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
@@ -960,7 +961,8 @@
     row.addEventListener("pointermove", move, { passive: true });
     row.addEventListener("pointerup", up, { passive: true });
     row.addEventListener("pointercancel", up, { passive: true });
-    row.addEventListener("click", function (e) { if (fired || moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    // a tap that ends a swipe must not also open the reader; a tap on its own always does.
+    row.addEventListener("click", function (e) { if (fired || Date.now() - lastSw < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function brRow(m) {
     var mine = m.author === BR.me;
