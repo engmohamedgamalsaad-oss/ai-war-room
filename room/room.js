@@ -897,12 +897,31 @@
   // rem106: a body that opens with "ردا على #N" is a reply. Presentation only: the stored body keeps that line.
   function brReplyTo(body) { var mm = /^\s*رد(?:ا|ًا|اً)?\s*على\s*#(\d+)/.exec(String(body || "")); return mm ? Number(mm[1]) : 0; }
   function brStripRto(t) { return String(t || "").replace(/^\s*رد(?:ا|ًا|اً)?\s*على\s*#\d+\s*[—–-]?\s*/, ""); }
+  // rem113: jump to a message and flash it, widening the drawn window first when the original is older than it.
+  function brJumpTo(id) {
+    var sel = '[data-mid="' + String(BR.thread) + ":" + id + '"]', tries = 0;
+    function go() {
+      var el = document.querySelector(sel);
+      if (!el) return false;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.classList.add("favflash");
+      setTimeout(function () { el.classList.remove("favflash"); }, 2600);
+      return true;
+    }
+    if (go()) return;
+    if (!BR.showAll) { BR.showAll = true; BR.drawn = false; brDraw(); BR.drawn = true; if (go()) return; }
+    var iv = setInterval(function () { if (go() || ++tries > 20) clearInterval(iv); }, 150);
+  }
   function brRow(m) {
     var mine = m.author === BR.me;
     var rto = brReplyTo(m.body), par = rto ? (BR.msgs.filter(function (x) { return x.id === rto; })[0] || null) : null;
-    var q = rto ? h("div", { class: "brq" }, [
-      h("div", { class: "brqh" }, [h("span", { class: "brqa", text: par ? brName(par.author) : "الرسالة الأصلية" }), h("span", { class: "brqi", text: " #" + rto })]),
-      h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").slice(0, 90) : "مش محمّلة في الصفحة" })
+    // rem113: the reply shows the text of the comment it answers in a quote block, a line under it saying who
+    // replies to which comment, and the whole block is a link that jumps to and flashes the original.
+    var q = rto ? h("div", { class: "brq", role: "button", tabindex: "0", title: "روح للتعليق #" + rto,
+      onclick: function (e) { e.stopPropagation(); e.preventDefault(); brJumpTo(rto); },
+      onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); brJumpTo(rto); } } }, [
+      h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
+      h("div", { class: "brql", text: brName(m.author) + " بيرد على #" + rto + (par ? " — " + brName(par.author) : "") })
     ]) : null;
     var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(m.body),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),

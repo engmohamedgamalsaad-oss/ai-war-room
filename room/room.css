@@ -735,12 +735,14 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bmsg.gcont .brq{display:none}
 .bmsg.gcont{margin-top:-4px}
 .bmsg.gcont .who::before{content:"↳ ";opacity:.6}
-.brq{background:rgba(20,38,74,.06);border-radius:9px;padding:5px 8px;margin:2px 0 6px;font-size:.86em;line-height:1.45;max-height:4.6em;overflow:hidden}
+.brq{background:rgba(20,38,74,.06);border-radius:9px;padding:5px 8px;margin:2px 0 6px;font-size:.86em;line-height:1.45;cursor:pointer;display:block}
 :root[data-theme=dark] .brq{background:rgba(255,255,255,.10)}
 .bmsg.me .brq{background:rgba(255,255,255,.14)}
 :root[data-theme=dark] .bmsg.me .brq{background:rgba(20,38,74,.12)}
 .brqh{font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brqi{font-weight:400;opacity:.7}
-.brqt{opacity:.8;white-space:normal;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-@media (max-width:520px){.bmsg.rep .bub{margin-inline-start:14px}.brqt{-webkit-line-clamp:1}}
+.brqt{opacity:.8;white-space:normal;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.brql{opacity:.72;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95em}
+.brq:active{background:rgba(20,38,74,.12)}
+@media (max-width:520px){.bmsg.rep .bub{margin-inline-start:14px}.brqt{-webkit-line-clamp:3}.brq{padding:4px 7px}}
 
