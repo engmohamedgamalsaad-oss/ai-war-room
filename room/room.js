@@ -1053,6 +1053,7 @@
     var rows = Array.prototype.filter.call(box.children, function (x) { return x.classList && x.classList.contains("bmsg"); });
     var prev = null;
     rows.forEach(function (r) {
+      if (r.hidden) return;
       var a = r.getAttribute("data-author");
       r.classList.toggle("cont", !!a && a === prev);
       prev = a;
@@ -1128,6 +1129,9 @@
     var row = h("div", { class: "bmsg " + (mine ? "me" : "them") + (rto ? " rep" : "") }, [mine ? null : h("span", { class: "bavwrap" }, [brAv(m.author, 30)]), bub]);
     row.setAttribute("data-author", m.author);
     row.setAttribute("data-mid", favKey(m)); row.setAttribute("data-rto", String(rto));
+    // rem129: the stored text stays on the row, so the display cleanup changes what is shown, never what the page
+    // carries. Capped so an embedded image does not bloat the document.
+    try { if (String(m.body || "").length <= 4000) row.setAttribute("data-raw", String(m.body || "")); } catch (e) {}
     // rem116: swiping an assistant's message to the left turns it into a mention in the composer (#1331).
     if (m.author !== "owner") brSwipe(row, m);
     return row;
@@ -1228,6 +1232,7 @@
     var rows = Array.prototype.filter.call(box.children, function (x) { return x.classList && x.classList.contains("bmsg"); });
     var prev = 0;
     rows.forEach(function (r) {
+      if (r.hidden) return;
       var rto = Number(r.getAttribute("data-rto") || 0);
       r.classList.remove("gfirst", "gcont");
       if (rto) r.classList.add(rto === prev ? "gcont" : "gfirst");
@@ -1245,8 +1250,11 @@
     if (BR.showInternal === undefined) BR.showInternal = brIntPref();
     var intN = list.filter(brInternal).length;
     list.forEach(function (m) {
-      if (!BR.showInternal && brInternal(m)) return;
-      var r = brRow(m); if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r);
+      var internal = brInternal(m), r = brRow(m);
+      // rem129: an internal message is always rendered. When the filter is on it is hidden in place - still in
+      // the document with its author, id and text - so another agent reading the page keeps the full record.
+      if (internal) { r.setAttribute("data-internal", "1"); if (!BR.showInternal) { r.hidden = true; r.classList.add("bint"); } }
+      if (firstPend) box.insertBefore(r, firstPend); else box.appendChild(r);
     });
     // rem127: the chip sits at the end of the flow, where he is reading, so the hidden state is visible at a
     // glance instead of scrolling away with the first internal message.
