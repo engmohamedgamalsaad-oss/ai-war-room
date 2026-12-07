@@ -604,7 +604,17 @@
   function brReplyUI() {
     var box = $("#breply"); if (!box) return; box.textContent = ""; box.hidden = !BR.reply;
     if (!BR.reply) return;
-    box.appendChild(h("div", { class: "breplytext", text: "رد على " + brName(BR.reply.author) + " · #" + BR.reply.id + "\n" + BR.reply.quote }));
+    // rem116: the reply bar is the mention itself - the asker's color, avatar, name and part of the question -
+    // and the engineer's text is written underneath it, in the box below.
+    var pal = brPal(BR.reply.author);
+    box.appendChild(h("div", { class: "brq mn", style: "background:" + pal.bg + ";border-color:" + pal.bd + ";color:" + pal.nm + ";--qav:" + pal.av }, [
+      h("span", { class: "brqav" }, [brAv(BR.reply.author, 26)]),
+      h("div", { class: "brqmain" }, [
+        h("div", { class: "brqn", text: brName(BR.reply.author) }),
+        h("div", { class: "brqt", text: BR.reply.quote }),
+        h("div", { class: "brql", text: "منشن #" + BR.reply.id + " · اكتب تحت الاقتباس" })
+      ])
+    ]));
     box.appendChild(h("button", { class: "breplycancel", "aria-label": "إلغاء الرد", title: "إلغاء الرد", text: "×", onclick: function () { BR.reply = null; brReplyUI(); var t = $("#bin"); if (t) t.focus(); } }));
   }
   function brReply(m) {
@@ -912,16 +922,64 @@
     if (!BR.showAll) { BR.showAll = true; BR.drawn = false; brDraw(); BR.drawn = true; if (go()) return; }
     var iv = setInterval(function () { if (go() || ++tries > 20) clearInterval(iv); }, 150);
   }
+  // rem116: swiping an assistant's message to the left turns it into a mention (#1331). The row follows the
+  // finger, and past the threshold it becomes the composer's mention with the text written underneath it.
+  // Vertical scrolling is untouched: a mostly-vertical drag cancels the gesture.
+  function brSwipe(row, m) {
+    var x0 = 0, y0 = 0, dx = 0, on = false, moved = false, fired = false;
+    function reset() { row.classList.remove("sw", "swgo"); row.style.transform = ""; }
+    function down(e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest("button,a,input,textarea")) return;
+      on = true; moved = false; dx = 0; x0 = e.clientX; y0 = e.clientY; row.classList.add("sw");
+      try { row.setPointerCapture(e.pointerId); } catch (er) {}
+    }
+    function move(e) {
+      if (!on) return;
+      var d = e.clientX - x0, dy = e.clientY - y0;
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(d)) { on = false; reset(); dx = 0; return; }
+      if (d > 0) d = 0;
+      if (d < -10) moved = true;
+      dx = d < -110 ? -110 : d;
+      row.style.transform = dx ? "translateX(" + dx + "px)" : "";
+      row.classList.toggle("swgo", dx <= -64);
+    }
+    function up() {
+      if (!on) return; on = false;
+      var fire = dx <= -64;
+      reset();
+      if (fire) {
+        fired = true; setTimeout(function () { fired = false; }, 700);
+        try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
+        brReply(m); toast("بقيت منشن — اكتب تحت الاقتباس وابعت");
+      }
+      dx = 0;
+    }
+    row.addEventListener("pointerdown", down, { passive: true });
+    row.addEventListener("pointermove", move, { passive: true });
+    row.addEventListener("pointerup", up, { passive: true });
+    row.addEventListener("pointercancel", up, { passive: true });
+    row.addEventListener("click", function (e) { if (fired || moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  }
   function brRow(m) {
     var mine = m.author === BR.me;
     var rto = brReplyTo(m.body), par = rto ? (BR.msgs.filter(function (x) { return x.id === rto; })[0] || null) : null;
     // rem113: the reply shows the text of the comment it answers in a quote block, a line under it saying who
     // replies to which comment, and the whole block is a link that jumps to and flashes the original.
+    // rem116: the quote look the engineer asked for (#1331). A reply opens with a full-width block in the
+    // asker's own color: their avatar circle, their name and part of the question; the reply text sits under it.
+    // The whole block still jumps to and flashes the original comment.
+    var qw = par ? par.author : m.author, qp = brPal(qw);
     var q = rto ? h("div", { class: "brq", role: "button", tabindex: "0", title: "روح للتعليق #" + rto,
+      style: "background:" + qp.bg + ";border-color:" + qp.bd + ";color:" + qp.nm + ";--qav:" + qp.av,
       onclick: function (e) { e.stopPropagation(); e.preventDefault(); brJumpTo(rto); },
       onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); brJumpTo(rto); } } }, [
-      h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
-      h("div", { class: "brql", text: brName(m.author) + " بيرد على #" + rto + (par ? " — " + brName(par.author) : "") })
+      h("span", { class: "brqav" }, [brAv(qw, 26)]),
+      h("div", { class: "brqmain" }, [
+        h("div", { class: "brqn", text: brName(qw) }),
+        h("div", { class: "brqt", text: par ? brStripRto(par.body).replace(/\s+/g, " ").trim() : "التعليق الأصلي مش محمّل في الصفحة" }),
+        h("div", { class: "brql", text: brName(m.author) + " بيرد على #" + rto })
+      ])
     ]) : null;
     var bub = h("div", { class: "bub" + (rto ? " rep" : ""), style: (mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd + ";") + (m.author !== "owner" ? "--speaker-color:" + brPal(m.author).av : ""), onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [h("div", { class: "who", style: "color:" + brColor(m.author) }, [brName(m.author), mine ? h("span", { class: "wme", text: " · أنت" }) : null]), q, brBody(rto ? brStripRto(m.body) : m.body),
       h("div", { class: "bm2" }, [h("span", { class: "bid", text: "#" + m.id }), m.to ? h("span", { class: "bto-chip", text: brToLabel(m.to) }) : null, h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
@@ -930,7 +988,12 @@
         h("button", { class: "btts", type: "button", "data-mid": String(m.id), "aria-pressed": "false", "aria-label": "اسمع الرسالة رقم " + m.id, title: "اسمع", text: "🔊", onclick: function () { ttsToggle(m); } })]),
       h("div", { class: "bm2 bact" }, [likeBtn(m), qBtn(m), execBtn(m),
         h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, title: "حوّل لنقاش", "aria-label": "حوّل لنقاش", text: "↗ نقاش" })])]);
-    var row = h("div", { class: "bmsg " + (mine ? "me" : "them") + (rto ? " rep" : "") }, mine ? [bub] : [brAv(m.author, 30), bub]); row.setAttribute("data-mid", favKey(m)); row.setAttribute("data-rto", String(rto)); return row;
+    var inner = h("div", { class: "brow" }, mine ? [bub] : [brAv(m.author, 30), bub]);
+    var row = h("div", { class: "bmsg " + (mine ? "me" : "them") + (rto ? " rep" : "") }, rto ? [q, inner] : (mine ? [bub] : [brAv(m.author, 30), bub]));
+    row.setAttribute("data-mid", favKey(m)); row.setAttribute("data-rto", String(rto));
+    // rem116: swiping an assistant's message to the left turns it into a mention in the composer (#1331).
+    if (m.author !== "owner") brSwipe(row, m);
+    return row;
   }
   // First draw shows only the latest 40 messages; later draws append just the new rows.
   function brNearBottom(box) { if (box.scrollHeight <= box.clientHeight + 4) { var d = DOC().documentElement; return d.scrollHeight - W().scrollY - W().innerHeight < 200; } return box.scrollHeight - box.scrollTop - box.clientHeight < 140; }
