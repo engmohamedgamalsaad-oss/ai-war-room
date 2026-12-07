@@ -801,3 +801,9 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .bms .bmsg .bub .brq .brqav img{width:16px!important;height:16px!important}
 .bms .bmsg .bub .brq .brqav .sdot{display:none!important}
 :root[data-theme=dark] .bms .bmsg .bub .brq{background:rgba(255,255,255,.09)!important}
+/* ===== rem124: sides. Own messages sit on the end side (left in RTL), everyone else on the start side, so the
+   chat reads as two columns instead of a centred stack. Margins are overridden because an older rule centred
+   every row with margin-inline:auto. ===== */
+.bms .bmsg{margin-inline:0!important;margin-bottom:3px!important}
+.bms .bmsg.them{margin-inline-end:auto!important}
+.bms .bmsg.me{margin-inline-start:auto!important}
