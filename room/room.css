@@ -750,6 +750,9 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 .breply .brq{flex:1 1 auto;margin:0;cursor:default}
 .breply .brq:active{filter:none}
 .breply .brqn{font-size:12.5px}
+/* rem138: the mention bar stays compact - two lines of the quoted message - so the composer does not eat a third
+   of a phone screen while a mention is open. */
+.breply .brqt{-webkit-line-clamp:2;line-clamp:2}
 /* rem116: swipe feedback. Vertical scrolling is untouched; only a left drag moves the row. */
 .bmsg{transition:transform .18s ease}
 .bmsg.sw{transition:none;touch-action:pan-y}

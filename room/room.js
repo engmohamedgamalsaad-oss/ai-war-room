@@ -614,7 +614,7 @@
       h("div", { class: "brqmain" }, [
         h("div", { class: "brqn", text: brName(BR.reply.author) }),
         h("div", { class: "brqt", text: BR.reply.quote }),
-        h("div", { class: "brql", text: "منشن #" + BR.reply.id + " · اكتب تحت الاقتباس" })
+        h("div", { class: "brql", text: "منشن · اكتب تحت الاقتباس" })
       ])
     ]));
     box.appendChild(h("button", { class: "breplycancel", "aria-label": "إلغاء الرد", title: "إلغاء الرد", text: "×", onclick: function () { BR.reply = null; brReplyUI(); var t = $("#bin"); if (t) t.focus(); } }));
@@ -951,7 +951,11 @@
     s = s.replace(/\n+\s*([^\n]{0,24})\s*$/, function (mm, last) {                      // trailing signature
       return known(last) ? "" : mm;
     });
-    return s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "").replace(/\s+$/, "");
+    var out = s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "").replace(/\s+$/, "");
+    // rem138: a message that is nothing but a signature ("insta-2 / انستا 2") must not end up as an empty bubble
+    // and an empty mention quote. When the cleanup leaves nothing readable, the stored text is shown as it is.
+    if (!/[A-Za-z0-9\u0600-\u06FF]/.test(out)) out = String(t || "").trim();
+    return out;
   }
   function brStripRto(t) {
     var s = String(t || "").replace(/^\s*\[رد على #[^\n]*\]\n> [^\n]*\n\n/, "").replace(/^\s+/, "");
@@ -989,18 +993,21 @@
   // touchend), because a real phone did not get the mention from pointer events alone. Pointer events stay for
   // the mouse on a desktop. A horizontal drag blocks the page from panning sideways, the row follows the finger
   // and shows a "منشن" cue past the 64px threshold, and letting go turns the message into the composer's mention.
-  var SW = { on: false, row: null, m: null, x0: 0, y0: 0, dx: 0, moved: false, lastSw: 0 };
+  var SW = { on: false, row: null, m: null, x0: 0, y0: 0, dx: 0, dy: 0, moved: false, shown: false, lastSw: 0 };
   function swBegin(row, m, x, y) {
-    SW.on = true; SW.row = row; SW.m = m; SW.x0 = x; SW.y0 = y; SW.dx = 0; SW.moved = false;
-    row.classList.add("sw");
+    SW.on = true; SW.row = row; SW.m = m; SW.x0 = x; SW.y0 = y; SW.dx = 0; SW.dy = 0; SW.moved = false; SW.shown = false;
   }
   function swStep(x, y, ev) {
     if (!SW.on || !SW.row) return;
     var d = x - SW.x0, dy = y - SW.y0;
-    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(d)) { swEnd(); return; }
+    // rem138: the first touch only tracks the finger. A tap leaves the row exactly where it is, and a gesture that
+    // is clearly going up or down belongs to the page scroll, not to the swipe.
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(d) * 0.6) { swEnd(); return; }
     if (d > 0) d = 0;
     if (d < -10) SW.moved = true;
+    SW.dy = dy;
     SW.dx = d < -110 ? -110 : d;
+    if (!SW.shown && SW.dx <= -10) { SW.shown = true; SW.row.classList.add("sw"); }
     SW.row.style.transform = SW.dx ? "translateX(" + SW.dx + "px)" : "";
     SW.row.classList.toggle("swgo", SW.dx <= -64);
     // keep the page from scrolling sideways while the row is being dragged
@@ -1009,10 +1016,10 @@
   function swEnd() {
     if (!SW.on) return;
     SW.on = false;
-    var row = SW.row, m = SW.m, fire = SW.dx <= -64;
+    var row = SW.row, m = SW.m, fire = SW.dx <= -64 && Math.abs(SW.dy) <= Math.abs(SW.dx) * 0.5;
     if (row) { row.classList.remove("sw", "swgo"); row.style.transform = ""; }
     if (SW.moved || fire) SW.lastSw = Date.now();
-    SW.dx = 0; SW.row = null;
+    SW.dx = 0; SW.dy = 0; SW.shown = false; SW.row = null;
     if (fire && m) {
       try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
       brReply(m); toast("بقيت منشن — اكتب تحت الاقتباس وابعت");
