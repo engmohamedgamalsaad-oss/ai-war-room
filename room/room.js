@@ -795,7 +795,10 @@
       img.addEventListener("error", function () { img.style.display = "none"; });
       img.addEventListener("click", function (e) { e.stopPropagation(); withUrl(function (u) { W().open(u, "_blank", "noopener"); }); });
       box.appendChild(img);
-      if (url) img.src = url; else if (writeReady() && BR.me === "owner") { withUrl(function (u) { img.src = u; }); }
+      // rem139: the preview loads for every reader. A room attachment chip went through the signed owner-only
+      // route, so anyone who is not the owner saw an empty frame; the public files/get link serves the same
+      // bytes to anyone holding the link, which is what the chip and the download already use.
+      img.src = url || (signId ? flGetUrl(signId) : "");
     }
     // rem108: the whole "📎 name · size" line is the control, not just the small button beside it, so a tap on
     // the line downloads too. Same handler, same public files/get route, same real filename.
