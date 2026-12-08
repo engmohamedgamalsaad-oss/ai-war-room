@@ -772,3 +772,16 @@ html .bmsg.me .bm2,html .bmsg.me .bm2 .lnk,html:root[data-theme=dark] .bmsg.me .
 :root[data-theme=dark] .bms .bintchip{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#c9d3e6}
 :root[data-theme=dark] .bms .bintchip.on{background:rgba(240,200,120,.16);border-color:rgba(240,200,120,.5);color:#f0c878}
 .bms .bmsg[hidden]{display:none!important}
+
+/* rem137: the composer reads like a chat input again. The row is painted solid, so the chat never shows through
+   the typing box while it scrolls under it; the box is one line tall and grows with the text; and the send and
+   attach buttons sit in the same row instead of floating inside the field. */
+body.inbrain .bcomp{background:var(--card)!important}
+html[data-theme=dark] body.inbrain .bcomp{background:var(--card)!important}
+.bcomp{align-items:flex-end;gap:8px!important}
+.bcomp .bbox{flex:1 1 auto!important;min-width:0;padding:0 14px!important;order:1;background-color:var(--card)!important;background-image:linear-gradient(var(--field),var(--field))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-theme=dark] body.inbrain .bcomp .bbox{background-color:var(--card)!important;background-image:linear-gradient(var(--field),var(--field))!important}
+.bcomp .battach{order:2}
+.bcomp .bsend{order:3}
+.bbox textarea,#bin{height:44px;min-height:44px!important;padding:10px 0!important;padding-right:0!important;line-height:1.5}
+.bcomp .battach,.bcomp .bsend{position:static!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:50%!important;margin:0!important;flex:0 0 44px}
